@@ -12,3 +12,5 @@ ${['web/base.js', 'web/three.min.js', `${katex}/katex.min.js`, 'node_modules/mar
 <script>window.KATEX_RENDER = (s) => String(s).replace(/\\$([^$]+)\\$/g, (_, m) => katex.renderToString(m, { throwOnError: false, strict: false }));</script>
 ${['web/element.js', 'web/stage.js', 'web/wire.js', 'web/board.js'].map(script).join('\n')}</body></html>`);
 fs.copyFileSync('assets/SKILL.md', 'dist/SKILL.md');
+/* VS Code's page for the extension can only load pictures from the web; this one has to work offline, so it goes without */
+fs.writeFileSync('dist/README.md', read('README.md').replace(/^!\[[^\]]*\]\([^)]*\)\n\n/gm, ''));

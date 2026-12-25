@@ -59,7 +59,7 @@ export class BoardFolder {
     const p = this.elementPath(id);
     return this.inTurn(async () => {
       const raw = await fs.readFile(p, 'utf8'), now = parse(raw).text;
-      if (now.trim() !== base.trim() && now.trim() !== text.trim()) return { ok: false, text: now, note: '这段文字刚被改过。再存一次，会用你写的这份替换它。' };
+      if (now.trim() !== base.trim() && now.trim() !== text.trim()) return { ok: false, text: now, note: 'This text was just changed by someone else. Save again to replace it with yours.' };
       await replaceFile(p, withText(raw, text)); return { ok: true };
     });
   }

@@ -10,3 +10,5 @@ dist/test/**
 *.vsix
 shots/**
 assets/screenshot.png
+README.md
+.gitignore

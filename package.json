@@ -1,15 +1,16 @@
 {
   "name": "aperio",
   "displayName": "Aperio",
-  "description": "A blackboard your coding agent teaches on. Works offline.",
-  "version": "0.1.0",
+  "description": "A blackboard your coding agent teaches on. Ask Claude Code or Codex about anything and watch it drawn, step by step. Fully offline.",
+  "version": "0.1.1",
   "publisher": "stan",
   "private": true,
   "license": "UNLICENSED",
   "repository": { "type": "git", "url": "https://github.com/StanHXY/Aperio.git" },
   "icon": "assets/icon.png",
   "engines": { "vscode": "^1.90.0" },
-  "categories": ["Visualization", "Education"],
+  "categories": ["Visualization", "Education", "AI"],
+  "keywords": ["claude", "codex", "agent", "learning", "canvas", "interactive"],
   "main": "./dist/extension.js",
   "activationEvents": ["onStartupFinished"],
   "extensionKind": ["workspace"],
@@ -35,7 +36,7 @@
   "scripts": {
     "build": "tsc --noEmit && node build.mjs",
     "test": "node --test test/*.test.cjs",
-    "package": "npm run build && npm test && vsce package --skip-license --no-dependencies"
+    "package": "npm run build && npm test && vsce package --readme-path dist/README.md --skip-license --no-dependencies"
   },
   "devDependencies": {
     "@types/node": "^20.0.0",
