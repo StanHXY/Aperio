@@ -1,0 +1,231 @@
+/* concept-widget base.css */
+/* ===== The look (fixed for every widget). Layout is NOT fixed: it comes from the topic.
+   Surfaces  flat deep-gray card #1a1a1a (radius 16, 1px hairline at 7%); views sit on a flat near-black screen #0b0b0c (radius 6).
+             Glass (rgba(255,255,255,.045) + 8% hairline) only for small controls. No shadows, glows, gradients, blur or
+             backdrop decoration; the tooltip's soft shadow and the glow on a highlighted data mark are the only exceptions.
+             Nothing moves at rest; tweens of 300–420 ms only in response to the user, off under prefers-reduced-motion.
+   Highlight by brightness (a light outline, full opacity while the rest dims), so it works on any hue, including lilac.
+   Corners   card 16 · screen 6 · number blocks 8 · chips 6 · small buttons 4 · tooltip 12. Small corners read as precise.
+   Color     three hues, used in this order: lilac #b3a6ff first (the accent: the marks that matter, highlights, active states,
+             the eyebrow), orange #ffa53d second (the contrasting series or kind, and what stands out or goes wrong), ice blue
+             #8fc7ff third. If orange is needed to flag problems, keep it for that and use blue second. Soft white #e6e8f2 =
+             neutral baseline; gray = reference geometry and glue.
+             Text #eef0f8, secondary at 60%. One meaning per color in a widget; when color encodes kind, show a small legend.
+   Type      system stack; eyebrow 11px uppercase lilac, tracking .16em; title 22/600; body 13; labels 12; fine print 11;
+             numbers in mono with tabular figures. Labels are the standard English term or a few plain Chinese words.
+   Marks     thin stems or bars (no dots on stems); a matrix is a grid of cells with 1–2px gaps, magnitude as opacity;
+             out-of-range data stops at the edge with an orange marker, never clamped into a fake plateau.
+   Scales    within one setup a scale never jumps while controls move (fit it to everything the controls can show);
+             when a switch changes the setup itself, refit so the view never sits half-empty. If the stable scale leaves the
+             opening mostly blank, open at a later step or tighten what the controls can reach.
+   Screens   a view fills its screen: measureScreen() sets the svg viewBox to the screen's px size. Give the screen a stable size
+             of its own (aspect-ratio, or a height set from the content), never "whatever height is left over".
+   No overflow at any width or font: min-width:0 on flex/grid children; text wraps or truncates, never nowrap beside something
+             fixed; fixed-size things (sparklines, swatches) on their own row; overflow:hidden on boxes as a last guard.
+   Zoom/pan  on spatial views: drag pans; after one click the plain wheel zooms around the pointer (1px lilac outline shows it),
+             and leaving the view hands the wheel back; ⌘/Ctrl+wheel and pinch zoom any time; double-click resets; − / + and the
+             zoom level in a corner. An unused wheel event stays unhandled so the note can scroll. Redraw at the new scale (no
+             CSS transform), never pan past the unzoomed frame, keep hover working at every zoom. zoomPan() below does this.
+   Math      native MathML only when the concept is defined by a formula (no KaTeX/MathJax). Fences get stretchy="false" unless
+             they wrap a fraction (the helpers do this); multi-letter names in <mi> are upright; a negative number is one <mn>;
+             a derivation is a two-column grid aligned at "=".
+   File      index.html is a fragment: a title tag, links to base.css / base.js, a style tag, markup, a script tag; no html/head/body
+             tags. Offline: no network, CDN or web fonts. It runs in a sandboxed iframe: no localStorage, alert or 100vh.
+   This file is shared: copy it into the widget folder, don't retype it. Put the widget's own styles in index.html. ===== */
+/* a flat deep-gray card with a flat near-black screen; no shadows or glows on surfaces; only data marks react to the pointer */
+:root {
+  color-scheme: dark;
+  --page: #05060a;
+  --card: #1a1a1a;                  /* one solid neutral deep gray, a touch darker than Obsidian's #1e1e1e */
+  --screen: #0b0b0c;                /* the visualization: a flat near-black screen */
+  --glass: rgba(255, 255, 255, .045);
+  --tip: rgba(17, 17, 20, .97);
+  --glow: rgba(179, 166, 255, .85);
+  --glow-warn: rgba(255, 165, 61, .8);
+  --edge: rgba(255, 255, 255, .09);
+  --hair: rgba(255, 255, 255, .08);
+  --ink: #eef0f8;
+  --ink-2: rgba(238, 240, 248, .60);
+  --ink-3: rgba(238, 240, 248, .20);
+  --stem: rgba(238, 240, 248, .32);
+  --grid: rgba(238, 240, 248, .065);
+  --accent: #b3a6ff;
+  --eyebrow: #b3a6ff;               /* the English eyebrow title uses the accent */
+  --warn: #ffa53d;
+  --thumb: rgba(255, 255, 255, .13);
+  --shadow: 0 24px 70px rgba(0, 0, 0, .55);
+  --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", system-ui, sans-serif;
+  --mono: "SF Mono", ui-monospace, Menlo, Consolas, monospace;
+  --ease: cubic-bezier(.2, .7, .2, 1);
+  --spring: cubic-bezier(.3, 1.25, .4, 1);
+}
+
+body {
+  background: var(--page); color: var(--ink); font-family: var(--font);
+  -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 32px;
+}
+:root[data-embed], :root[data-embed] body { background: transparent; padding: 0; margin: 0; }
+
+/* card: one solid deep gray */
+.w {
+  position: relative; isolation: isolate; overflow: hidden;
+  max-width: 1000px; margin: 0 auto; box-sizing: border-box;
+  background: var(--card); border-radius: 16px; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .07);   /* a 1px hairline edge, nothing else */
+  padding: 26px 26px 22px; display: flex; flex-direction: column; gap: 0;
+}
+
+/* header */
+.hd { display: flex; flex-direction: column; gap: 12px; padding: 0 2px; }
+.eyebrow { font-size: 11px; font-weight: 600; letter-spacing: .16em; text-transform: uppercase; color: var(--eyebrow); }
+.hd h2 { margin: 0; font-size: 22px; line-height: 1.3; font-weight: 600; letter-spacing: -.022em; text-wrap: balance; }
+.hd p { margin: 0; font-size: 13px; line-height: 1.6; color: var(--ink-2); text-wrap: pretty; }
+
+/* controls: glass capsules with a sliding thumb */
+.controls { display: flex; flex-wrap: wrap; gap: 12px 22px; padding: 0 2px; }
+.seg-ctl { display: flex; flex-direction: column; align-items: flex-start; gap: 7px; }   /* one segmented control with its label */
+.lbl { font-size: 12px; color: var(--ink-2); }
+.seg {
+  position: relative; display: inline-flex; padding: 3px; border-radius: 999px;
+  background: var(--glass); box-shadow: inset 0 0 0 1px var(--hair);
+}
+.seg .thumb {
+  position: absolute; top: 3px; bottom: 3px; left: 0; width: 0; border-radius: 999px; background: var(--thumb);
+  box-shadow: none;
+  transition: transform .5s var(--spring), width .5s var(--spring);
+}
+.seg button {
+  position: relative; z-index: 1; font: inherit; font-size: 12.5px; font-weight: 500; line-height: 1; color: var(--ink-2);
+  padding: 8px 14px; min-height: 32px; border: 0; border-radius: 999px; background: transparent; cursor: pointer;
+  transition: color .2s var(--ease);
+}
+.seg button:hover, .seg button[aria-pressed="true"] { color: var(--ink); }
+.seg button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+/* slider: thin track filled in lilac up to the thumb (JS sets --p); draggable handles */
+input[type="range"] { -webkit-appearance: none; appearance: none; width: 100%; height: 16px; margin: 0; background: transparent; cursor: pointer; }
+input[type="range"]::-webkit-slider-runnable-track { height: 2px; border-radius: 2px; background: linear-gradient(90deg, var(--accent) var(--p, 50%), var(--ink-3) var(--p, 50%)); }
+input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 14px; height: 14px; margin-top: -6px; border-radius: 50%; background: #fff; box-shadow: none; }
+input[type="range"]::-moz-range-track { height: 2px; background: var(--ink-3); }
+input[type="range"]::-moz-range-progress { height: 2px; background: var(--accent); }
+input[type="range"]::-moz-range-thumb { width: 14px; height: 14px; border: 0; border-radius: 50%; background: #fff; }
+input[type="range"]:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
+.val { font-family: var(--mono); font-variant-numeric: tabular-nums; color: var(--ink); }
+.handle { cursor: grab; touch-action: none; }
+.handle:active { cursor: grabbing; }
+
+/* the screen: a flat near-black fill with small corners; no shadow, no border, no inner effects */
+.sheet, .screen { position: relative; margin: 0; border-radius: 6px; min-width: 0; background: var(--screen); }
+.sheet { padding: 16px 18px 14px; display: flex; flex-direction: column; gap: 12px; }   /* a fixed-viewBox chart with a title */
+
+/* a plot that fills its screen: the svg is absolute, measureScreen() sets its viewBox to the screen's size in px  */
+.screen.fill { width: 100%; aspect-ratio: 1.75; min-height: 260px; overflow: hidden; -webkit-user-select: none; user-select: none; }
+.screen.fill > svg { position: absolute; inset: 0; width: 100%; height: 100%; cursor: grab; }
+.screen.fill > svg.dragging { cursor: grabbing; }
+.screen.on { outline: 1px solid rgba(179, 166, 255, .45); outline-offset: -1px; }   /* clicked: plain wheel zooms this plot */
+.screen.fill svg text:not([font-size]) { font-size: 10.5px; }   /* defaults only: a font-size / fill attribute on the element wins */
+.zoom { position: absolute; right: 10px; bottom: 10px; display: flex; align-items: center; gap: 4px; }
+.zb {
+  min-width: 24px; height: 24px; padding: 0 6px; border: 0; border-radius: 4px; cursor: pointer; font: inherit; font-size: 13px; line-height: 1; color: var(--ink-2);
+  background: rgba(255, 255, 255, .05); box-shadow: inset 0 0 0 1px var(--hair); transition: color .15s var(--ease);
+}
+.zb:hover { color: var(--ink); }
+.zb.reset { font-size: 11px; }
+.zb[hidden] { display: none; }
+.zoom .zv { font-family: var(--mono); font-size: 10.5px; color: var(--ink-2); min-width: 34px; text-align: center; }
+svg { display: block; width: 100%; height: auto; overflow: visible; touch-action: pan-y; }
+svg text { font-family: var(--font); }
+svg text:not([fill]) { fill: var(--ink-2); }
+.sheet svg text:not([font-size]) { font-size: calc(10.5px * var(--fs, 1)); }   /* --fs set by fitText(); keeps chart text readable on phones */
+svg .num { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+
+
+
+/* tooltip: opaque black-gray plate; reading order = what → answer → derivation → status → meta */
+.tip {
+  position: absolute; z-index: 5; left: 0; top: 0; pointer-events: none; width: max-content; max-width: 300px;
+  padding: 14px 16px; border-radius: 12px; font-size: 12.5px; line-height: 1.6;
+  background: var(--tip); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .10), 0 16px 40px rgba(0, 0, 0, .6);
+  opacity: 0; transform: scale(.97); transform-origin: top left; transition: opacity .12s var(--ease), transform .12s var(--ease);
+  display: flex; flex-direction: column; gap: 12px;
+}
+.tip.on { opacity: 1; transform: none; }
+.tip .what { font-size: 11.5px; color: var(--ink-2); }
+.tip .big { font-size: 20px; font-weight: 500; letter-spacing: -.01em; font-variant-numeric: tabular-nums; display: flex; align-items: baseline; gap: 8px; }
+.tip .big .arr { color: var(--ink-2); font-size: 15px; }
+.tip .big .z { color: var(--warn); }
+.tip .deriv { display: grid; grid-template-columns: auto auto; justify-content: start; align-items: center; column-gap: 8px; row-gap: 10px; padding: 12px 0; border-block: 1px solid rgba(255, 255, 255, .08); }
+.tip .deriv > :nth-child(odd) { text-align: right; }
+.tip math { math-style: normal; }
+.tip .facts { display: grid; grid-template-columns: auto auto; justify-content: start; column-gap: 16px; row-gap: 6px; }
+.tip .facts span:nth-child(odd) { color: var(--ink-2); }
+.tip .facts span:nth-child(even) { font-variant-numeric: tabular-nums; }
+.tip .status { display: flex; gap: 8px; align-items: baseline; }
+.tip .status::before { content: ""; flex: none; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); transform: translateY(-1px); }
+.tip .status.bad::before { background: var(--warn); }
+.tip .meta { font-size: 11.5px; color: var(--ink-2); }
+
+/* math: native MathML, no library */
+math { font-family: "STIX Two Math", "Latin Modern Math", "Cambria Math", math; font-size: 1.08em; color: inherit; }
+/* display equation: centered, with room above and below; symbol key = compact two-column list on a faint plate */
+.eq { display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 20px 0 16px; }
+.formula { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 12px 44px; font-size: 16px; }
+.formula math { math-style: normal; }
+.defs {
+  display: grid; grid-template-columns: repeat(2, max-content); gap: 3px 28px; margin: 0; padding: 8px 14px; list-style: none;
+  border-radius: 10px; background: rgba(255, 255, 255, .022); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .05);
+  font-size: 11px; line-height: 1.45; color: rgba(238, 240, 248, .5);
+}
+.defs li { display: grid; grid-template-columns: 4.6em max-content; column-gap: 8px; align-items: baseline; }
+.defs b { font-weight: 400; text-align: right; color: rgba(238, 240, 248, .82); }
+.defs math { font-size: 1.08em; }
+
+@media (max-width: 560px) {
+  .w { padding: 22px 14px 16px; border-radius: 14px; }
+  .sheet { padding: 12px 10px 10px; }
+  .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .defs { grid-template-columns: max-content; }
+}
+/* very narrow: segmented controls tighten instead of running off the card */
+@media (max-width: 400px) { .seg button { padding: 8px 9px; font-size: 12px; } }
+@media (max-width: 350px) { .seg button { padding: 8px 6px; font-size: 11.5px; } }
+@media (prefers-reduced-motion: reduce) {
+  .seg .thumb, .seg button, .tip, .stem, .tick, .lv1, .cell { transition: none; }
+}
+
+/* ===== atoms (base.js) ===== */
+.at-label { fill: var(--ink-2); }
+.at-label.at-dim { fill: rgba(238, 240, 248, .45); }
+.at-cell { transition: opacity .15s var(--ease); }
+.at-ghost { fill: transparent; pointer-events: all; stroke: rgba(238, 240, 248, .16); stroke-dasharray: 2 2; }
+.at-plate { fill: var(--screen); fill-opacity: .82; }
+.at-hl { stroke: #ece8ff; stroke-width: 1.5; pointer-events: none; }
+.at-op-box { fill: rgba(255, 255, 255, .03); stroke: rgba(238, 240, 248, .35); stroke-width: 1; }
+.at-grid { stroke: var(--grid); stroke-width: 1; }
+.at-axis { stroke: var(--ink-3); stroke-width: 1; }
+.at-ctl { display: flex; flex-direction: column; gap: 7px; min-width: 0; }
+.at-ctl .at-name { font-size: 12px; color: var(--ink-2); }
+.at-row { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; min-width: 0; }
+.at-row .val { font-size: 12px; white-space: nowrap; }
+.at-slider { min-width: 140px; }
+.at-step-line { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.at-step-line input { flex: 1; min-width: 60px; }
+.at-legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 11.5px; color: var(--ink-2); }
+.at-legend > span { display: inline-flex; align-items: center; gap: 6px; }
+.at-sw { display: inline-block; flex: none; width: 12px; height: 8px; border-radius: 2px; background: var(--c); }
+.at-sw-line { height: 0; border-top: 2px solid var(--c); background: none; }
+.at-sw-dash { height: 0; border-top: 2px dashed var(--c); background: none; }
+.at-sw-ring { width: 9px; height: 9px; border-radius: 50%; background: none; box-shadow: inset 0 0 0 1.5px var(--c); }
+@media (prefers-reduced-motion: reduce) { .at-cell { transition: none; } }
+
+/* build-up steps: ◀ ● ● ○ ▶ and the one line for the current step */
+.at-build { display: flex; flex-direction: column; gap: 8px; padding: 0 2px; outline: none; }
+.at-build-nav { display: flex; align-items: center; gap: 10px; }
+.at-build-dots { display: flex; align-items: center; gap: 7px; }
+.at-build-dot { width: 9px; height: 9px; padding: 0; border-radius: 50%; border: 1px solid var(--stem); background: transparent; cursor: pointer; }
+.at-build-dot.done { background: var(--stem); }
+.at-build-dot.on { background: var(--accent); border-color: var(--accent); }
+.at-build-dot:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.at-build-cap { margin: 0; min-height: 1.5em; font-size: 14px; line-height: 1.5; color: var(--ink-2); }

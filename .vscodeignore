@@ -1,0 +1,12 @@
+src/**
+web/**
+test/**
+node_modules/**
+build.mjs
+tsconfig.json
+package-lock.json
+assets/SKILL.md
+dist/test/**
+*.vsix
+shots/**
+assets/screenshot.png

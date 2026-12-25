@@ -1,0 +1,49 @@
+{
+  "name": "aperio",
+  "displayName": "Aperio",
+  "description": "A blackboard your coding agent teaches on. Works offline.",
+  "version": "0.1.0",
+  "publisher": "stan",
+  "private": true,
+  "license": "UNLICENSED",
+  "repository": { "type": "git", "url": "https://github.com/StanHXY/Aperio.git" },
+  "icon": "assets/icon.png",
+  "engines": { "vscode": "^1.90.0" },
+  "categories": ["Visualization", "Education"],
+  "main": "./dist/extension.js",
+  "activationEvents": ["onStartupFinished"],
+  "extensionKind": ["workspace"],
+  "capabilities": {
+    "untrustedWorkspaces": { "supported": false, "description": "Boards run the JavaScript written in their element files." },
+    "virtualWorkspaces": false
+  },
+  "contributes": {
+    "commands": [
+      { "command": "aperio.newBoard", "title": "New Board", "category": "Aperio" },
+      { "command": "aperio.setUp", "title": "Set Up This Folder for Agents", "category": "Aperio" }
+    ],
+    "customEditors": [
+      { "viewType": "aperio.board", "displayName": "Aperio Board", "selector": [{ "filenamePattern": "*.aperio" }], "priority": "default" }
+    ],
+    "configuration": {
+      "title": "Aperio",
+      "properties": {
+        "aperio.openNewBoards": { "type": "boolean", "default": true, "description": "Open a board as soon as an agent creates it." }
+      }
+    }
+  },
+  "scripts": {
+    "build": "tsc --noEmit && node build.mjs",
+    "test": "node --test test/*.test.cjs",
+    "package": "npm run build && npm test && vsce package --skip-license --no-dependencies"
+  },
+  "devDependencies": {
+    "@types/node": "^20.0.0",
+    "@types/vscode": "1.90.0",
+    "@vscode/vsce": "^3.0.0",
+    "esbuild": "^0.25.0",
+    "katex": "^0.16.0",
+    "marked": "^15.0.0",
+    "typescript": "^5.6.0"
+  }
+}
