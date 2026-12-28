@@ -5,7 +5,7 @@
   "version": "0.7.0",
   "publisher": "stan",
   "private": true,
-  "license": "UNLICENSED",
+  "license": "MIT",
   "repository": { "type": "git", "url": "https://github.com/StanHXY/Aperio.git" },
   "icon": "assets/icon.png",
   "engines": { "vscode": "^1.90.0" },
@@ -37,7 +37,7 @@
   "scripts": {
     "build": "tsc --noEmit && node build.mjs",
     "test": "node --test test/*.test.cjs",
-    "package": "npm run build && npm test && vsce package --readme-path dist/README.md --skip-license --no-dependencies"
+    "package": "npm run build && npm test && vsce package --readme-path dist/README.md --no-dependencies"
   },
   "devDependencies": {
     "@types/node": "^20.0.0",

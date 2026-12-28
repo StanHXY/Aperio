@@ -129,3 +129,7 @@ The choice is one line in `~/.aperio`, which your agent reads too.
 `npm run package` checks types, runs the tests and builds the `.vsix`.
 
 </details>
+
+## License
+
+[MIT](LICENSE). Software included in Aperio is listed in [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt).
