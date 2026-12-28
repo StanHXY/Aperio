@@ -1,6 +1,6 @@
 ---
 name: aperio
-description: The user's blackboard (黑板), for teaching a concept, a mechanism, a formula, an architecture, a piece of code or a document by drawing it. Only when the user calls for it by name; a question alone is not a call.
+description: The user's blackboard, for teaching a concept, a mechanism, a formula, an architecture, a piece of code or a document by drawing it. Only when the user calls for it by name; a question alone is not a call.
 disable-model-invocation: true
 allowed-tools: Read(~/.aperio), WebSearch, WebFetch
 ---
