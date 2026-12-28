@@ -57,12 +57,9 @@ Every control moves the mechanism itself. Here, the further the draft model `q` 
 
 ## Get started
 
-**1. Build and install the extension**
+**1. Install the extension**
 
-```bash
-npm install && npm run package
-code --install-extension aperio-*.vsix
-```
+Download the `.vsix` from [Releases](https://github.com/StanHXY/Aperio/releases/latest). In VS Code, run **Extensions: Install from VSIX…** from the Command Palette and pick the file.
 
 **2. Give your agent the skill**
 
@@ -126,7 +123,7 @@ The choice is one line in `~/.aperio`, which your agent reads too.
 | `assets/SKILL.md` | How the agent teaches and draws |
 | `test/` | Tests. `e2e.cjs` walks through everything in a real VS Code and needs `code-server` and `playwright` |
 
-`npm run package` checks types, runs the tests and builds the `.vsix`.
+`npm install && npm run package` checks types, runs the tests and builds the `.vsix`.
 
 </details>
 
