@@ -1,31 +1,39 @@
-/* Aperio's canvas. The look is concept-widget's (base.css): a deep-gray card, a near-black screen, lilac first, glass capsules.
-   This file only adds what a canvas needs: the card as something you can move, the words under a figure, the quiet lines. */
+/* Aperio's canvas. The look is concept-widget's (base.css): a near-black screen, lilac first, glass capsules.
+   This file only adds what a canvas needs: pictures on an empty ground, their words standing free around them, the quiet sign of the way. */
 :root { --ground: #05060a; }
 [hidden] { display: none !important; }
 html, body { height: 100%; margin: 0; } body { padding: 0; overflow: hidden; background: var(--ground); overscroll-behavior: none; }
 #w { position: relative; height: 100%; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; }
 #w.pan, #w.pan * { cursor: grab !important; } #w.grab, #w.grab * { cursor: grabbing !important; }
 #world { position: absolute; left: 0; top: 0; width: 0; height: 0; transform-origin: 0 0; }
-#links { position: absolute; left: 0; top: 0; width: 1px; height: 1px; overflow: visible; pointer-events: none; }
-#links path { fill: none; stroke: rgba(238,240,248,.3); stroke-width: 1.25; vector-effect: non-scaling-stroke; } #links .off { stroke: rgba(238,240,248,.18); } #links .ahead { stroke: rgba(238,240,248,.13); } #w.far #links path { stroke: rgba(238,240,248,.5); } #w.far #links .off { stroke: rgba(238,240,248,.34); } #w.far #links .ahead { stroke: rgba(238,240,248,.2); }
-#head { position: absolute; left: 0; top: 0; width: var(--w, 900px); margin: 0; padding: 0 0 34px 28px; box-sizing: border-box; font-size: 40px; line-height: 1.15; font-weight: 600; letter-spacing: -.03em; text-wrap: balance; cursor: default; }
+#links { position: absolute; left: 0; top: 0; width: 1px; height: 1px; overflow: visible; pointer-events: none; } #links path { fill: none; stroke: rgba(238,240,248,.3); stroke-width: calc(1.25px / var(--z, 1)); } #links .side { stroke: rgba(238,240,248,.18); } #links .ahead { stroke: rgba(238,240,248,.12); } #w.far #links path { stroke: rgba(238,240,248,.46); } #w.far #links .side { stroke: rgba(238,240,248,.28); } #w.far #links .ahead { stroke: rgba(238,240,248,.17); }
+#head { position: absolute; left: 0; top: 0; width: var(--w, 900px); margin: 0; padding: 0 0 34px; box-sizing: border-box; font-size: 40px; line-height: 1.15; font-weight: 600; letter-spacing: -.03em; text-wrap: balance; cursor: default; }
 .stub { position: absolute; left: 0; top: 0; padding-left: .9em; font-size: max(19px, calc(13px / var(--z, 1))); line-height: 1.3; font-weight: 500; letter-spacing: -.01em; color: rgba(238,240,248,.34); white-space: nowrap; }
 
-.el { position: absolute; left: 0; top: 0; width: var(--w, 900px); container-type: inline-size; box-sizing: border-box; padding: 25px 20px 28px; background: var(--card); border-radius: 16px; box-shadow: inset 0 0 0 1px rgba(255,255,255,.07); transition: box-shadow .15s; } .el.on { box-shadow: inset 0 0 0 1.5px rgba(179,166,255,.75); }
-.el > header { display: flex; justify-content: space-between; align-items: baseline; gap: 6px 24px; padding: 0 8px 18px; } .el h2 { margin: 0; font-size: 22px; line-height: 1.3; font-weight: 600; letter-spacing: -.022em; text-wrap: balance; cursor: default; }
-.addr { flex: none; padding: 0; border: 0; background: none; font: 12px/1.4 var(--mono); color: rgba(238,240,248,.42); cursor: pointer; transition: color .15s; } .addr:hover, .el.on .addr { color: var(--ink-2); } .addr.done { color: var(--accent) !important; }
-.stage { position: relative; width: 100%; aspect-ratio: 860 / 480; border-radius: 6px; background: var(--screen); overflow: hidden; } .stage > * { transition: opacity .3s; } .stage.blank > * { opacity: 0; }
-.stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; } .stage:has(.sc-svg) { box-sizing: content-box; width: calc(100% - 36px); padding: 16px 18px; } .sc-svg { display: block; width: 100%; height: 100%; overflow: visible; touch-action: none; }
+/* the picture is the one thing with a surface; its words stand free beside it on the ground. --fig is the picture's own width */
+.el { --k: 1; --fig: 860px; --half: calc(var(--fig) + 48px); position: absolute; left: 0; top: 0; width: max(900px, var(--half)); box-sizing: border-box; display: flex; flex-direction: column; }
+.pic { position: relative; flex: none; width: var(--half); } .pane { position: relative; border-radius: 16px; background: var(--screen); overflow: hidden; transition: box-shadow .22s var(--ease); } .pic:has(> .pane > .stage[hidden]) { display: none; }
+.pane::after { content: ''; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1px rgba(255,255,255,.06); pointer-events: none; }
+/* chosen: no line around it, the picture only gets a faint margin of its own on the board, and a note a faint ground */
+.el.on > .pic > .pane { box-shadow: 0 0 0 9px rgba(238,240,248,.055); } .el:not(:has(> .pic > .pane > .stage:not([hidden]))) { border-radius: 16px; transition: background .22s var(--ease); } .el.on:not(:has(> .pic > .pane > .stage:not([hidden]))) { background: rgba(238,240,248,.045); }
+.say header { display: flex; justify-content: space-between; align-items: baseline; gap: 6px 24px; padding: 0 0 14px; } .say header:last-child, .say header:has(+ .text:empty) { padding-bottom: 0; } .el h2 { margin: 0; font-size: 22px; line-height: 1.3; font-weight: 600; letter-spacing: -.022em; text-wrap: balance; cursor: default; }
+/* what it is called for the agent: under the picture, and on a box of words when the pointer is there */
+.addr { position: absolute; right: 6px; top: calc(100% + 9px); padding: 0; border: 0; background: none; font: 12px/1.4 var(--mono); color: rgba(238,240,248,.36); white-space: nowrap; cursor: pointer; zoom: var(--k); transition: color .15s, opacity .15s; } .addr:hover, .el.on .addr { color: var(--ink-2); } .addr.done { color: var(--accent) !important; }
+.say > .addr { background: var(--ground); padding-left: 6px; right: 0; top: auto; bottom: calc(100% + 1px); font-size: 10.5px; opacity: 0; } .say:hover > .addr, .say > .addr:focus-visible, .say > .addr.done { opacity: 1; } #w.far .addr { visibility: hidden; }
+.stage { position: relative; width: 100%; aspect-ratio: 860 / 480; overflow: hidden; } .stage > * { transition: opacity .3s; } .stage.blank > * { opacity: 0; }
+.stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; } .stage:has(.sc-svg) { box-sizing: content-box; width: calc(100% - 48px); padding: 24px; } .sc-svg { display: block; width: 100%; height: 100%; overflow: visible; touch-action: none; }
 .st-labels { position: absolute; inset: 0; pointer-events: none; } .st-label { position: absolute; left: 0; top: 0; white-space: nowrap; line-height: 1.3; text-shadow: 0 0 4px var(--screen), 0 0 8px var(--screen), 0 0 2px var(--screen); }
 .fresh { animation: come .45s var(--ease) both; } @keyframes come { from { opacity: 0; } }
 
-/* under the figure: controls and headings in the narrow column, reading in the wide one */
-.foot { display: grid; grid-template-columns: 262px minmax(0, 1fr); gap: 28px 44px; padding: 24px 8px 0; } .foot:not(:has(.tx, .sc-ctl-step > *)) { display: none; }
-.words { display: contents; } .sec { display: grid; grid-template-columns: subgrid; grid-column: 1 / -1; } .sec.lead { display: block; }
-.sc-ctl { display: flex; flex-direction: column; gap: 20px; } .sc-ctl:not(:has(.sc-ctl-step > *)) { display: none; } .sc-ctl-step { display: contents; }
-.sc-ctl:has(.sc-ctl-step > *) + .words .lead { grid-column: 2; }
-.wide .sc-ctl { grid-column: 1 / -1; flex-flow: row wrap; gap: 20px 44px; } .wide .sc-ctl:has(.sc-ctl-step > *) + .words .lead { grid-column: 1 / -1; } .wide .at-slider { width: 262px; }
-.at-ctl .at-name { font-size: 12.5px; } .at-ctl > .seg { align-self: flex-start; } .seg button { padding-inline: 13px; white-space: nowrap; } .at-slider { width: 100%; min-width: 0; }
+/* the picture's controls stay with the picture */
+.sc-ctl { position: relative; display: flex; flex-flow: row wrap; gap: 20px 44px; padding: 2px 28px 26px; } .sc-ctl:not(:has(.sc-ctl-step:not([hidden]) > *)) { display: none; } .sc-ctl-step { display: contents; }
+/* words come in boxes that belong to the picture. Each stands where the layout puts it until he takes it by its edge: then it has the place and the size he gave it, and still goes wherever the picture goes.
+   Inside a box there is only text; what moves it lies around it, and shows when the pointer is there */
+.words { display: flex; flex-direction: column; align-items: flex-start; gap: calc(30px * var(--k)); padding: calc(44px * var(--k)) 28px 8px; } .say { position: relative; width: 100%; box-sizing: border-box; } .say.free { position: absolute; } .body { position: relative; } .body.short { overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: rgba(238,240,248,.2) transparent; }
+.grip { position: absolute; inset: -15px; border-radius: 12px; cursor: move; box-shadow: inset 0 0 0 1px transparent; transition: box-shadow .16s; } .grip:hover, .say.held > .grip { box-shadow: inset 0 0 0 1px rgba(238,240,248,.2); }
+.grip i { position: absolute; } .grip [data-g=e] { right: 0; top: 12px; bottom: 12px; width: 15px; cursor: ew-resize; } .grip [data-g=s] { bottom: 0; left: 12px; right: 12px; height: 15px; cursor: ns-resize; } .grip [data-g=se] { right: -3px; bottom: -3px; width: 22px; height: 22px; cursor: nwse-resize; }
+.sec { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 0 32px; } .sec.lead { display: block; } .sec + .sec { margin-top: 24px; }
+.at-ctl .at-name { font-size: 12.5px; } .at-ctl > .seg { align-self: flex-start; } .seg button { padding-inline: 13px; white-space: nowrap; } .at-slider { width: 262px; min-width: 0; max-width: 100%; }
 .sec > h3 { margin: 0; font-size: 16px; line-height: 1.6; font-weight: 600; letter-spacing: -.005em; text-wrap: balance; }
 .tx { min-width: 0; font-size: 15.5px; line-height: 1.86; color: rgba(238,240,248,.78); user-select: text; -webkit-user-select: text; cursor: auto; line-break: strict; text-wrap: pretty; } .sec > h3 + .tx { margin-top: -2px; } .lead .tx { margin-top: -5px; }
 .tx > * { margin: 0 0 .8em; } .tx > :last-child { margin-bottom: 0; } .tx strong { font-weight: 600; color: var(--ink); } .tx ul, .tx ol { padding-left: 1.15em; } .tx li { margin: 0 0 .3em; } .tx li::marker { color: var(--ink-2); }
@@ -34,27 +42,60 @@ html, body { height: 100%; margin: 0; } body { padding: 0; overflow: hidden; bac
 .tb { overflow-x: auto; } .tx table { width: 100%; border-collapse: collapse; font-size: 14px; line-height: 1.55; font-variant-numeric: tabular-nums; } .tx th { font-weight: 500; color: var(--ink-2); } .tx th, .tx td { text-align: left; vertical-align: top; padding: 9px 18px 9px 0; border-bottom: 1px solid var(--hair); }
 .katex { font-size: 1.06em; color: var(--ink); } .katex-display { margin: .3em 0 .9em; text-align: left; overflow-x: auto; overflow-y: hidden; padding: 3px 0; } .katex-display > .katex { text-align: left; }
 
-/* words beside the figure: the figure keeps its size, the words run down its right */
-.beside .el:has(.stage:not([hidden])) { display: grid; grid-template-columns: 860px minmax(0, 1fr); grid-template-rows: auto auto 1fr; column-gap: 34px; padding: 20px 30px 20px 20px; }
-.beside .el:has(.stage:not([hidden])) > .stage { grid-area: 1 / 1 / 3 / 2; align-self: start; } .beside .el:has(.stage:not([hidden])) > header { grid-area: 1 / 2; flex-direction: column; justify-content: flex-start; padding: 8px 0 18px; }
-.beside .el:has(.stage:not([hidden])) > .foot { display: contents; } .beside .el:has(.stage:not([hidden])) .sc-ctl { grid-area: 3 / 1; flex-flow: row wrap; gap: 20px 44px; padding: 22px 8px 6px; } .beside .stage:not([hidden]) ~ .foot .at-slider { width: 262px; }
-.beside .stage:not([hidden]) ~ .foot .words { display: block; grid-area: 2 / 2 / 4 / 3; } .beside .stage:not([hidden]) ~ .foot .sec { display: block; } .beside .stage:not([hidden]) ~ .foot .sec + .sec { margin-top: 26px; } .beside .stage:not([hidden]) ~ .foot .sec > h3 { margin-bottom: 8px; }
+/* side by side: the words run down the right of the picture */
+.beside .el:has(> .pic > .pane > .stage:not([hidden])):has(.tx, .edit) { width: calc(var(--half) + 440px * var(--k)); display: grid; grid-template-columns: var(--half) minmax(0, 1fr); align-items: start; }
+.beside .el:has(> .pic > .pane > .stage:not([hidden])):has(.tx, .edit) > .words { padding: calc(22px * var(--k)) 8px 0 calc(40px * var(--k)); } .beside .el:has(> .pic > .pane > .stage:not([hidden])) .say header { flex-direction: column; justify-content: flex-start; }
+.beside .el:has(> .pic > .pane > .stage:not([hidden])) .sec, .say.narrow .sec { display: block; } .beside .el:has(> .pic > .pane > .stage:not([hidden])) .sec > h3, .say.narrow .sec > h3 { margin-bottom: 8px; }
+/* a picture that needs no words has its name above it; words that need no picture are a note */
+.el:has(> .pic > .pane > .stage:not([hidden])):not(:has(.tx, .edit)) { width: var(--half); } .el:has(> .pic > .pane > .stage:not([hidden])):not(:has(.tx, .edit)) > .words { order: -1; padding: 0 28px 16px; }
+.el:not(:has(> .pic > .pane > .stage:not([hidden]))) { width: 640px; } .el:not(:has(> .pic > .pane > .stage:not([hidden]))) > .words { padding: 26px 28px; } .el:not(:has(> .pic > .pane > .stage:not([hidden]))) .sec { display: block; }
 
-/* in a narrow column (a note, a phone) the words keep their size and everything stacks */
-@container (max-width: 720px) {
-  .foot { grid-template-columns: minmax(0, 1fr); gap: 22px; } .sc-ctl { flex-flow: row wrap; gap: 18px 34px; } .at-slider { width: min(262px, 100%); } .sec { display: block; } .sc-ctl:has(.sc-ctl-step > *) + .words .lead { grid-column: 1; margin-top: 4px; } .sec > h3 { margin-bottom: 8px; } .seg { flex-wrap: wrap; border-radius: 18px; }
-  .el > header { flex-direction: column; }
-}
+/* a large picture is seen from further away, so its words and controls grow with it */
+.body, .sc-ctl, .way { zoom: var(--k); } .slim .el { --k: 1 !important; }
+
+/* in a narrow window everything takes the width there is */
+.slim .el, .slim .pic { width: var(--w) !important; } .slim .sec { display: block; } .slim .sec > h3 { margin-bottom: 8px; } .slim .seg { flex-wrap: wrap; border-radius: 18px; } .slim .say header { flex-direction: column; } .slim .words { padding: 24px 22px 26px; } .slim .say { position: relative; left: 0 !important; top: 0 !important; width: 100% !important; } .slim .grip { display: none; }
 
 /* seen from afar, the elements are their names */
-#names { position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity .18s; } #w.far #names { opacity: 1; } #w.far #head, #w.far .el > header { visibility: hidden; }
-.name { position: absolute; left: 0; top: 0; padding: 0 0 8px 2px; border: 0; background: none; font: 600 14px/1.25 var(--font); letter-spacing: -.01em; color: var(--ink); text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; } #w.far .name { pointer-events: auto; } .name.side { font-weight: 500; color: var(--ink-2); } .name.on { color: var(--accent); }
+#names { position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity .18s; } #w.far #names { opacity: 1; } #w.far #head, #w.far .say header { visibility: hidden; }
+.name { position: absolute; left: 0; top: 0; padding: 0 6px 8px 2px; border: 0; background: var(--ground); font: 600 14px/1.25 var(--font); letter-spacing: -.01em; color: var(--ink); text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; } #w.far .name { pointer-events: auto; } .name.side { font-weight: 500; color: var(--ink-2); } .name.on { color: #fff; }
 #brush { position: absolute; border: 1px solid rgba(179,166,255,.6); border-radius: 3px; background: rgba(179,166,255,.07); pointer-events: none; }
-.chrome { position: absolute; z-index: 4; } .br { display: flex; gap: 6px; } #beside svg { display: block; width: 18px; height: 12px; overflow: visible; fill: none; stroke: currentColor; stroke-width: 1.2; stroke-linecap: round; } #beside[aria-pressed="true"] { color: var(--ink); } .tl { left: 14px; top: 12px; } .br { right: 14px; bottom: 12px; }
+.chrome { position: absolute; z-index: 4; } .br { display: flex; gap: 6px; } .tl { left: 14px; top: 12px; } .br { right: 14px; bottom: 12px; }
 .chrome button { display: block; font: 500 12.5px/1 var(--font); font-variant-numeric: tabular-nums; color: var(--ink-2); background: #15161a; box-shadow: inset 0 0 0 1px var(--hair); border: 0; border-radius: 999px; padding: 8px 13px; cursor: pointer; text-align: left; } .chrome button:hover, .chrome button.on { color: var(--ink); }
 #list { margin-top: 6px; padding: 5px; border-radius: 12px; background: #15161a; box-shadow: inset 0 0 0 1px var(--hair); } #list button { width: 100%; background: none; box-shadow: none; }
 :focus-visible { outline: 2px solid var(--accent) !important; outline-offset: 3px !important; }
-@media (prefers-reduced-motion: reduce) { .fresh { animation: none; } .stage > *, #names, .el { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .fresh { animation: none; } .stage > *, #names, .el, .pane { transition: none; } }
 .edit { display: block; box-sizing: border-box; width: 100%; margin: -7px -11px; padding: 6px 10px; width: calc(100% + 22px); resize: none; overflow: hidden; border: 1px solid rgba(179,166,255,.5); border-radius: 8px; background: var(--screen); font: 15.5px/1.86 var(--font); color: var(--ink); user-select: text; -webkit-user-select: text; } .edit:focus { outline: none !important; } .note { margin: 14px 0 0; font-size: 13px; color: var(--warn); } .note:empty { display: none; }
-.foot:has(.edit) { display: grid; } .foot > .words > .edit, .foot > .words > .note { grid-column: 1 / -1; } .sc-ctl:has(.sc-ctl-step > *) + .words > .edit, .sc-ctl:has(.sc-ctl-step > *) + .words > .note { grid-column: 2; } .wide .sc-ctl + .words > .edit, .wide .sc-ctl + .words > .note { grid-column: 1 / -1 !important; }
-@container (max-width: 720px) { .foot > .words > .edit, .foot > .words > .note { grid-column: 1 !important; } }
+/* where a figure is raised once more to take its picture */
+.shot { --fig: 860px; position: absolute; left: -9999px; top: 0; width: calc(var(--fig) + 48px); visibility: hidden; pointer-events: none; } .shot .stage > * { transition: none; }
+/* back, next and play around a slider: quiet glyphs, no boxes until touched */
+.at-stepper { width: 320px; max-width: 100%; } .at-step-line { gap: 4px; } .at-step-line input { margin: 0 6px; }
+.at-step-line .zb { flex: none; width: 28px; height: 28px; padding: 0; display: grid; place-items: center; border: 0; border-radius: 8px; background: none; color: var(--ink-2); cursor: pointer; }
+.at-step-line .zb:hover:not(:disabled) { color: var(--ink); background: rgba(238, 240, 248, .07); } .at-step-line .zb:disabled { opacity: .3; cursor: default; }
+.at-step-line .zb svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; } .at-step-line .zb .play { fill: currentColor; stroke-width: 1; }
+/* where he stands inside a picture, and the way back out */
+.way { position: absolute; left: 16px; top: 16px; z-index: 2; display: flex; gap: 2px; padding: 3px; border-radius: 999px; background: rgba(21,22,26,.86); box-shadow: inset 0 0 0 1px var(--hair); } .way[hidden] { display: none; } .way button { padding: 6px 11px; border: 0; border-radius: 999px; background: none; font: 500 12px/1 var(--font); color: var(--ink-2); cursor: pointer; transition: color .15s, background .15s; } .way button:hover { color: var(--ink); } .way button:disabled { color: var(--ink); background: rgba(238,240,248,.09); cursor: default; }
+/* what something answers when it is pointed at */
+.tip .what { font-size: 13px; color: var(--ink); } .tip .katex { font-size: 1.04em; }
+/* being drawn: its name breathes until it is ready */
+.stub.drawing { color: rgba(238,240,248,.62); cursor: pointer; animation: breathe 2.6s ease-in-out infinite; } @keyframes breathe { 50% { opacity: .45; } } @media (prefers-reduced-motion: reduce) { .stub.drawing { animation: none; } }
+/* what is being worked on glows where it is */
+@keyframes alive { from { stroke-opacity: .35; } to { stroke-opacity: 1; } }
+.sc-svg .alive { animation: alive 1.4s ease-in-out infinite alternate; }
+@media (prefers-reduced-motion: reduce) { .sc-svg .alive { animation: none; } }
+/* words written on a thing belong to it: the pointer meets the thing. Words that answer for themselves say so (S.tip, S.on) */
+.sc-svg text { pointer-events: none; } .sc-svg text.asks { pointer-events: auto; }
+/* a word that points at a part of the picture */
+.ref { color: var(--ink); cursor: default; padding: .1em .2em .06em; margin: 0 -.2em; border-radius: 4px; background: linear-gradient(var(--stem), var(--stem)) .2em 100% / calc(100% - .4em) 1px no-repeat; transition: background-color .16s; } .ref.on { background-color: rgba(255,255,255,.14); background-size: 0 0; } .hold, .ref .katex { white-space: nowrap; }
+/* what is inside of a place says and does nothing until he stands there */
+.inside text, .inside [data-flow] { transition: opacity .3s; } .inside.far text, .inside.far [data-flow] { opacity: 0; } .inside.far, .inside.far * { pointer-events: none !important; } .inside.far .alive, .shot .inside * { animation: none; } .shot .inside * { transition: none; }
+.sc-svg .unit { transition: opacity .16s; } .sc-svg .away { opacity: calc(var(--own, 1) * .24); }
+/* how one thing led to another, at the edge of the window: the promised steps straight down, what his questions brought up growing out of them. The one he is at is the bright one. Coming near, they have names */
+#rail { left: 0; top: 50%; transform: translateY(-50%); max-height: 84%; padding: 10px 8px 10px 8px; border-radius: 0 14px 14px 0; overflow: hidden auto; scrollbar-width: none; transition: background .2s, box-shadow .2s; } #rail:hover, #rail:focus-within { background: rgba(14,15,19,.94); box-shadow: 0 0 0 1px var(--hair); } .slim #rail { display: none; }
+#rail svg { position: absolute; left: 8px; top: 10px; pointer-events: none; overflow: visible; } #rail path { fill: none; stroke: rgba(238,240,248,.24); stroke-width: 1; } #rail path.ahead { stroke: rgba(238,240,248,.12); }
+#rail circle { fill: rgba(238,240,248,.46); transition: r .2s var(--ease), fill .2s; } #rail circle.in { fill: var(--ground); stroke: rgba(238,240,248,.5); stroke-width: 1.2; } #rail circle.ahead { fill: rgba(238,240,248,.17); } #rail circle.here { r: 4.2px; fill: var(--ink); stroke: none; }
+#rail button { display: block; width: 100%; height: 22px; padding: 0 10px 0 0; background: none; box-shadow: none; border-radius: 6px; color: rgba(238,240,248,.62); white-space: nowrap; } #rail button.ahead { color: rgba(238,240,248,.32); cursor: default; } #rail button.here { color: var(--ink); } #rail button:not(.ahead):hover { color: var(--ink); }
+#rail span { display: block; max-width: 0; opacity: 0; overflow: hidden; text-overflow: ellipsis; line-height: 22px; transition: opacity .16s; } #rail:hover span, #rail:focus-within span { max-width: 300px; opacity: 1; }
+/* what an element grew out of */
+.origin { align-self: flex-start; max-width: 100%; margin: 0 0 1px; padding: 0 0 0 17px; border: 0; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='11' height='11' fill='none' stroke='%23eef0f8' stroke-opacity='.5' stroke-width='1.2' stroke-linecap='round'%3E%3Cpath d='M1.5 1v4.5a3 3 0 0 0 3 3h5'/%3E%3C/svg%3E") 0 42% no-repeat; font: 500 13px/1.5 var(--font); letter-spacing: -.005em; color: var(--ink-2); text-align: left; cursor: pointer; transition: color .15s; } .origin:hover { color: var(--ink); } .say header:has(.origin:not([hidden])) { flex-wrap: wrap; } .say header:has(.origin:not([hidden])) .origin { flex-basis: 100%; }
+.name[data-from]::before { content: attr(data-from); display: block; padding-left: 15px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='11' height='11' fill='none' stroke='%23eef0f8' stroke-opacity='.5' stroke-width='1.2' stroke-linecap='round'%3E%3Cpath d='M1.5 1v4.5a3 3 0 0 0 3 3h5'/%3E%3C/svg%3E") 0 38% no-repeat; font-size: 11px; font-weight: 500; line-height: 1.5; color: rgba(238,240,248,.46); overflow: hidden; text-overflow: ellipsis; }

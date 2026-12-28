@@ -6,11 +6,12 @@ const math = read(`${katex}/katex.min.css`).replace(/src:url\((fonts\/[^)]+\.wof
 /* one page, everything inside it; the policy leaves no way out to a network */
 fs.writeFileSync('dist/board.html', `<!DOCTYPE html><html lang="zh"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval'; style-src 'unsafe-inline'; font-src data:; img-src data: blob:"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Aperio</title><style>${read('web/base.css')}\n${math}\n${read('web/board.css')}</style></head><body>
 <main id="w"><div id="world"><svg id="links" aria-hidden="true"></svg><h1 id="head"></h1></div><div id="names"></div><div id="brush" hidden></div>
-<div class="chrome br"><button type="button" id="beside" aria-label="words beside the figure"><svg viewBox="0 0 18 12" width="18" height="12" aria-hidden="true"><rect x=".5" y=".5" width="10" height="11" rx="1.5"/><path d="M13 2h5M13 6h5M13 10h3"/></svg></button><button type="button" id="zoom" aria-label="zoom">100%</button></div>
+<nav class="chrome" id="rail" aria-label="steps"></nav>
+<div class="chrome br"><button type="button" id="zoom" aria-label="zoom">100%</button></div>
 <div class="tip" id="tip" role="status"></div></main>
 ${['web/base.js', 'web/three.min.js', `${katex}/katex.min.js`, 'node_modules/marked/marked.min.js'].map(script).join('\n')}
 <script>window.KATEX_RENDER = (s) => String(s).replace(/\\$([^$]+)\\$/g, (_, m) => katex.renderToString(m, { throwOnError: false, strict: false }));</script>
-${['web/element.js', 'web/stage.js', 'web/wire.js', 'web/board.js'].map(script).join('\n')}</body></html>`);
+${['web/element.js', 'web/lay.js', 'web/stage.js', 'web/wire.js', 'web/board.js'].map(script).join('\n')}</body></html>`);
 fs.copyFileSync('assets/SKILL.md', 'dist/SKILL.md');
 /* VS Code's page for the extension can only load pictures from the web; this one has to work offline, so it goes without */
-fs.writeFileSync('dist/README.md', read('README.md').replace(/^!\[[^\]]*\]\([^)]*\)\n\n/gm, ''));
+fs.writeFileSync('dist/README.md', '# Aperio\n\n' + read('README.md').replace(/<!-- web only -->[\s\S]*?<!-- \/web only -->\n+/g, ''));

@@ -9,6 +9,7 @@ assets/SKILL.md
 dist/test/**
 *.vsix
 shots/**
-assets/screenshot.png
+assets/readme/**
+lab/**
 README.md
 .gitignore

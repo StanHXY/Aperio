@@ -1,45 +1,131 @@
-# Aperio
+<!-- web only -->
+<p align="center"><img src="assets/readme/banner.png" alt="Aperio. A blackboard your coding agent teaches on." width="100%"></p>
 
-A blackboard your coding agent teaches on. You ask in Claude Code or Codex; the explanation appears here as interactive figures you can drag, click and zoom into.
+<p align="center">
+  <a href="#get-started">Get started</a> &nbsp;·&nbsp;
+  <a href="#on-the-board">On the board</a> &nbsp;·&nbsp;
+  <a href="#how-it-works">How it works</a> &nbsp;·&nbsp;
+  <a href="#where-boards-are-kept">Where boards are kept</a>
+</p>
+<!-- /web only -->
 
-![A lesson on RoPE inside VS Code](assets/screenshot.png)
+Ask in Claude Code or Codex. The answer is drawn beside your code, in figures you can drag and step into.
 
-- **Step by step, or all at once.** Say how you want it in the conversation. Steps run down the board, side questions branch off to the right, and what is still ahead waits in grey.
-- **Point at things.** Select a figure or a sentence and say "this part". Your agent reads what you selected.
-- **Plain files.** A board is a folder, each figure and its words are one Markdown file. Edit them yourself, or let the agent do it.
-- **Fully offline.** The board makes no network requests.
+<!-- web only -->
+<p align="center"><img src="assets/readme/board.png" alt="A lesson on mixture of experts, open in VS Code" width="100%"></p>
+<!-- /web only -->
+
+## What it does
+
+### Go inside
+
+A figure has depth. Click one of the 132 SMs of an H200 and you stand in it; click again and you are back at the whole chip, just as you left it.
+
+<!-- web only -->
+<p align="center"><img src="assets/readme/zoom.webp" alt="From the H200 die into one SM and back" width="100%"></p>
+<!-- /web only -->
+
+### Try it by hand
+
+Every control moves the mechanism itself. Here, the further the draft model `q` drifts from the target `p`, the more gets rejected, and the output still fills `p` exactly.
+
+<!-- web only -->
+<p align="center"><img src="assets/readme/drag.webp" alt="Speculative decoding: dragging the draft distribution away from the target" width="100%"></p>
+<!-- /web only -->
+
+### Learn it your way
+
+| Say | You get |
+|---|---|
+| **baby&nbsp;steps** | One realisation at a time. The route is on the board from the start; side questions branch off, then the lesson returns to where it stopped. |
+| **all** | The whole picture at once, as a map to wander through. |
+
+<!-- web only -->
+### A few lessons
+
+<table>
+  <tr>
+    <td width="50%"><img src="assets/readme/vae.png" alt="VAE latent space"><br><b>VAE</b><br>Why a code has to be a region, not a point</td>
+    <td width="50%"><img src="assets/readme/moe.png" alt="Mixture of experts, all-to-all dispatch"><br><b>Mixture of experts</b><br>The all-to-all that brings tokens to their expert</td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="assets/readme/banks.png" alt="Shared memory bank conflicts"><br><b>Bank conflicts</b><br>A warp reading shared memory with stride 2</td>
+    <td width="50%"><img src="assets/readme/diffusion.png" alt="Diffusion forward process"><br><b>Diffusion</b><br>Two pixels on their way to pure noise</td>
+  </tr>
+</table>
+<!-- /web only -->
 
 ## Get started
 
-1. Install the `.vsix`: Extensions → `…` → **Install from VSIX…**
-2. Open a folder and run **Aperio: Set Up This Folder for Agents** from the Command Palette.
-3. Ask your agent: *"I want to understand RoPE, in baby steps."* The board opens by itself.
+**1. Build and install the extension**
+
+```bash
+npm install && npm run package
+code --install-extension aperio-*.vsix
+```
+
+**2. Give your agent the skill**
+
+Open a folder in VS Code and run **Aperio: Set Up This Folder for Agents** from the Command Palette.
+
+**3. Ask**
+
+```
+/aperio I want to understand RoPE, baby steps.
+```
+
+In Codex, write `$aperio` instead of `/aperio`. The board opens by itself. Once per session is enough; without it, your agent answers as usual and draws nothing.
 
 ## On the board
 
 | To | Do this |
 |---|---|
-| Pan | Two-finger scroll, or hold Space and drag |
-| Zoom | Pinch, or ⌘ + scroll |
-| Move an element | Drag its title or an empty part of its figure |
-| Copy its address | Click the `@….md` beside the title, then paste it to your agent |
-| Edit the words | Double-click them. Click elsewhere to save, Esc to cancel |
-| See everything | ⇧1, or click the percentage |
-| Delete | Select, then press Delete |
+| **Move around** | Two-finger scroll, or hold Space and drag |
+| **Zoom** | Pinch, or <kbd>⌘</kbd> + scroll |
+| **See everything** | <kbd>⇧</kbd> <kbd>1</kbd>, or click the percentage |
+| **Go into a part** | Click it. Click again, or use the path at the top, to come back |
+| **Ask about one figure** | Click the `@….md` under it to copy its address, then paste it to your agent |
+| **Ask about one sentence** | Select it and say "this". Your agent reads what you selected |
+| **Edit the words** | Double-click them. Click elsewhere to save, <kbd>Esc</kbd> to cancel |
+| **Arrange** | Drag a figure or a box of words by its edge. Double-click the edge to undo |
+| **Delete** | Select, then <kbd>⌫</kbd> |
 
-## Use it in every folder
+## How it works
 
-Step 2 adds a skill named `aperio` to the current folder. To have it everywhere, copy it to your home folder once, from this repository:
+A board is a folder of plain files. The agent writes them, the board draws them, and what you look at and select goes back to the agent.
 
-```bash
-# Claude Code
-mkdir -p ~/.claude/skills/aperio && cp assets/SKILL.md ~/.claude/skills/aperio/
-# Codex
-mkdir -p ~/.agents/skills/aperio && cp assets/SKILL.md ~/.agents/skills/aperio/
+```
+aperio/
+└─ moe/
+   ├─ moe.aperio     title and route
+   ├─ layer.md       one figure and its words
+   ├─ dispatch.md
+   └─ .look/         what the agent sees when it checks its own drawing
 ```
 
-Type `/skills` to check that `aperio` is listed. More about skills: [Claude Code](https://code.claude.com/docs/en/skills), [Codex](https://learn.chatgpt.com/docs/build-skills).
+- **The agent looks before you do.** A new figure is drawn for the agent alone, with its controls moved through their positions. It fixes what is wrong, then hands the figure over.
+- **Offline.** The board makes no network requests. There is no server and no account.
+- **Yours.** Edit any file by hand, copy a board, or keep it in git.
 
-## Development
+## Where boards are kept
 
-`npm install && npm run package` runs the tests and builds the `.vsix`. `src/` is the extension, `web/` is the board, `assets/SKILL.md` holds the teaching rules. `test/e2e.cjs` walks through everything in a real VS Code; it needs `npm i code-server playwright`.
+By default, in `aperio/` inside the folder you have open.
+
+To keep your projects clean, run **Aperio: Choose Where Boards Are Kept** and pick one folder. Every project then gets its own subfolder there, and Aperio writes nothing into the project itself. **Set Up This Folder for Agents** then puts the skill in your home folder, for every project.
+
+The choice is one line in `~/.aperio`, which your agent reads too.
+
+<details>
+<summary><b>Development</b></summary>
+<br>
+
+| Folder | What is in it |
+|---|---|
+| `src/` | The extension |
+| `web/` | The board |
+| `assets/SKILL.md` | How the agent teaches and draws |
+| `test/` | Tests. `e2e.cjs` walks through everything in a real VS Code and needs `code-server` and `playwright` |
+
+`npm run package` checks types, runs the tests and builds the `.vsix`.
+
+</details>

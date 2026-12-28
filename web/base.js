@@ -46,7 +46,7 @@
        → { g, X(v), Y(v), line(points, { color, width, dash }), dot(x, y, o), vline(x, { color, label }), hline(y, o) }
    slider(div, { label, min, max, step, value, fmt, onInput }) → { input, get(), set(v) }
    seg(div, { label, options: [[value, text], …], value, onPick }) → { set(v) }
-   stepper(div, { label, n, value, onStep(i), play, ms, fmt }) → { set(i), get() }   ◀ slider ▶ and play
+   stepper(div, { label, n, value, onStep(i), play, ms, fmt }) → { set(i), get() }   back, slider, next and play; playing only moves the control
    build(div, { captions: ['…', …], value, onStep(i, from, instant) }) → { set(i), get(), n }
                                        the build-up: ◀ ● ● ○ ▶ and one caption line; step i draws the scene with the first i+1 things in it
    legend(div, [[color, text, 'box' | 'line' | 'dash' | 'ring'], …]) */
@@ -74,11 +74,13 @@ const CW = (() => {
   const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;');
   // p = { what, ans (html), deriv: [[lhs, rhs] MathML], facts: [[k, v]], status, bad, meta, outside }
   // outside: an element (usually the screen) the tooltip must not cover; it then sits just below it (or above, if no room)
+  /* plain text with $formula$ in it */
+  const rich = (s) => String(s).split(/(\$[^$]+\$)/).map((t, i) => (i % 2 && window.KATEX_RENDER ? window.KATEX_RENDER(t) : esc(t))).join('');
   function showTip(e, p) {
-    let h = '<div class="what">' + esc(p.what) + '</div>';
+    let h = p.what == null ? '' : '<div class="what">' + rich(p.what) + '</div>';
     if (p.ans) h += '<div class="big">' + p.ans + '</div>';
     if (p.deriv) h += '<div class="deriv">' + p.deriv.map(([l, r]) => '<span>' + (l ? M(l) : '') + '</span><span>' + M(r) + '</span>').join('') + '</div>';
-    if (p.facts) h += '<div class="facts">' + p.facts.map(([k, v]) => '<span>' + esc(k) + '</span><span>' + esc(v) + '</span>').join('') + '</div>';
+    if (p.facts) h += '<div class="facts">' + p.facts.map(([k, v]) => '<span>' + rich(k) + '</span><span>' + rich(v) + '</span>').join('') + '</div>';
     if (p.status) h += '<div class="status' + (p.bad ? ' bad' : '') + '">' + esc(p.status) + '</div>';
     if (p.meta) h += '<div class="meta">' + esc(p.meta) + '</div>';
     const tip = tipEl(); tip.innerHTML = h;
@@ -325,12 +327,13 @@ const CW = (() => {
   /* draggable(el, (x, y) => …): drag an svg element; the callback gets the pointer in svg viewBox units. The drag doesn't pan.
      The drag lives on the svg, so the callback may redraw everything (svg.innerHTML = '') and recreate the handle. */
   function draggable(node, onDrag) {
-    const svg = node.ownerSVGElement || node; node.classList.add('handle');
+    const svg = node.ownerSVGElement || node, frame = node.closest && node.closest('[data-inside]'); node.classList.add('handle');   // inside a place, the pointer is where it is in there
     node.addEventListener('pointerdown', (e) => {
       e.stopPropagation(); e.preventDefault(); svg.setPointerCapture(e.pointerId); hideTip();
       const id = e.pointerId;
-      const move = (ev) => { if (ev.pointerId !== id) return; const p = svgPoint(svg, ev); onDrag(p.x, p.y, ev); };
-      const up = (ev) => { if (ev.pointerId !== id) return; for (const [t, f] of [['pointermove', move], ['pointerup', up], ['pointercancel', up]]) svg.removeEventListener(t, f); };
+      const move = (ev) => { if (ev.pointerId !== id) return; const p = frame ? new DOMPoint(ev.clientX, ev.clientY).matrixTransform(frame.getScreenCTM().inverse()) : svgPoint(svg, ev); onDrag(p.x, p.y, ev); };
+      const up = (ev) => { if (ev.pointerId !== id) return; for (const [t, f] of [['pointermove', move], ['pointerup', up], ['pointercancel', up]]) svg.removeEventListener(t, f);
+        const eat = (c) => { c.stopPropagation(); }; svg.addEventListener('click', eat, { capture: true, once: true }); setTimeout(() => svg.removeEventListener('click', eat, true), 0); };   // letting go of it is not a click on the picture
       svg.addEventListener('pointermove', move); svg.addEventListener('pointerup', up); svg.addEventListener('pointercancel', up);
     });
     return node;
@@ -423,31 +426,43 @@ const CW = (() => {
     return { input: inp, get: () => +inp.value, set: (v) => { inp.value = v; show(); } };
   }
 
+  /* A picture is what the controls say, so nothing plays when he uses one. Dragging shows each position at once; a click, which leaps, is softened:
+     whatever is set during it goes straight from how it looks to how it is, all together. */
+  let gentle = 0; const soft = (f) => { gentle = 220; try { return f(); } finally { gentle = 0; } }, softness = () => gentle;
+
   function seg(box, o) {
     const w = h_('div', 'at-ctl', box); if (o.label) h_('span', 'at-name', w, esc(o.label));
     const s = h_('div', 'seg', w);
     for (const [v, t] of o.options) { const b = h_('button', null, s, esc(t)); b.type = 'button'; b.dataset.v = v; b.setAttribute('aria-pressed', String(String(v) === String(o.value))); }
     const t = document.createElement('span'); t.className = 'thumb'; t.setAttribute('aria-hidden', 'true'); s.prepend(t);
-    segment(s, (v) => { if (o.onPick) o.onPick(v); }); requestAnimationFrame(() => placeThumbs(true));
+    segment(s, (v) => { if (o.onPick) soft(() => o.onPick(v)); }); requestAnimationFrame(() => placeThumbs(true));
     return { el: s, set: (v) => { s.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.v === String(v)))); placeThumbs(); } };
   }
 
+  const ICON = { prev: 'M10 3.5L5.5 8l4.5 4.5', next: 'M6 3.5L10.5 8 6 12.5', play: 'M5.5 3.8v8.4L12 8z', pause: 'M5.8 4v8M10.2 4v8' };
   function stepper(box, o) {
     const w = h_('div', 'at-ctl at-stepper', box), row = h_('span', 'at-row', w);
-    h_('span', 'at-name', row, esc(o.label || '')); const val = h_('span', 'val', row);
-    const line = h_('div', 'at-step-line', w), prev = h_('button', 'zb', line, '◀'), inp = h_('input', null, line), next = h_('button', 'zb', line, '▶');
-    const playB = o.play === false ? null : h_('button', 'zb', line, '▷');
-    [prev, next, playB].forEach((b) => { if (b) b.type = 'button'; });
+    h_('span', 'at-name', row, esc(o.label || '')); const val = h_('span', 'val', row), line = h_('div', 'at-step-line', w);
+    const icon = (b, k) => { b.innerHTML = `<svg viewBox="0 0 16 16" aria-hidden="true"><path class="${k}" d="${ICON[k]}"/></svg>`; b.setAttribute('aria-label', k); };
+    const button = (k) => { const b = h_('button', 'zb', line); b.type = 'button'; icon(b, k); return b; };
+    const prev = button('prev'), inp = h_('input', null, line), next = button('next'), playB = o.play === false ? null : button('play');
     Object.assign(inp, { type: 'range', min: 0, max: o.n - 1, step: 1, value: o.value || 0 });
-    let i = +inp.value, timer = null;
-    const fmt = o.fmt || ((k) => (k + 1) + ' / ' + o.n);
-    const go = (k, quiet) => { i = Math.max(0, Math.min(o.n - 1, k)); inp.value = i; val.textContent = fmt(i); fillRange(inp); if (!quiet && o.onStep) o.onStep(i); };
-    const stop = () => { clearInterval(timer); timer = null; if (playB) playB.textContent = '▷'; };
-    prev.onclick = () => { stop(); go(i - 1); }; next.onclick = () => { stop(); go(i + 1); };
+    const fmt = o.fmt || ((k) => (k + 1) + ' / ' + o.n), rest = (ms) => new Promise((r) => setTimeout(r, ms));
+    let i = +inp.value, run = 0;                    // run changes whenever he takes over, which ends the playing
+    const show = (k) => { i = Math.max(0, Math.min(o.n - 1, k)); inp.value = i; val.textContent = fmt(i); fillRange(inp); prev.disabled = i === 0; next.disabled = i === o.n - 1; };
+    const go = (k) => { show(k); return o.onStep ? o.onStep(i) : null; };
+    const stop = () => { run++; if (playB) icon(playB, 'play'); };
+    prev.onclick = () => { stop(); soft(() => go(i - 1)); }; next.onclick = () => { stop(); soft(() => go(i + 1)); };
     inp.addEventListener('input', () => { stop(); go(+inp.value); });
-    if (playB) playB.onclick = () => { if (timer) return stop(); if (i >= o.n - 1) go(0); playB.textContent = '❚❚'; timer = setInterval(() => { if (i >= o.n - 1) stop(); else go(i + 1); }, o.ms || 900); };
-    go(i, true);
-    return { set: (k) => go(k), get: () => i };
+    let playing = -1;
+    if (playB) playB.onclick = async () => {
+      if (playing === run) return stop();
+      const me = playing = ++run; icon(playB, 'pause');
+      for (let k = i >= o.n - 1 ? 0 : i + 1; k < o.n && me === run; k++) { soft(() => go(k)); if (me === run && k < o.n - 1) await rest(o.ms ?? Math.max(60, Math.min(1100, 9000 / o.n))); }   // playing is moving the control for him: few steps are given time to be read, many run on
+      if (me === run) stop();
+    };
+    show(i);
+    return { set: show, get: () => i };
   }
 
   /* the build-up: the widget's steps on one scene. captions[i] is the one line shown at step i (what just came in).
@@ -477,5 +492,5 @@ const CW = (() => {
 
   return { NS, el, svgPoint, reduce, mi, mn, mo, frac, fence, par, norm, abs, sub, M, num, heat, esc, showTip, hideTip, focusMarks,
            animNum, fillRange, measureScreen, zoomPan, fitText, placeThumbs, segment, init,
-           C, label, labelAt, labelIn, matrix, contour, draggable, fitInto, op, arrow, vector, arc, plot, slider, seg, stepper, build, legend };
+           C, label, labelAt, labelIn, matrix, contour, draggable, fitInto, op, arrow, vector, arc, plot, slider, seg, stepper, soft, softness, build, legend };
 })();

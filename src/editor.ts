@@ -1,18 +1,18 @@
-import { watch } from 'node:fs';
+import { unwatchFile, watch, watchFile, type FSWatcher, type Stats } from 'node:fs';
 import * as path from 'node:path';
 import * as vscode from 'vscode';
 import { BoardFolder, replaceFile, type Place } from './folder.js';
+import { short } from './home.js';
 
 type FromBoard =
   | { type: 'ready' }
   | { type: 'seen'; seen: Record<string, unknown> }
-  | { type: 'move'; id: string; at: Place }
+  | { type: 'faults'; all: Record<string, string[]> }
+  | { type: 'move'; id: string; at: Place | null }
   | { type: 'edit'; ask: number; id: string; base: string; text: string }
   | { type: 'remove'; ids: string[] }
-  | { type: 'copy'; text: string }
-  | { type: 'prefer'; beside: boolean };
-
-const BESIDE = 'aperio.wordsBeside';
+  | { type: 'look'; id: string; png: string; place?: string }
+  | { type: 'copy'; text: string };
 
 export class BoardEditor implements vscode.CustomTextEditorProvider {
   private page: Promise<string> | undefined;
@@ -24,7 +24,7 @@ export class BoardEditor implements vscode.CustomTextEditorProvider {
   }
 
   async resolveCustomTextEditor(document: vscode.TextDocument, panel: vscode.WebviewPanel): Promise<void> {
-    const folder = new BoardFolder(document.uri.fsPath), prefix = vscode.workspace.asRelativePath(folder.dir, false).split(path.sep).join('/');
+    const folder = new BoardFolder(document.uri.fsPath), own = vscode.workspace.getWorkspaceFolder(document.uri), prefix = own ? vscode.workspace.asRelativePath(folder.dir, false).split(path.sep).join('/') : short(folder.dir);
     const open: vscode.Disposable[] = []; let ready = false, closed = false, first = true, timer: NodeJS.Timeout | undefined, reading = false, again = false;
     const complain = (e: unknown) => { this.log.error(e as Error); if (!closed) void vscode.window.showErrorMessage(`Aperio: ${e instanceof Error ? e.message : String(e)}`); };
 
@@ -33,7 +33,7 @@ export class BoardEditor implements vscode.CustomTextEditorProvider {
       try {
         do {
           again = false; const s = await folder.read(); if (closed) return;
-          await panel.webview.postMessage({ type: 'sync', id: document.uri.toString(), prefix, src: document.getText(), files: s.files, places: s.places, live: !first || Date.now() - s.newest < 20_000 });
+          await panel.webview.postMessage({ type: 'sync', id: document.uri.toString(), prefix, src: document.isDirty ? document.getText() : s.src, files: s.files, places: s.places, unseen: s.unseen, live: !first || Date.now() - s.newest < 20_000 });
           first = false;
         } while (again);
       } catch (e) { complain(e); } finally { reading = false; }
@@ -41,9 +41,15 @@ export class BoardEditor implements vscode.CustomTextEditorProvider {
     const soon = () => { clearTimeout(timer); timer = setTimeout(() => void sync(), 60); };
 
     // The board watches its own folder: the workspace watcher can miss files in a folder that was itself just made.
-    const watcher = watch(folder.dir, (_, name) => { if (!name || name.endsWith('.md')) soon(); });
-    watcher.on('error', (e) => { this.log.warn(String(e)); watcher.close(); });
-    open.push(new vscode.Disposable(() => watcher.close()),
+    // Such a watcher stays with the folder it was given, so when that one is deleted and made anew, it moves over to the new one.
+    let watcher: FSWatcher | undefined;
+    const arm = () => {
+      watcher?.close(); watcher = undefined;
+      try { const w = watcher = watch(folder.dir, (_, name) => { if (!name || /\.(md|aperio)$/.test(name)) soon(); }); w.on('error', (e) => { this.log.warn(String(e)); w.close(); }); } catch (e) { if ((e as NodeJS.ErrnoException).code !== 'ENOENT') throw e; }
+    };
+    const replaced = (now: Stats, was: Stats) => { if (now.ino !== was.ino) { arm(); soon(); } };
+    arm(); watchFile(folder.dir, { interval: 700 }, replaced);
+    open.push(new vscode.Disposable(() => { watcher?.close(); unwatchFile(folder.dir, replaced); }),
       vscode.workspace.onDidChangeTextDocument((e) => { if (e.document === document && e.contentChanges.length) soon(); }),
       panel.onDidChangeViewState(() => { if (panel.active) void panel.webview.postMessage({ type: 'say' }); }));
     panel.onDidDispose(() => { closed = true; clearTimeout(timer); open.forEach((d) => d.dispose()); });
@@ -52,13 +58,14 @@ export class BoardEditor implements vscode.CustomTextEditorProvider {
     open.push(panel.webview.onDidReceiveMessage(async (m: FromBoard) => {
       try {
         switch (m.type) {
-          case 'ready': ready = true; await panel.webview.postMessage({ type: 'words', beside: this.context.globalState.get<boolean>(BESIDE) }); await sync(); break;
+          case 'ready': ready = true; await sync(); break;
           case 'seen': if (panel.visible) seen = seen.then(() => this.writeSeen(folder, prefix, document, m.seen)).catch((e) => this.log.warn(String(e))); break;
+          case 'faults': await folder.saveFaults(m.all); break;
           case 'move': await folder.move(m.id, m.at); break;
           case 'edit': await panel.webview.postMessage({ type: 'edited', ask: m.ask, result: await folder.editWords(m.id, m.base, m.text).catch((e: Error) => ({ ok: false, text: m.base, note: e.message })) }); break;
           case 'remove': await this.remove(folder, m.ids); break;
+          case 'look': await folder.saveLook(m.id, m.png, m.place); break;
           case 'copy': await vscode.env.clipboard.writeText(m.text); break;
-          case 'prefer': await this.context.globalState.update(BESIDE, m.beside); break;
         }
       } catch (e) { complain(e); }
     }));
