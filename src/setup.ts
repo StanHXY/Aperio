@@ -3,7 +3,7 @@ import * as path from 'node:path';
 import { replaceFile } from './folder.js';
 
 /** Where each agent looks for project skills: Claude Code, and Codex. Both read the same text. */
-export const SKILL_FILES = ['.claude/skills/aperio/SKILL.md', '.agents/skills/aperio/SKILL.md'];
+export const SKILL_FILES = ['.claude/skills/revelio/SKILL.md', '.agents/skills/revelio/SKILL.md'];
 
 export async function skillState(root: string, skill: string): Promise<{ absent: string[]; differs: string[] }> {
   const absent: string[] = [], differs: string[] = [];

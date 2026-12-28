@@ -1,5 +1,5 @@
 /* The wire inside VS Code: the extension host owns the folder, this page only sends messages. */
-window.APERIO_WIRE = (() => {
+window.REVELIO_WIRE = (() => {
   const host = acquireVsCodeApi(), kept = host.getState() || {}, asks = new Map(); let n = 0, sent = '', told = '', board = null; const send = (m) => host.postMessage(m);
   addEventListener('message', (e) => { const m = e.data || {};
     if (m.type === 'sync') void board.sync({ ...m, cam: kept.id === m.id ? kept.cam : null });

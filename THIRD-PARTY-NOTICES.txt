@@ -1,4 +1,4 @@
-Aperio includes the following software.
+Revelio includes the following software.
 
 ======================================================================
 three.js  https://threejs.org

@@ -1,7 +1,8 @@
 /* Places from relations. Said is only what there is, how large it is and what it comes out of; where everything stands and how the lines run follows from that.
    Stages run to the right: a thing stands one stage after the last thing it comes out of. What comes about at the same stage is spread downwards, each in a lane that runs on straight as far as it can.
-   things: { id: { w, h, from: 'a' | ['a', 'b'], back: 'a', name, note, by, left, right } }, the first of `from` is the one it carries on. With `both` every line has room beside it for one that comes back along it. No DOM in here, so it can be tested on its own. */
-const APERIO_LAY = (() => {
+   things: { id: { w, h, from: 'a' | ['a', 'b'], back: 'a', name, note, by, left, right } }, the first of `from` is the one it carries on. With `both` every line has room beside it for one that comes back along it.
+   The one who draws has the last word: a thing with `at` stands where that says, `at: (P) => [x, y]` being told where the others are, and the lines find their way to it.  No DOM in here, so it can be tested on its own. */
+const REVELIO_LAY = (() => {
   const list = (v) => (v == null ? [] : Array.isArray(v) ? v : [v]);
   const wide = (t, size) => String(t || '').replace(/\\[a-z]+|[_^{}$]/gi, '').length * size * .56;
   /* the middle by weight; between two that weigh the same, halfway */
@@ -17,7 +18,8 @@ const APERIO_LAY = (() => {
   function arrange(T, o = {}) {
     const ids = Object.keys(T); if (!ids.length) return { at: {}, lines: [], type: 16 };
     for (const i of ids) if (!(T[i].w > 0 && T[i].h > 0)) throw new Error(`lay: "${i}" needs w and h`);
-    let out = null, type = o.type || 20; for (let n = 0; n < 3; n++) { out = once(T, ids, o, type); if (o.type) break; type = Math.round(Math.min(34, Math.max(15, out.W / 84, out.H / 44))); } return out;
+    const own = ids.some((i) => T[i].at) ? chosen : once;
+    let out = null, type = o.type || 20; for (let n = 0; n < 3; n++) { out = own(T, ids, o, type); if (o.type) break; type = Math.round(Math.min(34, Math.max(15, out.W / 84, out.H / 44))); } return out;
   }
 
   function once(T, ids, o, type) {
@@ -57,7 +59,7 @@ const APERIO_LAY = (() => {
     for (const i of ids) { const v = node[i], side = links.filter((l) => l.to === i && !l.under), step = Math.min(NEXT, v.h / (side.length + 1)); if (side.length > 1) { const s = side.slice().sort((a, b) => a.lane[a.lane.length - 2] - b.lane[b.lane.length - 2]), main = equal(i) ? (s.length - 1) / 2 : s.findIndex((l) => l.first); s.forEach((l, k) => { l.lane[l.lane.length - 1] = v.y + (k - main) * step; }); } }
     for (const l of links) for (let j = 1; j < l.lane.length; j++) if (Math.abs(l.lane[j] - l.lane[j - 1]) > .5) { const g = l.chain[j].r, key = j === 1 ? 'out:' + l.from : 'in:' + l.to + ':' + l.from; if (!bends[g].includes(key)) bends[g].push(key); }
     const X = [0], left = (c) => Math.max(0, ...c.map((n) => (n.pass ? 0 : T[n.i].left || 0))), right = (c) => Math.max(0, ...c.map((n) => (n.pass ? 0 : T[n.i].right || 0))), W = cols.map((c) => Math.max(1, ...c.map((n) => n.w))), G = [0];
-    for (let r = 1; r < N; r++) { const word = Math.max(0, ...cols[r].map((n) => (n.pass || !T[n.i].by ? 0 : wide(T[n.i].by, type * .8) + 44))); G[r] = Math.max(gap + Math.max(0, bends[r].length - 1) * LANE, word + (bends[r].length ? LANE * bends[r].length : 0)); X[r] = X[r - 1] + W[r - 1] + right(cols[r - 1]) + G[r] + left(cols[r]); }
+    for (let r = 1; r < N; r++) { const word = Math.max(0, ...cols[r].map((n) => (n.pass || !T[n.i].by || list(T[n.i].from).length > 1 ? 0 : wide(T[n.i].by, type * .8) + 44))); G[r] = Math.max(gap + Math.max(0, bends[r].length - 1) * LANE, word + (bends[r].length ? LANE * bends[r].length : 0)); X[r] = X[r - 1] + W[r - 1] + right(cols[r - 1]) + G[r] + left(cols[r]); }
     const at = {}; for (const i of ids) { const n = node[i], x = X[n.r] + (W[n.r] - n.w) / 2; at[i] = { x, y: n.y - n.h / 2, w: n.w, h: n.h, cx: x + n.w / 2, cy: n.y }; }
     const x0 = left(cols[0]), y0 = Math.min(...ids.map((i) => at[i].y - node[i].top)); for (const i of ids) { at[i].y -= y0; at[i].cy -= y0; }
 
@@ -71,6 +73,48 @@ const APERIO_LAY = (() => {
       lines.push({ from: i, to: b, back: true, pts: [...(free ? [[u.cx, u.y + u.h + 8]] : [[side + 8, u.cy], [side + 28, u.cy], [side + 28, floor]]), ...(free ? [[u.cx, floor]] : []), [end - 40, floor], [end - 40, y], [end - 8, y]] }); }
     return { at, lines, type, W: far + x0, H: floor };
   }
+  /* some places are chosen. The rest is arranged as if those were not there, only the order through them is kept; then they are put where they were asked to be, and every line that has to do with them is found anew */
+  function chosen(T, ids, o, type) {
+    const comes = (i) => list(T[i].from), fixed = (i) => !!T[i].at, free = ids.filter((i) => !fixed(i)), F = {};
+    for (const i of ids) for (const p of comes(i)) if (!T[p]) throw new Error(`lay: "${i}" comes out of "${p}", which is not there`);
+    stages(ids, Object.fromEntries(ids.map((i) => [i, { from: comes(i) }])));   // says so when something comes out of itself
+    const before = (i, seen = new Set()) => [...new Set(comes(i).flatMap((p) => { if (!fixed(p)) return [p]; if (seen.has(p)) return []; seen.add(p); return before(p, seen); }))];
+    for (const i of free) F[i] = { ...T[i], from: before(i), back: undefined };
+    const base = free.length ? once(F, free, o, type) : { at: {}, lines: [] }, at = { ...base.at };
+    for (const i of ids) if (fixed(i)) { const q = typeof T[i].at === 'function' ? T[i].at(at) : T[i].at, [x, y] = Array.isArray(q) ? q : [NaN]; if (!Number.isFinite(x) || !Number.isFinite(y)) throw new Error(`lay: "at" of "${i}" has to give [x, y]; it knows the places of ${Object.keys(at).join(', ') || 'nothing yet'}`); const { w, h } = T[i]; at[i] = { x, y, w, h, cx: x + w / 2, cy: y + h / 2 }; }
+    const solid = ids.map((i) => ({ i, x0: at[i].x - (T[i].left || 0), x1: at[i].x + at[i].w + (T[i].right || 0), y0: at[i].y - (T[i].name ? type * 1.6 : 0), y1: at[i].y + at[i].h })), hits = (pts, a, b) => solid.some((q) => q.i !== a && q.i !== b && pts.some((p, k) => k && Math.max(p[0], pts[k - 1][0]) > q.x0 && Math.min(p[0], pts[k - 1][0]) < q.x1 && Math.max(p[1], pts[k - 1][1]) > q.y0 && Math.min(p[1], pts[k - 1][1]) < q.y1));
+    const lines = [], todo = [];
+    for (const i of ids) list(T[i].from).forEach((p, k) => { const l = base.lines.find((q) => q.from === p && q.to === i); if (l && !fixed(i) && !fixed(p) && !hits(l.pts, p, i)) lines.push({ ...l, by: k ? undefined : T[i].by }); else todo.push([p, i, k ? undefined : T[i].by]); });
+    for (const i of ids) for (const b of list(T[i].back)) { if (!at[b]) throw new Error(`lay: "${i}" goes back into "${b}", which is not there`); todo.push([i, b, undefined, true]); }
+    for (const [from, to, by, back] of todo) lines.push({ from, to, by, ...(back ? { back } : {}), pts: way(solid, from, to, lines.map((l) => l.pts), at) });
+    const xs = solid.flatMap((q) => [q.x0, q.x1]), ys = solid.flatMap((q) => [q.y0, q.y1]);
+    return { at, lines, type, W: Math.max(...xs) - Math.min(...xs), H: Math.max(...ys) - Math.min(...ys) };
+  }
+  /* the shortest way from one thing to another that goes through nothing, with few corners, and that neither runs along a line already there nor crosses one without need */
+  function way(solid, from, to, laid, at) {
+    const OFF = 8, ARM = 16, A = solid.find((q) => q.i === from), B = solid.find((q) => q.i === to), D = [[1, 0], [0, 1], [-1, 0], [0, -1]];
+    const doors = (q, o, other) => D.flatMap(([dx, dy], d) => { const flat = dx !== 0, lo = flat ? o.y : o.x, len = flat ? o.h : o.w, mid = lo + len / 2, step = Math.min(24, len / 4), l2 = flat ? other.y : other.x, h2 = l2 + (flat ? other.h : other.w), a = Math.max(lo, l2), b = Math.min(lo + len, h2);
+      const spots = [mid, mid - step, mid + step, ...(b - a > 8 ? [(a + b) / 2] : [])]; return spots.map((v, k) => ({ d, x: flat ? (dx > 0 ? q.x1 : q.x0) + dx * OFF : v, y: flat ? v : (dy > 0 ? q.y1 : q.y0) + dy * OFF, off: Math.abs(v - mid) * .8 + (dy < 0 && q.y0 < o.y ? 40 : 0) })); });
+    const outs = doors(A, at[from], at[to]), ins = doors(B, at[to], at[from]), arm = (p) => [p.x + D[p.d][0] * ARM, p.y + D[p.d][1] * ARM];
+    const uniq = (l) => [...new Set(l.map((v) => Math.round(v * 10) / 10))].sort((a, b) => a - b), ends = [...outs, ...ins].map(arm);
+    const xs = uniq([...ends.map((p) => p[0]), ...solid.flatMap((q) => [q.x0 - ARM - OFF, q.x1 + ARM + OFF])]), ys = uniq([...ends.map((p) => p[1]), ...solid.flatMap((q) => [q.y0 - ARM - OFF, q.y1 + ARM + OFF])]);
+    const old = laid.flatMap((p) => p.slice(1).map((b, k) => [p[k], b]));
+    const cost = (a, b) => { const x0 = Math.min(a[0], b[0]), x1 = Math.max(a[0], b[0]), y0 = Math.min(a[1], b[1]), y1 = Math.max(a[1], b[1]); if (solid.some((q) => x1 > q.x0 - 3 && x0 < q.x1 + 3 && y1 > q.y0 - 3 && y0 < q.y1 + 3)) return Infinity; let c = x1 - x0 + y1 - y0; const flat = y0 === y1;
+      for (const [u, v] of old) { const X0 = Math.min(u[0], v[0]), X1 = Math.max(u[0], v[0]), Y0 = Math.min(u[1], v[1]), Y1 = Math.max(u[1], v[1]), same = flat === (Y0 === Y1); if (same) { const far = flat ? Math.abs(Y0 - y0) : Math.abs(X0 - x0), shared = flat ? Math.min(x1, X1) - Math.max(x0, X0) : Math.min(y1, Y1) - Math.max(y0, Y0); if (far < 10 && shared > 0) c += 200 + shared * 4; } else if (flat ? X0 > x0 && X0 < x1 && y0 > Y0 && y0 < Y1 : Y0 > y0 && Y0 < y1 && x0 > X0 && x0 < X1) c += 160; } return c; };
+    /* facing each other with nothing between: straight across */
+    let best = null; for (const p of outs) for (const q of ins) { if ((p.d + 2) % 4 !== q.d) continue; const flat = p.d % 2 === 0, run = flat ? (q.x - p.x) * D[p.d][0] : (q.y - p.y) * D[p.d][1]; if (Math.abs(flat ? p.y - q.y : p.x - q.x) > .5 || run < 4) continue; const c = cost([p.x + D[p.d][0], p.y + D[p.d][1]], [q.x + D[q.d][0], q.y + D[q.d][1]]) + p.off + q.off; if (!best || c < best.c) best = { c, pts: [[p.x, p.y], flat ? [q.x, p.y] : [p.x, q.y]] }; }
+    if (best && best.c < 1e4) return best.pts;
+    const N = xs.length, key = (i, j, d) => (j * N + i) * 4 + d, seat = (l, v) => l.indexOf(Math.round(v * 10) / 10), dist = new Map(), prev = new Map(), heap = [], done = new Set();
+    const push = (c, k) => { let n = heap.push([c, k]) - 1; while (n) { const m = (n - 1) >> 1; if (heap[m][0] <= heap[n][0]) break; [heap[m], heap[n]] = [heap[n], heap[m]]; n = m; } }, pop = () => { const top = heap[0], e = heap.pop(); if (heap.length) { heap[0] = e; for (let n = 0; ;) { let m = 2 * n + 1; if (m >= heap.length) break; if (m + 1 < heap.length && heap[m + 1][0] < heap[m][0]) m++; if (heap[n][0] <= heap[m][0]) break; [heap[m], heap[n]] = [heap[n], heap[m]]; n = m; } } return top; };
+    const goal = new Map(); for (const p of outs) { const a = arm(p), c = cost([p.x + D[p.d][0], p.y + D[p.d][1]], a); if (c === Infinity) continue; const k = key(seat(xs, a[0]), seat(ys, a[1]), p.d); if (!(dist.get(k) <= c + p.off)) { dist.set(k, c + p.off); prev.set(k, p); push(c + p.off, k); } }
+    for (const q of ins) { const a = arm(q), c = cost(a, [q.x + D[q.d][0], q.y + D[q.d][1]]); if (c === Infinity) continue; const k = key(seat(xs, a[0]), seat(ys, a[1]), (q.d + 2) % 4), v = c + q.off; if (!goal.has(k) || goal.get(k).v > v) goal.set(k, { v, q }); }
+    let end = null; while (heap.length) { const [c, k] = pop(); if (done.has(k)) continue; done.add(k); if (end && c >= end.c) break; const g = goal.get(k); if (g && (!end || c + g.v < end.c)) end = { c: c + g.v, k, q: g.q };
+      const d = k % 4, i = ((k - d) / 4) % N, j = ((k - d) / 4 - i) / N; for (let e = 0; e < 4; e++) { if ((e + 2) % 4 === d) continue; if (e !== d) { const n = key(i, j, e), v = c + 60; if (!(dist.get(n) <= v)) { dist.set(n, v); prev.set(n, k); push(v, n); } continue; } const I = i + D[d][0], J = j + D[d][1]; if (I < 0 || J < 0 || I >= N || J >= ys.length) continue; const w = cost([xs[i], ys[j]], [xs[I], ys[J]]); if (w === Infinity) continue; const n = key(I, J, d), v = c + w; if (!(dist.get(n) <= v)) { dist.set(n, v); prev.set(n, k); push(v, n); } } }
+    if (!end) return [[(A.x0 + A.x1) / 2 < (B.x0 + B.x1) / 2 ? A.x1 + OFF : A.x0 - OFF, at[from].cy], [(A.x0 + A.x1) / 2 < (B.x0 + B.x1) / 2 ? B.x0 - OFF : B.x1 + OFF, at[to].cy]];   // walled in: straight, and the check will say what it goes through
+    const pts = [[end.q.x, end.q.y]]; let k = end.k; for (; typeof k === 'number'; k = prev.get(k)) { const d = k % 4, m = (k - d) / 4; pts.push([xs[m % N], ys[(m - m % N) / N]]); } pts.push([k.x, k.y]); pts.reverse(); for (let n = pts.length - 1; n; n--) if (Math.hypot(pts[n][0] - pts[n - 1][0], pts[n][1] - pts[n - 1][1]) < .11) pts.splice(n === pts.length - 1 ? n - 1 : n, 1);
+    return pts.filter((p, n) => { const a = pts[n - 1], b = pts[n + 1]; return !a || !b || !((Math.abs(a[0] - p[0]) < .11 && Math.abs(p[0] - b[0]) < .11) || (Math.abs(a[1] - p[1]) < .11 && Math.abs(p[1] - b[1]) < .11)); });
+  }
+
   /* the way back along a line, beside it: on its right hand as it runs there */
   arrange.beside = (pts, d) => {
     const n = pts.slice(1).map((b, i) => { const a = pts[i], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [-(b[1] - a[1]) / l * d, (b[0] - a[0]) / l * d]; });
@@ -78,4 +122,4 @@ const APERIO_LAY = (() => {
   };
   return arrange;
 })();
-if (typeof module !== 'undefined') module.exports = APERIO_LAY;
+if (typeof module !== 'undefined') module.exports = REVELIO_LAY;

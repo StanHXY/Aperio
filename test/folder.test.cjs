@@ -4,7 +4,7 @@ require('esbuild').buildSync({ entryPoints: ['src/folder.ts', 'src/setup.ts', 's
 const { BoardFolder } = require('../dist/test/folder.js'), { skillState, writeSkill, SKILL_FILES } = require('../dist/test/setup.js');
 
 const FILE = '---\ntitle: "Reverse: back"\nafter: forward.md\nfrom: forward\n---\n```js 2d\nconst a = `x`;\nif (a) {\n  a;\n}\n```\n第一段 $x_t$。\n\n### Why\nBecause.\n';
-const board = async () => { const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'aperio-')); await fs.writeFile(path.join(dir, 'b.aperio'), '# B\n- one  One\n'); await fs.writeFile(path.join(dir, 'one.md'), FILE); return { dir, b: new BoardFolder(path.join(dir, 'b.aperio')) }; };
+const board = async () => { const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'revelio-')); await fs.writeFile(path.join(dir, 'b.revelio'), '# B\n- one  One\n'); await fs.writeFile(path.join(dir, 'one.md'), FILE); return { dir, b: new BoardFolder(path.join(dir, 'b.revelio')) }; };
 
 test('an element file comes apart and goes back together', () => {
   const f = parse(FILE); assert.equal(f.title, 'Reverse: back'); assert.deepEqual(f.rel, { after: 'forward', from: 'forward' }); assert.equal(f.kind, '2d'); assert.match(f.text, /^第一段/);
@@ -25,7 +25,7 @@ test('the main line keeps its order', () => assert.deepEqual(parseBoard('# T\n- 
 test('words come in parts and boxes, and one can change without the others', () => {
   const T = 'whole\n\n---\n\nmore @ here\n\n@ SM\n\ninside\n\n| a | b |\n|---|---|\n| 1 | 2 |'; assert.deepEqual(partsOf(T).map(([n]) => n), [null, 'SM']); assert.deepEqual(boxesOf(partsOf(T)[0][1]), ['whole', 'more @ here']); assert.equal(boxesOf(partsOf(T)[1][1]).length, 1);
   assert.equal(withPart(T, 'SM', 'new'), 'whole\n\n---\n\nmore @ here\n\n@ SM\n\nnew'); assert.equal(withPart(T, null, withBox(partsOf(T)[0][1], 1, 'x')).startsWith('whole\n\n---\n\nx\n\n@ SM\n\ninside'), true); assert.equal(withBox('a\n---\nb', 1, ' '), 'a');
-  assert.deepEqual(partsOf(''), [[null, '']]); assert.deepEqual(boxesOf(''), ['']); assert.deepEqual(partsOf('@aperio/x/y.md is a file'), [[null, '@aperio/x/y.md is a file']]);
+  assert.deepEqual(partsOf(''), [[null, '']]); assert.deepEqual(boxesOf(''), ['']); assert.deepEqual(partsOf('@revelio/x/y.md is a file'), [[null, '@revelio/x/y.md is a file']]);
 });
 test('a box of words has a place and a size of its own, and can be put back', async () => {
   const { b } = await board(); await b.move('one', { x: 1, y: 2 }); await b.move('one#0', { x: 5.4, y: 6, w: 300 }); assert.deepEqual((await b.read()).places, { one: { x: 1, y: 2 }, 'one#0': { x: 5, y: 6, w: 300 } }); await b.move('one#0', null); assert.deepEqual((await b.read()).places, { one: { x: 1, y: 2 } }); assert.throws(() => b.move('../x#1', null));
@@ -61,13 +61,15 @@ test('the skill goes where both agents look, and a changed copy is reported', as
   await fs.writeFile(path.join(dir, SKILL_FILES[0]), 'mine'); assert.deepEqual((await skillState(dir, 'S')).differs, [SKILL_FILES[0]]);
 });
 test('boards can be kept outside of all projects', async () => {
-  const { chosen, choose, boardsOf, short, pointer } = require('../dist/test/home.js'), home = await fs.mkdtemp(path.join(os.tmpdir(), 'aperio-home-'));
-  assert.equal(await chosen(home), undefined); assert.equal(boardsOf('/work/llm', undefined), path.join('/work/llm', 'aperio'));
+  const { adopt, chosen, choose, boardsOf, short, pointer } = require('../dist/test/home.js'), home = await fs.mkdtemp(path.join(os.tmpdir(), 'revelio-home-'));
+  assert.equal(await chosen(home), undefined); assert.equal(boardsOf('/work/llm', undefined), path.join('/work/llm', 'revelio'));
   const dir = path.join(home, 'My boards'); await choose(dir, home); assert.equal(await fs.readFile(pointer(home), 'utf8'), '~/My boards\n'); assert.ok((await fs.stat(dir)).isDirectory());
   assert.equal(await chosen(home), dir); assert.equal(boardsOf('/work/llm', dir), path.join(dir, 'llm'));
   await fs.writeFile(pointer(home), '/data/boards/\r\nsecond line\n'); assert.equal(boardsOf('/work/llm', await chosen(home)), path.normalize('/data/boards/llm'));
   for (const bad of ['', 'boards', '\n']) { await fs.writeFile(pointer(home), bad); await assert.rejects(chosen(home), /full path/); }
   await choose(undefined, home); assert.equal(await chosen(home), undefined);
+  await fs.writeFile(path.join(home, '.aperio'), '~/older\n'); await adopt(home); assert.equal(await chosen(home), path.join(home, 'older'));   // the choice made under the old name
+  await choose(dir, home); await adopt(home); assert.equal(await chosen(home), dir); await choose(undefined, home); await adopt(home); assert.equal(await chosen(home), undefined);
   assert.equal(short(path.join(home, 'a/b'), home), '~/a/b'); assert.equal(short('/elsewhere/b', home), '/elsewhere/b'); assert.equal(short(home + '-other/b', home), home + '-other/b');
 });
 const lay = require('../web/lay.js'), M = (w, h, from, x = {}) => ({ w, h, from, name: 'n', ...x });
@@ -86,6 +88,14 @@ test('and hold for any relations', () => {
   let s = 7; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
   for (let n = 0; n < 400; n++) { const T = {}, N = 2 + Math.floor(rnd() * 11); for (let i = 0; i < N; i++) { const from = []; if (i) for (let k = 0; k < 1 + Math.floor(rnd() * 2.4); k++) { const p = 'n' + Math.floor(rnd() * i); if (!from.includes(p) && rnd() > .06) from.push(p); } T['n' + i] = M(30 + Math.floor(rnd() * 200), 24 + Math.floor(rnd() * 200), from.length ? from : null); } sound(T); }
 });
+test('a thing stands where it was asked to, and the lines find their way there', () => {
+  const T = { x: M(120, 176), q: M(64, 176, 'x', { by: 'W' }), a: M(176, 176, ['q', 'k']), k: M(176, 64, 'x', { at: (P) => [P.a.x, P.a.y - 134] }), o: M(64, 176, 'a') }, r = lay(T), n = (l) => l.from + '>' + l.to;
+  assert.deepEqual([r.at.k.x, r.at.k.y], [r.at.a.x, r.at.a.y - 134]); assert.ok(r.at.x.x < r.at.q.x && r.at.q.x < r.at.a.x && r.at.a.x < r.at.o.x);
+  assert.deepEqual(r.lines.map(n).sort(), ['a>o', 'k>a', 'q>a', 'x>k', 'x>q']);
+  for (const l of r.lines) for (let k = 1; k < l.pts.length; k++) { const [p, q] = [l.pts[k - 1], l.pts[k]]; assert.ok(Math.abs(p[0] - q[0]) < .6 || Math.abs(p[1] - q[1]) < .6); for (const i in r.at) if (i !== l.from && i !== l.to) { const b = r.at[i]; assert.ok(!(Math.max(p[0], q[0]) > b.x && Math.min(p[0], q[0]) < b.x + b.w && Math.max(p[1], q[1]) > b.y && Math.min(p[1], q[1]) < b.y + b.h), n(l) + ' goes through ' + i); } }
+  assert.throws(() => lay({ a: M(9, 9), b: M(9, 9, 'a', { at: () => 3 }) }), /has to give \[x, y\]/);
+});
+test('every script of the page can be read', () => { const fs = require('node:fs'), vm = require('node:vm'), dir = require('node:path').join(__dirname, '../web'); for (const f of fs.readdirSync(dir).filter((f) => f.endsWith('.js'))) assert.doesNotThrow(() => new vm.Script(fs.readFileSync(dir + '/' + f, 'utf8'), { filename: f }), f); });
 test('what cannot be is said plainly', () => { assert.throws(() => lay({ a: M(9, 9, 'b') }), /not there/); assert.throws(() => lay({ a: M(9, 9, 'b'), b: M(9, 9, 'a') }), /out of itself/); assert.throws(() => lay({ a: { w: 9 } }), /needs w and h/); });
 test('what comes back along a line has room beside it', () => {
   const T = { x: M(100, 100), mu: M(90, 50, 'x'), sg: M(90, 50, 'x'), e: M(90, 50), z: M(200, 90, ['mu', 'sg', 'e']) }, r = lay(T, { both: true });

@@ -11,7 +11,10 @@ export type Edited = { ok: true } | { ok: false; text: string; note: string };
 const PLACES = '.places.json', LOOKS = '.look';
 const missing = (e: unknown) => (e as NodeJS.ErrnoException)?.code === 'ENOENT';
 
-/** A board on disk: one .aperio file (title and main line) and one .md file per element beside it. */
+/** The file that makes a folder a board. Boards from before the project got its name end in .aperio; they are the same and stay as they are. */
+export const ENDS = ['.revelio', '.aperio'], isBoard = (name: string): boolean => ENDS.some((e) => name.endsWith(e));
+
+/** A board on disk: one .revelio file (title and main line) and one .md file per element beside it. */
 export class BoardFolder {
   readonly dir: string;
   private writes: Promise<unknown> = Promise.resolve();

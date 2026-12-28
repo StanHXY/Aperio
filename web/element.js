@@ -1,6 +1,6 @@
 /* The file format, shared by the board (browser) and the extension host (Node).
    element: front matter, at most one ```js 2d|3d block, words.  board: "# title" and "- id  name" lines, the main line in order. */
-const APERIO_FILE = (() => {
+const REVELIO_FILE = (() => {
   const FRONT = /^---\n([\s\S]*?)\n---\n?/, FIGURE = /^```js (2d|3d)[^\n]*\n([\s\S]*?)(?:\n```[ \t]*(?:\n|(?![\s\S]))|(?![\s\S]))/m;
   const lf = (s) => String(s).replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n');
   function parse(raw) {
@@ -23,4 +23,4 @@ const APERIO_FILE = (() => {
   function parseBoard(raw) { const b = { title: '', route: [] }; for (const l of lf(raw).split('\n')) { let m; if ((m = /^#\s+(.+)/.exec(l))) b.title = m[1].trim(); else if ((m = /^-\s+(\S+)\s+(.+)/.exec(l))) b.route.push([m[1], m[2].trim()]); } return b; }
   return { parse, withText, partsOf, withPart, boxesOf, withBox, parseBoard };
 })();
-if (typeof module !== 'undefined') module.exports = APERIO_FILE;
+if (typeof module !== 'undefined') module.exports = REVELIO_FILE;

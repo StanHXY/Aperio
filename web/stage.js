@@ -1,11 +1,11 @@
-/* Aperio board runtime, second set of pens.
+/* Revelio board runtime, second set of pens.
    A scene grows step by step. kind "3d": one THREE scene, lit, with an orbiting camera; kind "2d": one svg.
    Everything a step draws lives in its own group, so stepping back removes exactly what that step added. */
-const APERIO = (() => {
+const REVELIO = (() => {
   const scenes = {}, errors = [], T = window.THREE, api = { errors, scenes, onTouch: null, zoom: () => 1, near: () => true };
   const C = { lilac: '#b3a6ff', orange: '#ffa53d', blue: '#8fc7ff', white: '#e6e8f2', gray: '#8a8d99', ink: '#eef0f8', dim: '#4a4c58' };
   const hex = (c) => C[c] || c;
-  const BG = '#0b0b0c';
+  const BG = getComputedStyle(document.documentElement).getPropertyValue('--screen').trim() || '#0b0b0c'; C.bg = CW.C.bg = BG;
   let gl = null; const shared = () => { if (!gl) { gl = new T.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); gl.setPixelRatio(1); } return gl; };
   const instant = () => !!window.CW_INSTANT || matchMedia('(prefers-reduced-motion: reduce)').matches;
   const ease = (x) => x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
@@ -280,14 +280,15 @@ const APERIO = (() => {
       /* a name for something drawn, by which the words can point at it; what `lay` places has one already */
       part(name, what) { rec.parts.set(String(name), what); return what; },
       lay(things, o = {}) {
-        const r = APERIO_LAY(things, o), flows = {}; for (const id in r.at) rec.parts.set(id, { ...r.at[id], type: r.type, room: host }); const names = CW.el('g', {}, g), say = (x, y, t, p) => CW.label(names, x, y, t, p); names.dataset.names = '';
-        for (const l of r.lines) { flows[l.from + '>' + l.to] = S.flow(l.pts, { name: l.from + ' › ' + l.to }); if (l.by) { const n = l.pts.length, b = l.pts[n - 1], a = l.pts[n - 2]; say((a[0] + b[0]) / 2 - 4, b[1] - r.type * .5, l.by, { size: r.type * .8, anchor: 'middle', color: C.gray }); } }
+        const r = REVELIO_LAY(things, o), flows = {}; for (const id in r.at) rec.parts.set(id, { ...r.at[id], type: r.type, room: host }); const names = CW.el('g', {}, g), many = (id) => [].concat(things[id].from || []).length > 1, say = (x, y, t, p) => CW.label(names, x, y, t, p); names.dataset.names = '';
+        for (const l of r.lines) { flows[l.from + '>' + l.to] = S.flow(l.pts, { name: l.from + ' › ' + l.to }); if (l.by && !many(l.to)) { const n = l.pts.length, b = l.pts[n - 1], a = l.pts[n - 2]; say((a[0] + b[0]) / 2 - 4, b[1] - r.type * .5, l.by, { size: r.type * .8, anchor: 'middle', color: C.gray }); } }
         /* a thing says how it comes about, and so do the connections that bring it about: also the one into something fixed, which is only passed on the way there */
         const made = (id, n = 0) => things[id].tip || (n > 4 ? null : r.lines.filter((l) => !l.back && l.from === id).map((l) => made(l.to, n + 1)).find(Boolean)), into = (id) => r.lines.filter((l) => l.to === id && !l.back).map((l) => flows[l.from + '>' + l.to]);
         for (const l of r.lines) { const tip = l.back ? things[l.from].next : made(l.to); if (tip) S.tip(flows[l.from + '>' + l.to], tip); }
-        for (const id in r.at) { const t = things[id], b = r.at[id]; if (t.name) { const n = say(b.x, b.y - r.type * .55, t.name, { size: r.type, color: t.gray ? C.gray : C.ink }); if (t.tip) S.tip(n, t.tip, (v) => into(id).forEach((f) => f.ask(v))); if (t.note) say(b.x + n.getBBox().width + r.type * .5, b.y - r.type * .55, t.note, { size: r.type * .72, color: C.gray }); } }
+        for (const id in r.at) { const t = things[id], b = r.at[id]; if (t.name) { const n = say(b.x, b.y - r.type * .55, t.name, { size: r.type, color: t.gray ? C.gray : C.ink }); if (t.tip) S.tip(n, t.tip, (v) => into(id).forEach((f) => f.ask(v))); let x = b.x + n.getBBox().width + r.type * .5; const more = (w) => { x += say(x, b.y - r.type * .55, w, { size: r.type * .72, color: C.gray }).getBBox().width + r.type * .5; };
+          if (t.by && many(id)) more(t.by); if (t.note) more(t.note); /* what is done with several at once belongs to none of the lines that bring them, but to what they become */ } }
         /* what comes back along a connection runs beside it */
-        const backs = {}, back = (a, b, q = {}) => { const k = a + '>' + b, l = r.lines.find((l) => l.from === a && l.to === b); if (!l) throw new Error(`no connection from "${a}" to "${b}"`); if (!o.both) throw new Error('what comes back needs room beside the connections: S.lay(things,{both:true})'); return (backs[k] ??= S.flow(APERIO_LAY.beside(l.pts, 13), { color: q.color || 'orange', name: b + ' › ' + a })); };
+        const backs = {}, back = (a, b, q = {}) => { const k = a + '>' + b, l = r.lines.find((l) => l.from === a && l.to === b); if (!l) throw new Error(`no connection from "${a}" to "${b}"`); if (!o.both) throw new Error('what comes back needs room beside the connections: S.lay(things,{both:true})'); return (backs[k] ??= S.flow(REVELIO_LAY.beside(l.pts, 13), { color: q.color || 'orange', name: b + ' › ' + a })); };
         return { ...r, back, flow: (a, b) => { const f = flows[a + '>' + b]; if (!f) throw new Error(`no connection from "${a}" to "${b}"`); return f; }, flows };
       },
       /* anything drawn answers when it is pointed at. `near(true)` as the pointer comes, `near(false)` as it goes: what belongs to it can light up meanwhile. A connection grows bright while it is asked about */

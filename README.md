@@ -1,5 +1,5 @@
 <!-- web only -->
-<p align="center"><img src="assets/readme/banner.png" alt="Aperio. A blackboard your coding agent teaches on." width="100%"></p>
+<p align="center"><img src="assets/readme/banner.png" alt="Revelio Anything. Understand it by seeing it." width="100%"></p>
 
 <p align="center">
   <a href="#get-started">Get started</a> &nbsp;·&nbsp;
@@ -59,19 +59,19 @@ Every control moves the mechanism itself. Here, the further the draft model `q` 
 
 **1. Install the extension**
 
-Download the `.vsix` from [Releases](https://github.com/StanHXY/Aperio/releases/latest). In VS Code, run **Extensions: Install from VSIX…** from the Command Palette and pick the file.
+Download the `.vsix` from [Releases](https://github.com/StanHXY/revelio/releases/latest). In VS Code, run **Extensions: Install from VSIX…** from the Command Palette and pick the file.
 
 **2. Give your agent the skill**
 
-Open a folder in VS Code and run **Aperio: Set Up This Folder for Agents** from the Command Palette.
+Open a folder in VS Code and run **Revelio: Set Up This Folder for Agents** from the Command Palette.
 
 **3. Ask**
 
 ```
-/aperio I want to understand RoPE, baby steps.
+/revelio I want to understand RoPE, baby steps.
 ```
 
-In Codex, write `$aperio` instead of `/aperio`. The board opens by itself. Once per session is enough; without it, your agent answers as usual and draws nothing.
+In Codex, write `$revelio` instead of `/revelio`. The board opens by itself. Once per session is enough; without it, your agent answers as usual and draws nothing.
 
 ## On the board
 
@@ -92,9 +92,9 @@ In Codex, write `$aperio` instead of `/aperio`. The board opens by itself. Once 
 A board is a folder of plain files. The agent writes them, the board draws them, and what you look at and select goes back to the agent.
 
 ```
-aperio/
+revelio/
 └─ moe/
-   ├─ moe.aperio     title and route
+   ├─ moe.revelio     title and route
    ├─ layer.md       one figure and its words
    ├─ dispatch.md
    └─ .look/         what the agent sees when it checks its own drawing
@@ -106,11 +106,11 @@ aperio/
 
 ## Where boards are kept
 
-By default, in `aperio/` inside the folder you have open.
+By default, in `revelio/` inside the folder you have open.
 
-To keep your projects clean, run **Aperio: Choose Where Boards Are Kept** and pick one folder. Every project then gets its own subfolder there, and Aperio writes nothing into the project itself. **Set Up This Folder for Agents** then puts the skill in your home folder, for every project.
+To keep your projects clean, run **Revelio: Choose Where Boards Are Kept** and pick one folder. Every project then gets its own subfolder there, and Revelio writes nothing into the project itself. **Set Up This Folder for Agents** then puts the skill in your home folder, for every project.
 
-The choice is one line in `~/.aperio`, which your agent reads too.
+The choice is one line in `~/.revelio`, which your agent reads too.
 
 <details>
 <summary><b>Development</b></summary>
@@ -129,4 +129,4 @@ The choice is one line in `~/.aperio`, which your agent reads too.
 
 ## License
 
-[MIT](LICENSE). Software included in Aperio is listed in [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt).
+[MIT](LICENSE). Software included in Revelio is listed in [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt).

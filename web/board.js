@@ -1,10 +1,10 @@
-/* Aperio board: an endless canvas of elements. One element = one figure and the words that go with it = one file.
+/* Revelio board: an endless canvas of elements. One element = one figure and the words that go with it = one file.
    The conversation lives in the agent; this page draws the files and reports what the person looks at, selects and touches. */
 (() => {
   const $ = (q) => document.querySelector(q), el = (t, c, p) => { const e = document.createElement(t); if (c) e.className = c; if (p) p.appendChild(e); return e; };
   const root = $('#w'), world = $('#world'), names = $('#names'), links = $('#links'), head = $('#head'), pct = $('#zoom'), brush = $('#brush');
-  const SIDE = 140, NEXT = 150, TOGETHER = 28, AXIS = 674;   // the pictures of the main line hang on one axis, so a wide one grows to both sides and moves nothing; their words stand to the right of it
-  const store = window.APERIO_WIRE, E = new Map(); let board = { title: '', route: [] }, boardId = null, prefix = '', places = {}, stubs = [];
+  const SIDE = 140, NEXT = 150, TOGETHER = 28, AXIS = 674;   // the pictures of the main line hang on one axis, so a wide one grows to both sides and moves nothing; their words stand to the left of it
+  const store = window.REVELIO_WIRE, E = new Map(); let board = { title: '', route: [] }, boardId = null, prefix = '', places = {}, stubs = [];
 
   /* ---- words: markdown + LaTeX; html in a file is shown as text ---- */
   const safe = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
@@ -16,7 +16,7 @@
 
   /* the parts of a picture that the words of its element point at: [decoder](#dec) */
   const nameOf = (id) => { try { return decodeURIComponent(id); } catch (e) { return id; } }, refsIn = (text) => [...text.matchAll(/\]\(#([^)\s]+)\)/g)].map((m) => nameOf(m[1]));
-  delete window.APERIO_WIRE; const { parse, partsOf, withPart, boxesOf, withBox, parseBoard } = APERIO_FILE;
+  delete window.REVELIO_WIRE; const { parse, partsOf, withPart, boxesOf, withBox, parseBoard } = REVELIO_FILE;
   /* a draft is drawn out of sight, for the agent alone. The person goes on seeing what was finished last, or the name of what is being drawn; if he wants to see it as it is, he clicks the name */
   const drafts = new Map(), wanted = new Set();
 
@@ -64,7 +64,7 @@
     fig.classList.add('blank'); const L = lineage(e), parts = L.map((p) => statements(p.f.code, p === e ? errs : [])), stages = [], make = program(parts), play = make && make(stages, (x, i, k) => { if (L[i] === e) errs.push(String((x && x.message) || x) + '  @ ' + parts[i][k].says); }, CW, THREE);
     if (!make) errs.push('syntax: the statements can be read one by one, but not together');
     for (const [i, part] of L.entries()) {
-      const own = part === e, h = APERIO.open(box, uid, e.f.kind, own && live); h.S.quick = still || !own; h.S.still = still; stages[i] = h.S; if (frame) APERIO.fit(uid, frame);
+      const own = part === e, h = REVELIO.open(box, uid, e.f.kind, own && live); h.S.quick = still || !own; h.S.still = still; stages[i] = h.S; if (frame) REVELIO.fit(uid, frame);
       const cost = (s) => Math.min(130, 10 + s.length * .45), pace = Math.min(1, 1400 / part.f.code.split('\n').reduce((n, s) => n + cost(s), 0)), things = () => (h.S.g ? h.S.g.childNodes.length : h.S.group.children.length); let owed = 0, busy = 0;
       if (play) for (const q of parts[i]) {
         const n0 = things(), t0 = performance.now(); play.next(); busy += performance.now() - t0;
@@ -75,17 +75,17 @@
       h.frame(own && live ? 500 : 0); if (own && busy > SLOW) errs.push(`working it out takes ${(busy / 1000).toFixed(1)} s, and the board stands still meanwhile: give it its form by hand or by a short formula instead`);
       let entry = null; try { entry = h.rec.enter && h.rec.enter(false); if (entry && entry.catch) entry.catch((x) => errs.push(String(x.message || x))); } catch (x) { errs.push(String(x.message || x)); }
       if (still) await Promise.race([Promise.resolve(entry).catch(() => {}), rest(3000)]);
-      if (still) APERIO.fit(uid);
+      if (still) REVELIO.fit(uid);
       if (!own) h.rec.ctl.replaceChildren();   // a picture has the controls of its own question, not of the one before
     }
     fig.classList.remove('blank');
   }
   async function sketch(e, live) {
-    const stood = e.uid ? APERIO.path(e.uid) : [], had = e.insides; if (e.rooms.length) { e.rooms = []; tell(e); }
-    const run = (e.run = (e.run || 0) + 1); if (e.uid) APERIO.close(e.uid); e.errs = []; e.fig.innerHTML = ''; e.ctl.innerHTML = ''; e.fig.hidden = !e.f.kind; e.fig.className = 'stage'; e.fig.removeAttribute('style'); if (!e.f.kind) return;
-    e.uid = e.id + '~' + run; const alive = () => e.run === run; await raise(e, { uid: e.uid, box: e.box, fig: e.fig, live, still: false, errs: e.errs, alive, frame: e.frame }); if (!alive()) return; e.parts = APERIO.parts(e.uid); e.insides = new Set(APERIO.rooms(e.uid).map((r) => r.name));
+    const stood = e.uid ? REVELIO.path(e.uid) : [], had = e.insides; if (e.rooms.length) { e.rooms = []; tell(e); }
+    const run = (e.run = (e.run || 0) + 1); if (e.uid) REVELIO.close(e.uid); e.errs = []; e.fig.innerHTML = ''; e.ctl.innerHTML = ''; e.fig.hidden = !e.f.kind; e.fig.className = 'stage'; e.fig.removeAttribute('style'); if (!e.f.kind) return;
+    e.uid = e.id + '~' + run; const alive = () => e.run === run; await raise(e, { uid: e.uid, box: e.box, fig: e.fig, live, still: false, errs: e.errs, alive, frame: e.frame }); if (!alive()) return; e.parts = REVELIO.parts(e.uid); e.insides = new Set(REVELIO.rooms(e.uid).map((r) => r.name));
     /* made anew, it shows him the place where he stood; and a step that was added inside of it is where he goes next */
-    APERIO.back(e.uid, stood); const next = live && had && [...e.insides].find((n) => !had.has(n)); if (next) { if (!inView(e)) flyTo(e.id); APERIO.into(e.uid, next); } soon();
+    REVELIO.back(e.uid, stood); const next = live && had && [...e.insides].find((n) => !had.has(n)); if (next) { if (!inView(e)) flyTo(e.id); REVELIO.into(e.uid, next); } soon();
     CW.init && !sketch.once && (sketch.once = CW.init() || true);
   }
   /* a rehearsal out of sight: the same figure at rest, for its picture (the agent looks at it) and its frame (every state its controls lead to has to fit) */
@@ -94,28 +94,28 @@
   let shots = 0; const along = (n) => { const a = +n.min, z = +n.max, k = Math.max(1, Math.min(8, n.step > 0 ? Math.round((z - a) / n.step) : 8)); return Array.from({ length: k + 1 }, (_, i) => a + (z - a) * i / k); };
   async function rehearse(e, shoot, now = () => E.get(e.id) === e) {
     if (!e.f.kind) return; const flat = e.f.kind === '2d'; if (!flat && !shoot) return;
-    const uid = e.id + '~shot' + ++shots, box = el('div', 'shot', root), fig = el('div', 'stage', box), ctl = el('div', 'sc-ctl', box), late = [], told = (m, room) => (room ? `inside "${room.name}": ${m}` : m), seen = [], snap = async (name, room) => { if (!shoot || seen.length >= 8) return; const png = await APERIO.picture(uid); if (png && !seen.some((q) => q[0] === png)) seen.push([png, (room ? room.name + ': ' : '') + name]); }, mark = (l, room) => { for (const m of l) if (!e.marks.some((k) => k.startsWith(told(m, room)))) e.marks.push(told(m, room)); };
+    const uid = e.id + '~shot' + ++shots, box = el('div', 'shot', root), fig = el('div', 'stage', box), ctl = el('div', 'sc-ctl', box), late = [], told = (m, room) => (room ? `inside "${room.name}": ${m}` : m), seen = [], snap = async (name, room) => { if (!shoot || seen.length >= 8) return; const png = await REVELIO.picture(uid); if (png && !seen.some((q) => q[0] === png)) seen.push([png, (room ? room.name + ': ' : '') + name]); }, mark = (l, room) => { for (const m of l) if (!e.marks.some((k) => k.startsWith(told(m, room)))) e.marks.push(told(m, room)); };
     try {
-      await raise(e, { uid, box, fig, live: false, still: true, errs: e.trial || [], alive: () => true }); e.parts = APERIO.parts(uid); e.held = new Set(APERIO.rooms(uid).map((r) => r.name));
-      if (flat) { APERIO.fit(uid); e.marks = APERIO.faults(uid); }
-      if (shoot) { const png = await APERIO.picture(uid); if (png) late.push([png]); }
-      if (flat) { APERIO.fit(uid); for (const p of APERIO.places(uid).slice(0, 8)) { APERIO.stand(uid, p.at); if (p.room) mark(APERIO.faults(uid, p.room), p.room); const png = shoot && await APERIO.picture(uid); if (png) late.push([png, p.name]); } APERIO.stand(uid, null); }
-      if (flat && APERIO.fit(uid)) {
-        const tried = (f, doing) => { hears = []; f(); mark([...new Set(hears)].map((m) => `${m} (${doing})`)); hears = null; }, rooms = APERIO.rooms(uid);
+      await raise(e, { uid, box, fig, live: false, still: true, errs: e.trial || [], alive: () => true }); e.parts = REVELIO.parts(uid); e.held = new Set(REVELIO.rooms(uid).map((r) => r.name));
+      if (flat) { REVELIO.fit(uid); e.marks = REVELIO.faults(uid); }
+      if (shoot) { const png = await REVELIO.picture(uid); if (png) late.push([png]); }
+      if (flat) { REVELIO.fit(uid); for (const p of REVELIO.places(uid).slice(0, 8)) { REVELIO.stand(uid, p.at); if (p.room) mark(REVELIO.faults(uid, p.room), p.room); const png = shoot && await REVELIO.picture(uid); if (png) late.push([png, p.name]); } REVELIO.stand(uid, null); }
+      if (flat && REVELIO.fit(uid)) {
+        const tried = (f, doing) => { hears = []; f(); mark([...new Set(hears)].map((m) => `${m} (${doing})`)); hears = null; }, rooms = REVELIO.rooms(uid);
         for (const room of [null, ...rooms]) {   // the controls of the whole first, then those he only has inside of a place, tried from there
-          const t0 = performance.now(), mine = (n) => (room ? room.ctl.contains(n) : !rooms.some((r) => r.ctl.contains(n))), after = async (what) => { await rest(0); APERIO.fit(uid); mark(APERIO.faults(uid, room).filter((m) => !e.marks.some((k) => k.startsWith(told(m, room)))).map((m) => m + ` (with ${what})`), room); };
-          if (room) APERIO.stand(uid, room.at[0]);
+          const t0 = performance.now(), mine = (n) => (room ? room.ctl.contains(n) : !rooms.some((r) => r.ctl.contains(n))), after = async (what) => { await rest(0); REVELIO.fit(uid); mark(REVELIO.faults(uid, room).filter((m) => !e.marks.some((k) => k.startsWith(told(m, room)))).map((m) => m + ` (with ${what})`), room); };
+          if (room) REVELIO.stand(uid, room.at[0]);
           for (const n of [...ctl.querySelectorAll('input[type=range]')].filter(mine)) {
-            const name = (n.closest('.at-ctl')?.querySelector('.at-name')?.textContent || 'the slider').trim(), put = async (v) => { n.value = v; tried(() => n.dispatchEvent(new Event('input', { bubbles: true })), `moving "${name}"`); await rest(0); }, home = n.value, l = along(n); await put(home); const was = APERIO.reading(uid);
+            const name = (n.closest('.at-ctl')?.querySelector('.at-name')?.textContent || 'the slider').trim(), put = async (v) => { n.value = v; tried(() => n.dispatchEvent(new Event('input', { bubbles: true })), `moving "${name}"`); await rest(0); }, home = n.value, l = along(n); await put(home); const was = REVELIO.reading(uid);
             const steps = !!n.closest('.at-stepper'), show = new Set(steps ? l : [l[0], l[Math.floor(l.length / 2)], l[l.length - 1]]); for (const v of l) { if (performance.now() - t0 > 4000) break; await put(v); await after(`the slider at ${+(+v).toFixed(2)}`); if (show.has(v)) await snap(`${name}: ${n.closest('.at-ctl')?.querySelector('.val')?.textContent || +(+v).toFixed(2)}`, room); }
-            await put(home); const other = APERIO.unlike(was, APERIO.reading(uid)); if (other) e.marks.push(`a position of "${name}" doesn't have one picture: moved away from ${+(+home).toFixed(2)} and back, it shows something else than before: ${other}`);
+            await put(home); const other = REVELIO.unlike(was, REVELIO.reading(uid)); if (other) e.marks.push(`a position of "${name}" doesn't have one picture: moved away from ${+(+home).toFixed(2)} and back, it shows something else than before: ${other}`);
           }
           for (const b of [...ctl.querySelectorAll('.seg button')].filter(mine)) { if (performance.now() - t0 > 6000) break; tried(() => b.click(), `choosing "${b.textContent.trim()}"`); await after(`"${b.textContent.trim()}" chosen`); await snap(`${(b.closest('.at-ctl')?.querySelector('.at-name')?.textContent || '').trim()}: ${b.textContent.trim()}`, room); }
         }
-        APERIO.stand(uid, null); if (seen.length > 1) { const png = await APERIO.together(seen); if (png) late.push([png, 'controls']); }
-        e.frame = APERIO.fit(uid);
+        REVELIO.stand(uid, null); if (seen.length > 1) { const png = await REVELIO.together(seen); if (png) late.push([png, 'controls']); }
+        e.frame = REVELIO.fit(uid);
       }
-    } catch (x) { console.warn('rehearsal of ' + e.id, x); } finally { APERIO.close(uid); box.remove(); }
+    } catch (x) { console.warn('rehearsal of ' + e.id, x); } finally { REVELIO.close(uid); box.remove(); }
     if (now()) { store.faults(wrong(), true); for (const [png, name] of late) store.look(e.id, png, name); }   // the picture comes last: when it is there, everything about it has been said
   }
 
@@ -134,9 +134,9 @@
     const box = el('section', 'el', world), pic = el('div', 'pic', box); el('div', 'grip', pic); const pane = el('div', 'pane', pic), fig = el('div', 'stage', pane), ctl = el('div', 'sc-ctl', pane), words = el('div', 'words', box), top = el('header', '', null), out = el('button', 'origin', top), hd = el('h2', '', top), name = el('button', 'name', names);
     const e = { id, box, hd, fig, ctl, words, name, src: null, f: null, x: 0, y: 0, w: 0, h: 0, at: places[id] || null, errs: [], rooms: [], insides: null, top, out, says: [] }; out.type = 'button'; out.hidden = true; box.dataset.el = id; signed(pic, () => id); name.type = 'button'; name.onclick = () => { select([id]); flyTo(id); };
     /* words and picture point at each other: what is named here stands out there, and the other way round */
-    const refs = () => [...words.querySelectorAll('.ref')]; let at = null; const go = (part, fromWords) => { if (part === at) return; at = part; for (const n of refs()) n.classList.toggle('on', part !== null && nameOf(n.dataset.ref) === part); if (fromWords && e.uid) APERIO.point(e.uid, part); };
+    const refs = () => [...words.querySelectorAll('.ref')]; let at = null; const go = (part, fromWords) => { if (part === at) return; at = part; for (const n of refs()) n.classList.toggle('on', part !== null && nameOf(n.dataset.ref) === part); if (fromWords && e.uid) REVELIO.point(e.uid, part); };
     words.addEventListener('pointerover', (k) => { const n = k.target.closest('.ref'); go(n ? nameOf(n.dataset.ref) : null, true); }); words.addEventListener('pointerleave', () => go(null, true));
-    fig.addEventListener('pointermove', (k) => { const l = refs(); if (l.length && e.uid && !k.buttons) go(APERIO.under(e.uid, k, new Set(l.map((n) => nameOf(n.dataset.ref)))), false); }); fig.addEventListener('pointerleave', () => go(null, false));
+    fig.addEventListener('pointermove', (k) => { const l = refs(); if (l.length && e.uid && !k.buttons) go(REVELIO.under(e.uid, k, new Set(l.map((n) => nameOf(n.dataset.ref)))), false); }); fig.addEventListener('pointerleave', () => go(null, false));
     e.pic = pic; E.set(id, e); size.observe(box); size.observe(ctl); return e;
   }
   /* words come in sections, each with its heading */
@@ -151,7 +151,7 @@
   function tell(e) {
     const p = partFor(e), step = p && board.route.find(([k]) => k === e.id + '@' + p), l = boxesOf(said(e, p)); e.hd.textContent = step ? step[1] : e.f.title || e.id; if (e.edit) return;
     while (e.says.length > l.length) { const q = e.says.pop(); size.unobserve(q.box); q.box.remove(); }
-    while (e.says.length < l.length) { const box = el('div', 'say', e.words), grip = el('div', 'grip', box), body = el('div', 'body', box); for (const g of ['e', 's', 'se']) el('i', '', grip).dataset.g = g; if (!e.says.length) body.append(e.top); box.dataset.n = e.says.length; const n = e.says.length; e.says.push({ box, body, text: el('div', 'text', body), sign: signed(box, () => passage(e, n)) }); size.observe(box); }
+    while (e.says.length < l.length) { const box = el('div', 'say', e.words), grip = el('div', 'grip', box), body = el('div', 'body', box); for (const g of ['e', 'w', 's', 'se', 'sw']) el('i', '', grip).dataset.g = g; if (!e.says.length) body.append(e.top); box.dataset.n = e.says.length; const n = e.says.length; e.says.push({ box, body, text: el('div', 'text', body), sign: signed(box, () => passage(e, n)) }); size.observe(box); }
     l.forEach((t, n) => { set(e.says[n].text, t); e.says[n].sign(); arrange(e, n); });
   }
   /* where he put a box of words and how large he made it, measured from its picture; a box he never touched has no entry */
@@ -160,7 +160,7 @@
     const { box, body } = e.says[n], q = spot(e, n) || {}, free = q.x != null && pictured(e), px = (v) => (v == null ? '' : v + 'px'); box.classList.toggle('free', free); box.classList.toggle('narrow', q.w != null && q.w < 560); box.style.left = px(free ? q.x : null); box.style.top = px(free ? q.y : null); box.style.width = px(q.w);
     const k = parseFloat(getComputedStyle(e.box).getPropertyValue('--k')) || 1; body.style.height = q.h == null ? '' : q.h / k + 'px'; body.classList.toggle('short', q.h != null);
   }
-  APERIO.onStand = (uid, rooms) => { const e = E.get(uid.split('~')[0]); if (!e || e.uid !== uid) return; if (rooms.join('\n') !== e.rooms.join('\n')) { e.rooms = rooms; tell(e); soon(); stand(); } say(); };
+  REVELIO.onStand = (uid, rooms) => { const e = E.get(uid.split('~')[0]); if (!e || e.uid !== uid) return; if (rooms.join('\n') !== e.rooms.join('\n')) { e.rooms = rooms; tell(e); soon(); stand(); } say(); };
   function edit(e, n = 0) {
     if (!store.edit || e.edit || e.drawing) return; const part = partFor(e), words = (t) => boxesOf((partsOf(t).find(([k]) => k === part) || [0, ''])[1])[n] || ''; let base = e.f.text, asked = false; const box = el('textarea', 'edit'), note = el('p', 'note'); box.value = words(base); box.spellcheck = false; e.says[n].body.classList.remove('short'); e.says[n].body.style.height = ''; e.says[n].text.replaceChildren(box, note);
     const fit = () => { box.style.height = 'auto'; box.style.height = box.scrollHeight + 2 + 'px'; }, close = () => { if (!e.edit) return; e.edit = null; tell(e); };
@@ -187,7 +187,7 @@ if (e.edit) e.edit.latest(f.text); tell(e); e.name.textContent = f.title || id;
       for (const e of [...todo, ...also]) { if (g !== gen.n) return; await draw(e, live && todo.includes(e)).catch((x) => e.errs.push(String(x.message || x))); } say(); });
     return line;
   }
-  function drop(id) { const e = E.get(id); if (!e) return; if (e.uid) APERIO.close(e.uid); size.unobserve(e.box); size.unobserve(e.ctl); e.box.remove(); e.name.remove(); E.delete(id); picked.delete(id); layout(); }
+  function drop(id) { const e = E.get(id); if (!e) return; if (e.uid) REVELIO.close(e.uid); size.unobserve(e.box); size.unobserve(e.ctl); e.box.remove(); e.name.remove(); E.delete(id); picked.delete(id); layout(); }
 
   /* ---- where things go: the main line runs down, a detour grows out to the right, parts of one whole stay close ---- */
   let frame = 0; const soon = () => { if (!frame) frame = requestAnimationFrame(() => { frame = 0; layout(); }); };
@@ -201,9 +201,9 @@ if (e.edit) e.edit.latest(f.text); tell(e); e.name.textContent = f.title || id;
   }
   let order = [];
   function layout() { for (const e of E.values()) squeeze(e.words);
-    const all = [...E.values()], kids = (id, k) => all.filter((e) => e.f.rel[k] === id), free = [], done = new Set(), wide = [], own = []; let last = null; for (const e of all) measure(e);
+    const all = [...E.values()], kids = (id, k) => all.filter((e) => e.f.rel[k] === id), free = [], done = new Set(), wide = [], left = [], own = []; let last = null; for (const e of all) measure(e);
     const place = (e, c, y) => {
-      if (done.has(e)) return; done.add(e); e.c = c; wide[c] = Math.max(wide[c] || 0, c ? e.w : e.w - e.pw / 2); e.y0 = Math.max(y, free[c] === undefined ? -1e9 : free[c] + (E.has(e.f.rel.off) ? 50 : 0));   // above its name stands where it came from
+      if (done.has(e)) return; done.add(e); e.c = c; wide[c] = Math.max(wide[c] || 0, c ? e.w : e.w - e.pw / 2); left[c] = Math.max(left[c] || 0, -e.l); e.y0 = Math.max(y, free[c] === undefined ? -1e9 : free[c] + (E.has(e.f.rel.off) ? 50 : 0));   // above its name stands where it came from
       free[c] = e.y0 + e.h + NEXT; if (!c) last = e;
       for (const o of kids(e.id, 'with')) { free[c] = e.y0 + e.h + TOGETHER; place(o, c, free[c]); }
       for (const o of kids(e.id, 'off')) place(o, c + 1, e.y0);
@@ -214,23 +214,39 @@ if (e.edit) e.edit.latest(f.text); tell(e); e.name.textContent = f.title || id;
     const main = new Set(line), aside = (e) => main.size && !main.has(e.id) && own.some((o) => main.has(o.id)); for (const e of own) if (!aside(e)) place(e, 0, free[0] ?? 0);
     for (const e of own) if (aside(e)) { const was = all.slice(0, all.indexOf(e)).filter((o) => done.has(o) && !o.c).pop(); place(e, 1, was ? was.y0 : 0); }   // it came up on the way and belongs to nothing on the route: it stands beside what he had last
     for (const e of all) if (!done.has(e)) place(e, 0, free[0] ?? 0); order = [...done];
-    const from = [0, AXIS + (wide[0] || 0) + SIDE]; for (let c = 2; c < wide.length; c++) from[c] = from[c - 1] + wide[c - 1] + SIDE;
+    const from = [0, AXIS + (wide[0] || 0) + SIDE + (left[1] || 0)]; for (let c = 2; c < wide.length; c++) from[c] = from[c - 1] + wide[c - 1] + SIDE + left[c];
     for (const e of all) { e.x0 = e.c ? from[e.c] : AXIS - e.pw / 2; e.x = e.x0 + (e.at ? e.at.x : 0); e.y = e.y0 + (e.at ? e.at.y : 0); e.box.style.transform = `translate(${e.x}px,${e.y}px)`; e.name.classList.toggle('side', !!e.c); }
-    head.textContent = board.title; const top = all.length ? Math.min(...all.map((e) => e.y)) : 0; head.style.transform = `translate(${all.length ? order.find((e) => !e.c).x : 0}px,${top}px) translateY(-100%)`;
+    head.textContent = board.title; const top = all.length ? Math.min(...all.map((e) => e.y)) : 0, first = order.find((e) => !e.c), lead = first && first.says[0] && !first.says[0].box.classList.contains('free') ? Math.min(0, first.says[0].box.offsetLeft) : 0; head.style.transform = `translate(${first ? first.x + lead : 0}px,${top}px) translateY(-100%)`;
     const ahead = route().filter((s) => !s.done); while (stubs.length > ahead.length) stubs.pop().remove(); while (stubs.length < ahead.length) stubs.push(el('div', 'stub', world));
-    ahead.forEach(({ id, title }, i) => { const s = stubs[i], d = drafts.has(id); s.textContent = title; s.classList.toggle('drawing', d); s.onclick = d ? () => { wanted.add(id); sync(latest); } : null; s.y = (last ? last.y + last.h + NEXT * .6 : 0) + i * 74; s.x = last ? last.x + last.pw / 2 : 0; s.style.transform = `translate(${s.x}px,${s.y}px)`; });
-    for (const e of all) origin(e); wire(last); marks(); paint(); const seen = aim && E.get(aim.id); if (seen && aim.was !== extents(seen)) show(aim.id, 420, aim.title);   // it turned out another size: look again
+    ahead.forEach(({ id, title }, i) => { const s = stubs[i], d = drafts.has(id); s.textContent = title; s.classList.toggle('drawing', d); s.onclick = d ? () => { wanted.add(id); sync(latest); } : null; s.y = (last ? last.y + last.h + NEXT * .6 : 0) + i * 74; s.x = last ? last.x + last.l : 0; s.style.transform = `translate(${s.x}px,${s.y}px)`; });
+    for (const e of all) origin(e); wire(last); frames(); marks(); paint(); const seen = aim && E.get(aim.id); if (seen && aim.was !== extents(seen)) show(aim.id, 420, aim.title);   // it turned out another size: look again
   }
   /* the steps he was promised: an element, or a place inside of one, written "element@place" */
   const route = () => board.route.map(([key, title]) => { const [id, room] = key.split('@'), e = E.get(id); return { id, room: room || null, title, done: !!e && (!room || (e.insides || e.held || new Set()).has(room)) }; });
 
-  /* quiet lines from picture to picture: the main line runs down through their middle, what a question brought up leaves to the right, all of it from one point. A line touches the picture it belongs to, and keeps clear of words */
+  /* the way from one to the next, drawn like the small tree at the edge: every element has a point beside its title, at its left margin, and the line runs from point to point down that margin, where nothing stands.
+     What a question brought up leaves its element to the right and turns into the point of the new one */
+  const LANE = 28;
+  function point(e) {
+    const s = e.says[0], b = e.box.getBoundingClientRect(), z = b.width / e.box.offsetWidth || 1, h = e.hd.getBoundingClientRect(), k = parseFloat(getComputedStyle(e.box).getPropertyValue('--k')) || 1, x = (h.left - b.left) / z;
+    const near = s && h.width && x - e.l <= 30; return { x: e.x + (near && !e.f.kind ? x : e.l) - LANE, y: e.y + (near ? (h.top - b.top) / z + 14.3 * k : e.t + 17), title: near ? x : null };   // his words may stand anywhere: then the point is at the top of it all
+  }
   function wire(last) {
-    const has = (e) => e.pic.offsetWidth > 0, foot = (e) => { const x = e.pw / 2, l = [...(has(e) ? [e.pic] : []), ...e.says.map((q) => q.box)].filter((n) => n.offsetLeft < x && n.offsetLeft + n.offsetWidth > x).map((n) => [n.offsetTop + n.offsetHeight, n]).sort((a, b) => b[0] - a[0])[0]; return l ? e.y + l[0] + (l[1] === e.pic ? 0 : 14) : e.y + e.h; };
-    const down = (a, b) => { const x1 = a.x + a.pw / 2, y1 = foot(a), x2 = b.x + b.pw / 2, y2 = b.y - (has(b) && !b.pic.offsetTop ? 0 : 12), k = Math.max(40, Math.abs(y2 - y1) / 2); return Math.abs(x1 - x2) < 2 ? `M${x1} ${y1}V${y2}` : `M${x1} ${y1}C${x1} ${y1 + k} ${x2} ${y2 - k} ${x2} ${y2}`; };
-    const across = (a, b) => { const high = (e) => e.y + (has(e) ? e.pic.offsetTop + 17 : 38), x1 = a.x + (has(a) ? a.pic.offsetLeft + a.pic.offsetWidth : a.w), xs = Math.max(x1, a.x + a.w), y1 = high(a), x2 = b.x + (has(b) ? 0 : 14), y2 = high(b), k = Math.max(50, (x2 - xs) * .6); return `M${x1} ${y1}H${xs}` + (Math.abs(y1 - y2) < 2 && x2 > xs ? `H${x2}` : `C${xs + k} ${y1} ${x2 - k} ${y2} ${x2} ${y2}`); };   // out of the picture and over the words, then it parts in the space between
-    const group = (e) => { let w; while ((w = order.filter((o) => o.f.rel.with === e.id && o !== e).pop())) e = w; return e; };
-    links.innerHTML = order.map((e) => { const r = e.f.rel, off = E.get(r.off), a = E.get(r.after); return off && off !== e ? `<path class="side" d="${e.x < off.x + off.w && e.y > off.y + off.h ? down(off, e) : across(off, e)}"/>` : a && a !== e ? `<path class="${e.c ? 'side' : ''}" d="${down(group(a), e)}"/>` : ''; }).join('') + (last && stubs.length ? `<path class="ahead" d="M${last.x + last.pw / 2} ${foot(last)}V${stubs[stubs.length - 1].y + 24}"/>` : '');
+    const at = new Map(order.map((e) => [e, point(e)])), foot = (e) => e.y + e.h, num = (v) => Math.round(v * 10) / 10, R = 14; for (const [e, q] of at) e.mark = q; let lines = '', fades = '';
+    const down = (a, b) => { const p = at.get(a), q = at.get(b), y1 = Math.max(p.y, foot(a)), y2 = Math.min(q.y, b.y + b.t), k = (y2 - y1) / 2; return Math.abs(p.x - q.x) < 1 ? `M${num(p.x)} ${num(p.y)}V${num(q.y)}` : y2 - y1 > 30 ? `M${num(p.x)} ${num(p.y)}V${num(y1)}C${num(p.x)} ${num(y1 + k)} ${num(q.x)} ${num(y2 - k)} ${num(q.x)} ${num(y2)}V${num(q.y)}` : bend(p, q); };
+    const bend = (p, q) => { const k = Math.max(60, Math.abs(q.y - p.y) / 2); return `M${num(p.x)} ${num(p.y)}C${num(p.x)} ${num(p.y + k)} ${num(q.x)} ${num(q.y - k)} ${num(q.x)} ${num(q.y)}`; };
+    const across = (a, b, i) => {
+      const q = at.get(b), x1 = a.x + a.w, kids = order.filter((o) => o !== a && E.get(o.f.rel.off) === a).sort((m, n) => at.get(m).y - at.get(n).y), t = Math.max(x1 + 34, Math.min(...kids.map((o) => at.get(o).x).filter((x) => x > x1 + 34 + R)) - 44), on = kids.filter((o) => at.get(o).x >= t + R);
+      if (!on.includes(b)) return q.y > foot(a) ? down(a, b) : bend(at.get(a), q);   // he has put it somewhere else
+      const n = on.indexOf(b), y1 = Math.min(foot(a) - 40, Math.max(a.y + a.t + 17, at.get(on[0]).y)), y0 = n ? at.get(on[n - 1]).y : y1, v = q.y - y0, c = Math.min(R, Math.abs(v) / 2), g = Math.sign(v), turn = `V${num(q.y - g * c)}Q${num(t)} ${num(q.y)} ${num(t + c)} ${num(q.y)}H${num(q.x)}`; if (n) return `M${num(t)} ${num(y0)}${turn}`;   // it leaves the line of the one before
+      fades += `<linearGradient id="from${i}" gradientUnits="userSpaceOnUse" x1="${num(x1)}" y1="0" x2="${num(t)}" y2="0"><stop offset="0" stop-color="#eef0f8" stop-opacity="0"/><stop offset="1" stop-color="#eef0f8"/></linearGradient>`;
+      return [Math.abs(v) < 1 ? `M${num(x1)} ${num(y1)}H${num(q.x)}V${num(y1 + .01)}` : `M${num(x1)} ${num(y1)}H${num(t - c)}Q${num(t)} ${num(y1)} ${num(t)} ${num(y1 + g * c)}${turn}`, `url(#from${i})`];
+    };
+    const group = (e) => { let w; while ((w = order.filter((o) => o.f.rel.with === e.id && o !== e).pop())) e = w; return e; }, prev = (e) => { const l = order.filter((o) => o.f.rel.with === e.f.rel.with && o !== e && order.indexOf(o) < order.indexOf(e)).pop(); return l || E.get(e.f.rel.with); };
+    order.forEach((e, i) => { const r = e.f.rel, off = E.get(r.off), a = E.get(r.after), w = E.get(r.with), d = off && off !== e ? across(off, e, i) : a && a !== e ? down(group(a), e) : w && w !== e ? down(prev(e), e) : null; if (d) lines += Array.isArray(d) ? `<path class="side" d="${d[0]}" style="stroke:${d[1]}"/>` : `<path class="${e.c ? 'side' : ''}" d="${d}"/>`; });
+    if (last && stubs.length) { const p = at.get(last); lines += `<path class="ahead" d="M${num(p.x)} ${num(p.y)}V${num(stubs[stubs.length - 1].y + 12)}"/>`; }
+    const dots = [...at].map(([e, q]) => `<circle class="${e.c ? 'side' : ''}" cx="${num(q.x)}" cy="${num(q.y)}"/>`).join('') + (last ? stubs.map((s) => `<circle class="ahead" cx="${num(at.get(last).x)}" cy="${num(s.y + 12)}"/>`).join('') : '');
+    links.innerHTML = (fades && `<defs>${fades}</defs>`) + lines + (order.length + stubs.length > 1 ? dots : '');
   }
 
   /* ---- how one thing led to another. The steps he was promised run straight down; what a question brought up grows out of the element, the place or the part it was asked about, as deep as he goes ---- */
@@ -240,11 +256,11 @@ if (e.edit) e.edit.latest(f.text); tell(e); e.name.textContent = f.title || id;
     const p = E.get(e.f.rel.off), { room, part } = (p && e.f.spot) || {}; e.out.hidden = !p || p === e; delete e.name.dataset.from; if (e.out.hidden) return;
     const word = part && new RegExp('\\[([^\\]]+)\\]\\(#' + part.replace(/[^\w-]/g, '\\$&') + '\\)').exec(p.f.text); e.out.textContent = [named(p.id, room || null), word ? word[1].replace(/[$*`]/g, '') : ''].filter(Boolean).join(' › ');
     e.name.dataset.from = e.out.textContent;
-    const light = (v) => { if (p.uid && (!v || (part && p.parts && p.parts.has(part)))) APERIO.point(p.uid, v ? part : null); };
+    const light = (v) => { if (p.uid && (!v || (part && p.parts && p.parts.has(part)))) REVELIO.point(p.uid, v ? part : null); };
     e.out.onpointerenter = () => light(true); e.out.onpointerleave = () => light(false);
     e.out.onclick = () => { e.out.blur(); light(false); go(p.id, room || null); clearTimeout(p.lit); p.lit = setTimeout(() => { light(true); p.lit = setTimeout(() => light(false), 1800); }, room ? 950 : 700); };   // once he is there
   }
-  const go = (id, room) => { flyTo(id); const e = E.get(id); if (!e.uid) return; if (room) APERIO.into(e.uid, room); else APERIO.back(e.uid, null, 900); };
+  const go = (id, room) => { flyTo(id); const e = E.get(id); if (!e.uid) return; if (room) REVELIO.into(e.uid, room); else REVELIO.back(e.uid, null, 900); };
 
   /* the same as a small tree at the edge of the window, with the place where he is */
   const rail = $('#rail'); let steps = [];
@@ -268,7 +284,7 @@ if (e.edit) e.edit.latest(f.text); tell(e); e.name.textContent = f.title || id;
   /* where he has not placed the words himself, they stand beside the picture if the window has room for both, else under it */
   function fitWords() {
     const vw = root.clientWidth, slim = vw < 620, side = vw >= 1180, turned = side !== root.classList.contains('beside') && E.size; root.classList.toggle('beside', side); root.classList.toggle('slim', slim); root.style.setProperty('--w', (slim ? vw - 24 : 900) + 'px');
-    if (turned) { const at = looking()[0]; layout(); APERIO.moved(); if (at && cam.z >= .5) flyTo(at, 0); }
+    if (turned) { const at = looking()[0]; layout(); REVELIO.moved(); if (at && cam.z >= .5) flyTo(at, 0); }
   }
 
   /* ---- camera ---- */
@@ -276,13 +292,13 @@ if (e.edit) e.edit.latest(f.text); tell(e); e.name.textContent = f.title || id;
   const quiet = matchMedia('(prefers-reduced-motion: reduce)').matches;
   function paint() {
     world.style.transform = `translate(${cam.x}px,${cam.y}px) scale(${cam.z})`; pct.textContent = Math.round(cam.z * 100) + '%'; root.style.setProperty('--z', cam.z);
-    const far = cam.z < .5; root.classList.toggle('far', far); if (far) { for (const e of E.values()) { e.name.style.transform = `translate(${cam.x + e.x * cam.z}px,${cam.y + e.y * cam.z}px) translateY(-100%)`; e.name.style.maxWidth = (e.w + SIDE * .7) * cam.z + 'px'; } }
-    clearTimeout(settle); settle = setTimeout(() => { APERIO.moved(); keep(); say(); stand(); }, 160);
+    const far = cam.z < .5; root.classList.toggle('far', far); if (far) { for (const e of E.values()) { const q = e.mark || { x: e.x, y: e.y }; e.name.style.transform = `translate(${cam.x + (e.x + (q.title ?? e.l)) * cam.z}px,${cam.y + q.y * cam.z}px) translateY(calc(-100% + 17px))`; e.name.style.maxWidth = Math.max(170, (e.l < 0 ? 24 - e.l : e.w) * cam.z) + 'px'; } }
+    clearTimeout(settle); settle = setTimeout(() => { REVELIO.moved(); keep(); say(); stand(); }, 160);
   }
   let aim = null;   // what the board itself brought into view, until he takes the camera
   const stop = () => { flight++; aim = null; };
   function fly(to, ms = 650) { const me = ++flight, a = { ...cam }, t0 = performance.now(); if (quiet) ms = 0; const step = (now) => { if (me !== flight) return; const p = ms ? Math.min(1, Math.max(0, now - t0) / ms) : 1, k = 1 - Math.pow(1 - p, 3), z = Math.exp(Math.log(a.z) + (Math.log(to.z) - Math.log(a.z)) * k), u = Math.abs(to.z - a.z) < 1e-4 ? k : (z - a.z) / (to.z - a.z); const wx = (q) => (root.clientWidth / 2 - q.x) / q.z, wy = (q) => (root.clientHeight / 2 - q.y) / q.z; cam.z = z; const cx = wx(a) + (wx(to) - wx(a)) * k, cy = wy(a) + (wy(to) - wy(a)) * k; cam.x = root.clientWidth / 2 - cx * z; cam.y = root.clientHeight / 2 - cy * z; if (p >= 1) Object.assign(cam, to); paint(); if (p < 1) requestAnimationFrame(step); }; step(t0); }
-  const bounds = (L) => { const x = Math.min(...L.map((e) => e.x + e.l)), y = Math.min(...L.map((e) => e.y + e.t)); return { x, y, w: Math.max(...L.map((e) => e.x + e.w)) - x, h: Math.max(...L.map((e) => e.y + e.h)) - y }; };
+  const bounds = (L) => { const x = Math.min(...L.map((e) => e.x + e.l - LANE - 6)), y = Math.min(...L.map((e) => e.y + e.t)); return { x, y, w: Math.max(...L.map((e) => e.x + e.w)) - x, h: Math.max(...L.map((e) => e.y + e.h)) - y }; };
   const frameOf = (b, pad, zmax, top) => { const vw = root.clientWidth, vh = root.clientHeight, z = Math.max(Z0, Math.min(zmax, (vw - 2 * pad) / b.w, top ? 9 : (vh - 2 * pad) / b.h)); return { z, x: (vw - b.w * z) / 2 - b.x * z, y: top ? pad - b.y * z : (vh - b.h * z) / 2 - b.y * z }; };
   const pad = () => (root.clientWidth < 620 ? 12 : 44);
   /* an element is brought into view so that all of its picture and its controls are seen; only the words may run on below */
@@ -297,8 +313,8 @@ if (e.edit) e.edit.latest(f.text); tell(e); e.name.textContent = f.title || id;
   const start = (ms) => { const e = order[0]; if (e) return show(e.id, ms, true); const h = head.offsetHeight; fly(frameOf({ x: 0, y: -h, w: 900, h: 1 }, pad(), 1.15, true), ms); };
   const inView = (e) => { const a = cam.y + e.y * cam.z, x = cam.x + e.x * cam.z; return cam.z > .5 && a > -40 && a < root.clientHeight * .5 && x > -60 && x < root.clientWidth * .5; };
   const zoomAt = (px, py, f) => { stop(); const z = Math.min(Z1, Math.max(Z0, cam.z * f)); cam.x = px - (px - cam.x) * z / cam.z; cam.y = py - (py - cam.y) * z / cam.z; cam.z = z; paint(); };
-  APERIO.zoom = () => cam.z;
-  APERIO.near = (n) => { const b = n.getBoundingClientRect(); return b.bottom > -80 && b.top < innerHeight + 80 && b.right > -80 && b.left < innerWidth + 80; };
+  REVELIO.zoom = () => cam.z;
+  REVELIO.near = (n) => { const b = n.getBoundingClientRect(); return b.bottom > -80 && b.top < innerHeight + 80 && b.right > -80 && b.left < innerWidth + 80; };
   pct.onclick = () => { if (before) { fly(before); before = null; } else { const b = { ...cam }; flyAll(); before = b; } };
   const keep = () => { if (boardId) store.keep(boardId, { ...cam }); };
 
@@ -306,8 +322,10 @@ if (e.edit) e.edit.latest(f.text); tell(e); e.name.textContent = f.title || id;
   root.addEventListener('scroll', () => { const dx = root.scrollLeft, dy = root.scrollTop; if (!dx && !dy) return; root.scrollLeft = root.scrollTop = 0; stop(); cam.x -= dx; cam.y -= dy; paint(); });
 
   /* ---- hands: wheel pans, pinch zooms, space drags the canvas, an element moves by any part that isn't itself a control ---- */
+  /* one frame, on what he took hold of: the picture, or one box of its words. It says what is chosen, and it is what he moves and sizes it by */
+  const frames = () => { const slim = root.classList.contains('slim'); for (const e of E.values()) { const on = picked.has(e.id), n = !on ? null : pictured(e) && (slim || !e.says[e.hold]) ? -1 : e.says[e.hold] ? e.hold : 0; e.pic.classList.toggle('sel', n === -1); e.says.forEach((q, i) => q.box.classList.toggle('sel', n === i)); } };
   const picked = new Set(); let space = false, act = null; const ptr = new Map(); let pinch = null;
-  function select(ids, add) { if (!add) picked.clear(); for (const i of ids) add && picked.has(i) ? picked.delete(i) : picked.add(i); for (const e of E.values()) { e.box.classList.toggle('on', picked.has(e.id)); e.name.classList.toggle('on', picked.has(e.id)); } say(); }
+  function select(ids, add, hold = -1) { if (!add) picked.clear(); for (const i of ids) if (E.has(i)) E.get(i).hold = hold; for (const i of ids) add && picked.has(i) ? picked.delete(i) : picked.add(i); for (const e of E.values()) { e.box.classList.toggle('on', picked.has(e.id)); e.name.classList.toggle('on', picked.has(e.id)); } frames(); say(); }
   root.addEventListener('wheel', (e) => { if (e.target.closest('textarea')) return; const cut = e.target.closest('.body.short'); if (cut && !e.ctrlKey && !e.metaKey && Math.abs(e.deltaY) > Math.abs(e.deltaX) && (e.deltaY < 0 ? cut.scrollTop > 0 : cut.scrollTop < cut.scrollHeight - cut.clientHeight - 1)) return;   // a box he made shorter than its words
     e.preventDefault(); before = null; const u = e.deltaMode ? 18 : 1; if (e.ctrlKey || e.metaKey) zoomAt(e.clientX, e.clientY, Math.exp(-Math.max(-60, Math.min(60, e.deltaY * u)) * .01)); else { stop(); cam.x -= e.deltaX * u; cam.y -= e.deltaY * u; paint(); } }, { passive: false });
   const typing = (t) => t && t.matches && t.matches('input:not([type=range]), textarea, [contenteditable=true]');
@@ -325,7 +343,7 @@ if (e.edit) e.edit.latest(f.text); tell(e); e.name.textContent = f.title || id;
     if (ptr.size === 2) { const [a, b] = [...ptr.values()]; pinch = Math.hypot(a[0] - b[0], a[1] - b[1]); act = null; return; }
     if (space || e.button === 1) { e.preventDefault(); e.stopPropagation(); stop(); before = null; act = { k: 'pan', x: e.clientX, y: e.clientY, cx: cam.x, cy: cam.y }; root.setPointerCapture(e.pointerId); root.classList.add('grab'); return; }
     if (e.button) return; const on = elOf(e.target), t = e.target;
-    if (on) { const own = t.closest('.sc-ctl, a, button, .handle, textarea') || (t.closest('.stage') && on.f.kind === '3d'), text = t.closest('.text'), say = !own && t.closest('.say'), n = say && !root.classList.contains('slim') ? +say.dataset.n : -1, g = t.dataset.g || 'move'; if (n >= 0 && !text && (t.closest('.grip, header')) && (g !== 'move' || pictured(on) || n)) { act = { k: 'box', on, n, g, x: e.clientX, y: e.clientY }; return; } act = own || text ? { k: 'click', on, x: e.clientX, y: e.clientY } : { k: 'move', on, x: e.clientX, y: e.clientY, touch: e.pointerType === 'touch' }; return; }
+    if (on) { const own = t.closest('.sc-ctl, a, button, .handle, textarea') || (t.closest('.stage') && on.f.kind === '3d'), text = t.closest('.text'), say = !own && t.closest('.say'), n = say && !root.classList.contains('slim') ? +say.dataset.n : -1, g = t.dataset.g || 'move'; if (n >= 0 && !text && (t.closest('.grip, header')) && (g !== 'move' || pictured(on) || n)) { act = { k: 'box', on, n, g, x: e.clientX, y: e.clientY }; return; } const held = t.closest('.say') ? +t.closest('.say').dataset.n : -1; act = own || text ? { k: 'click', on, held, x: e.clientX, y: e.clientY } : { k: 'move', on, held, x: e.clientX, y: e.clientY, touch: e.pointerType === 'touch' }; return; }
     if (e.pointerType === 'touch') { stop(); act = { k: 'pan', x: e.clientX, y: e.clientY, cx: cam.x, cy: cam.y }; return; }
     if (!t.closest('.name')) act = { k: 'brush', x: e.clientX, y: e.clientY, add: e.shiftKey };
   }, true);
@@ -336,19 +354,19 @@ if (e.edit) e.edit.latest(f.text); tell(e); e.name.textContent = f.title || id;
     if (act.k === 'move' && act.touch) { if (Math.hypot(dx, dy) > 6) act = { k: 'pan', x: e.clientX, y: e.clientY, cx: cam.x, cy: cam.y }; return; }
     if (act.k === 'pan') { cam.x = act.cx + dx; cam.y = act.cy + dy; paint(); return; }
     if (!act.moved && Math.hypot(dx, dy) < 4) return;
-    if (act.k === 'box') {   // by its edge or its title a box is moved, by its right and lower edge it is made another size
-      const { on, n, g } = act, q = on.says[n]; if (!act.moved) { act.moved = true; stop(); root.setPointerCapture(e.pointerId); CW.hideTip(); q.box.classList.add('held'); root.style.cursor = g === 'move' ? 'grabbing' : getComputedStyle(e.target).cursor; act.was = { ...spot(on, n) }; act.from = { x: q.box.offsetLeft, y: q.box.offsetTop, w: q.box.offsetWidth, h: q.box.offsetHeight }; }
-      const { was, from } = act, X = dx / cam.z, Y = dy / cam.z, now = { ...was }, r = Math.round; if (g === 'move') Object.assign(now, { x: r(from.x + X), y: r(from.y + Y), w: was.w ?? from.w }); if (g === 'e' || g === 'se') now.w = r(Math.max(140, from.w + X)); if (g === 's' || g === 'se') now.h = r(Math.max(48, from.h + Y));
+    if (act.k === 'box') {   // by its edge or its title a box is moved, by its sides and its lower edge it is made another size
+      const { on, n, g } = act, q = on.says[n]; if (!act.moved) { act.moved = true; stop(); root.setPointerCapture(e.pointerId); CW.hideTip(); select([on.id], false, n); root.style.cursor = g === 'move' ? 'grabbing' : getComputedStyle(e.target).cursor; act.was = { ...spot(on, n) }; act.from = { x: q.box.offsetLeft, y: q.box.offsetTop, w: q.box.offsetWidth, h: q.box.offsetHeight }; }
+      const { was, from } = act, X = dx / cam.z, Y = dy / cam.z, now = { ...was }, r = Math.round; if (g === 'move') Object.assign(now, { x: r(from.x + X), y: r(from.y + Y), w: was.w ?? from.w }); if (g === 'e' || g === 'se') now.w = r(Math.max(140, from.w + X)); if (g === 'w' || g === 'sw') { now.w = r(Math.max(140, from.w - X)); if (was.x != null) now.x = r(from.x + from.w - now.w); } if (g[0] === 's') now.h = r(Math.max(48, from.h + Y));
       places[on.id + '#' + n] = now; arrange(on, n); if (now.h != null && q.body.scrollHeight <= q.body.clientHeight) { delete now.h; arrange(on, n); } return;   // as high as its words is as high as it needs to be
     }
-    if (act.k === 'move') { if (!act.moved) { act.moved = true; root.setPointerCapture(e.pointerId); root.classList.add('grab'); act.all = (picked.has(act.on.id) ? [...picked] : [act.on.id]).map((i) => { const q = E.get(i); return [q, q.at ? q.at.x : 0, q.at ? q.at.y : 0]; }); CW.hideTip(); } for (const [q, x, y] of act.all) q.at = { x: x + dx / cam.z, y: y + dy / cam.z }; layout(); }
-    else if (act.k === 'brush') { act.moved = true; const x = Math.min(act.x, e.clientX), y = Math.min(act.y, e.clientY), w = Math.abs(dx), h = Math.abs(dy); Object.assign(brush.style, { left: x + 'px', top: y + 'px', width: w + 'px', height: h + 'px' }); brush.hidden = false; act.hit = [...E.values()].filter((q) => { const l = cam.x + q.x * cam.z, t = cam.y + q.y * cam.z; return l < x + w && l + q.w * cam.z > x && t < y + h && t + q.h * cam.z > y; }).map((q) => q.id); }
+    if (act.k === 'move') { if (!act.moved) { act.moved = true; root.setPointerCapture(e.pointerId); root.classList.add('grab'); if (!picked.has(act.on.id) || picked.size < 2) select([act.on.id], false, act.held); act.all = (picked.has(act.on.id) ? [...picked] : [act.on.id]).map((i) => { const q = E.get(i); return [q, q.at ? q.at.x : 0, q.at ? q.at.y : 0]; }); CW.hideTip(); } for (const [q, x, y] of act.all) q.at = { x: x + dx / cam.z, y: y + dy / cam.z }; layout(); }
+    else if (act.k === 'brush') { act.moved = true; const x = Math.min(act.x, e.clientX), y = Math.min(act.y, e.clientY), w = Math.abs(dx), h = Math.abs(dy); Object.assign(brush.style, { left: x + 'px', top: y + 'px', width: w + 'px', height: h + 'px' }); brush.hidden = false; act.hit = [...E.values()].filter((q) => { const l = cam.x + (q.x + q.l) * cam.z, t = cam.y + q.y * cam.z; return l < x + w && l + (q.w - q.l) * cam.z > x && t < y + h && t + q.h * cam.z > y; }).map((q) => q.id); }
   });
   let eat = false; const up = (e) => {
-    ptr.delete(e.pointerId); if (ptr.size < 2) pinch = null; root.classList.remove('grab'); root.style.cursor = ''; const a = act; act = null; brush.hidden = true; if (a && a.k === 'box' && a.moved) { a.on.says[a.n].box.classList.remove('held'); eat = true; setTimeout(() => { eat = false; }, 0); keepSpot(a.on, a.n, places[a.on.id + '#' + a.n]); layout(); return; } if (!a || e.type === 'pointercancel') return;
+    ptr.delete(e.pointerId); if (ptr.size < 2) pinch = null; root.classList.remove('grab'); root.style.cursor = ''; const a = act; act = null; brush.hidden = true; if (a && a.k === 'box' && a.moved) { eat = true; setTimeout(() => { eat = false; }, 0); keepSpot(a.on, a.n, places[a.on.id + '#' + a.n]); layout(); return; } if (!a || e.type === 'pointercancel') return;
     if (a.k === 'move' && a.moved) { eat = true; setTimeout(() => { eat = false; }, 0); for (const [q] of a.all) store.move(q.id, q.at); return; }
     if (a.k === 'brush') { if (a.moved) select(a.hit, a.add); else if (!a.add) select([]); return; }
-    if (a.on && !(a.k === 'click' && String(getSelection()))) select([a.on.id], e.shiftKey);
+    if (a.on && !(a.k === 'click' && String(getSelection()))) select([a.on.id], e.shiftKey, a.k === 'box' ? a.n : a.held);
   };
   root.addEventListener('pointerup', up); root.addEventListener('pointercancel', up); root.addEventListener('click', (e) => { if (eat) { e.stopPropagation(); e.preventDefault(); } }, true);
   world.addEventListener('dblclick', (e) => { const q = elOf(e.target); if (q && e.target.closest('.tx') && !e.target.closest('a, textarea')) { getSelection().removeAllRanges(); return edit(q, +e.target.closest('.say').dataset.n); } const g = q && e.target.closest('.grip'); if (g && g.parentNode === q.pic) { q.at = null; delete places[q.id]; store.move(q.id, null); layout(); return; } if (g) { const n = +g.parentNode.dataset.n; keepSpot(q, n, null); arrange(q, n); layout(); return; } if (q && !e.target.closest('.sc-ctl, .tx') && !(e.target.closest('.stage') && q.f.kind === '3d')) flyTo(q.id); });
@@ -362,12 +380,12 @@ if (e.edit) e.edit.latest(f.text); tell(e); e.name.textContent = f.title || id;
   /* where he is: the element that is most completely in view, or that fills the view; of two equally so, the upper one */
   const looking = () => { const vw = root.clientWidth, vh = root.clientHeight; return [...E.values()].map((e) => { const t = cam.y + e.y * cam.z, l = cam.x + e.x * cam.z, w = e.w * cam.z, h = e.h * cam.z, a = Math.max(0, Math.min(t + h, vh) - Math.max(t, 0)) * Math.max(0, Math.min(l + w, vw) - Math.max(l, 0)); return { id: e.id, a, y: t, k: Math.round(10 * Math.max(a / (w * h || 1), a / (vw * vh || 1))) }; }).filter((x) => x.a > 6e3).sort((p, q) => q.k - p.k || p.y - q.y).slice(0, 4).map((x) => x.id); };
   const say = () => { clearTimeout(timer); timer = setTimeout(() => { if (!boardId) return; const q = String(getSelection()), n = q && getSelection().anchorNode, on = n && elOf(n.nodeType === 1 ? n : n.parentElement);
-    store.report({ looking: looking().map((id) => { const at = E.get(id).uid ? APERIO.path(E.get(id).uid) : []; return address(id) + (at.length ? ' @ ' + at.join(' › ') : ''); }), selected: [...picked].map(address), quote: on ? { in: address(passage(on, +((n.nodeType === 1 ? n : n.parentElement).closest('.say')?.dataset.n ?? 0))), text: q.slice(0, 400) } : null, touched: view.touched }); store.faults(wrong()); }, 400); };
+    store.report({ looking: looking().map((id) => { const at = E.get(id).uid ? REVELIO.path(E.get(id).uid) : []; return address(id) + (at.length ? ' @ ' + at.join(' › ') : ''); }), selected: [...picked].map(address), quote: on ? { in: address(passage(on, +((n.nodeType === 1 ? n : n.parentElement).closest('.say')?.dataset.n ?? 0))), text: q.slice(0, 400) } : null, touched: view.touched }); store.faults(wrong()); }, 400); };
   function touch(id, what) { if (!what) return; const k = id + ': ' + what.split('=')[0], last = view.touched[view.touched.length - 1]; if (last === id + ': ' + what || (last && what.includes('=') && last.startsWith(k + '='))) view.touched.pop(); view.touched.push(id + ': ' + what); view.touched = view.touched.slice(-6); say(); }
-  APERIO.onTouch = (uid, name) => touch(uid.split('~')[0], name);
+  REVELIO.onTouch = (uid, name) => touch(uid.split('~')[0], name);
   world.addEventListener('input', (e) => { const q = elOf(e.target), w = e.target.closest('.at-slider'); if (q && w) touch(q.id, w.querySelector('.at-row').firstChild.textContent.trim() + ' = ' + e.target.value); });
   world.addEventListener('click', (e) => { const q = elOf(e.target), b = e.target.closest('.seg button'); if (q && b) touch(q.id, b.textContent.trim()); });
-  for (const k of ['input', 'click', 'pointerup']) world.addEventListener(k, (e) => { const q = elOf(e.target); if (q && q.uid) APERIO.settle(q.uid); });
+  for (const k of ['input', 'click', 'pointerup']) world.addEventListener(k, (e) => { const q = elOf(e.target); if (q && q.uid) REVELIO.settle(q.uid); });
   document.addEventListener('selectionchange', say);
 
   /* ---- one state of the folder in, one state of the person out; how they travel is the wire's business ---- */
@@ -379,6 +397,6 @@ if (e.edit) e.edit.latest(f.text); tell(e); e.name.textContent = f.title || id;
     const p = take(s.files, s.live, s.unseen); layout(); if (opening) { if (s.cam && !s.live) { Object.assign(cam, s.cam); paint(); } else requestAnimationFrame(() => start(0)); } else if (bare && E.size) requestAnimationFrame(() => start(0)); return p.then(soon);
   }
   new ResizeObserver(() => { fitWords(); layout(); }).observe(root); fitWords(); paint();
-  window.APERIO_BOARD = { sync, say, layout, E, cam, view, select, flyAll, flyTo, looking, errors: () => faults() };
-  store.connect(window.APERIO_BOARD);
+  window.REVELIO_BOARD = { sync, say, layout, E, cam, view, select, flyAll, flyTo, looking, errors: () => faults() };
+  store.connect(window.REVELIO_BOARD);
 })();

@@ -1,7 +1,7 @@
 import { unwatchFile, watch, watchFile, type FSWatcher, type Stats } from 'node:fs';
 import * as path from 'node:path';
 import * as vscode from 'vscode';
-import { BoardFolder, replaceFile, type Place } from './folder.js';
+import { BoardFolder, isBoard, replaceFile, type Place } from './folder.js';
 import { short } from './home.js';
 
 type FromBoard =
@@ -26,7 +26,7 @@ export class BoardEditor implements vscode.CustomTextEditorProvider {
   async resolveCustomTextEditor(document: vscode.TextDocument, panel: vscode.WebviewPanel): Promise<void> {
     const folder = new BoardFolder(document.uri.fsPath), own = vscode.workspace.getWorkspaceFolder(document.uri), prefix = own ? vscode.workspace.asRelativePath(folder.dir, false).split(path.sep).join('/') : short(folder.dir);
     const open: vscode.Disposable[] = []; let ready = false, closed = false, first = true, timer: NodeJS.Timeout | undefined, reading = false, again = false;
-    const complain = (e: unknown) => { this.log.error(e as Error); if (!closed) void vscode.window.showErrorMessage(`Aperio: ${e instanceof Error ? e.message : String(e)}`); };
+    const complain = (e: unknown) => { this.log.error(e as Error); if (!closed) void vscode.window.showErrorMessage(`Revelio: ${e instanceof Error ? e.message : String(e)}`); };
 
     const sync = async (): Promise<void> => {
       if (!ready || closed) return; if (reading) { again = true; return; } reading = true;
@@ -45,7 +45,7 @@ export class BoardEditor implements vscode.CustomTextEditorProvider {
     let watcher: FSWatcher | undefined;
     const arm = () => {
       watcher?.close(); watcher = undefined;
-      try { const w = watcher = watch(folder.dir, (_, name) => { if (!name || /\.(md|aperio)$/.test(name)) soon(); }); w.on('error', (e) => { this.log.warn(String(e)); w.close(); }); } catch (e) { if ((e as NodeJS.ErrnoException).code !== 'ENOENT') throw e; }
+      try { const w = watcher = watch(folder.dir, (_, name) => { if (!name || name.endsWith('.md') || isBoard(name)) soon(); }); w.on('error', (e) => { this.log.warn(String(e)); w.close(); }); } catch (e) { if ((e as NodeJS.ErrnoException).code !== 'ENOENT') throw e; }
     };
     const replaced = (now: Stats, was: Stats) => { if (now.ino !== was.ino) { arm(); soon(); } };
     arm(); watchFile(folder.dir, { interval: 700 }, replaced);

@@ -1,6 +1,6 @@
 /* concept-widget base.css */
 /* ===== The look (fixed for every widget). Layout is NOT fixed: it comes from the topic.
-   Surfaces  flat deep-gray card #1a1a1a (radius 16, 1px hairline at 7%); views sit on a flat near-black screen #0b0b0c (radius 6).
+   Surfaces  flat deep-gray card #1a1a1a (radius 16, 1px hairline at 7%); views sit on a flat near-black screen #121213 (radius 6).
              Glass (rgba(255,255,255,.045) + 8% hairline) only for small controls. No shadows, glows, gradients, blur or
              backdrop decoration; the tooltip's soft shadow and the glow on a highlighted data mark are the only exceptions.
              Nothing moves at rest; tweens of 300–420 ms only in response to the user, off under prefers-reduced-motion.
@@ -35,9 +35,9 @@
 /* a flat deep-gray card with a flat near-black screen; no shadows or glows on surfaces; only data marks react to the pointer */
 :root {
   color-scheme: dark;
-  --page: #05060a;
+  --page: #0c0c0d;
   --card: #1a1a1a;                  /* one solid neutral deep gray, a touch darker than Obsidian's #1e1e1e */
-  --screen: #0b0b0c;                /* the visualization: a flat near-black screen */
+  --screen: #0c0c0d;                /* the visualization: a flat near-black screen */
   --glass: rgba(255, 255, 255, .045);
   --tip: rgba(17, 17, 20, .97);
   --glow: rgba(179, 166, 255, .85);
