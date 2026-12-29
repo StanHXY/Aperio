@@ -1,10 +1,10 @@
-/* Revelio board: an endless canvas of elements. One element = one figure and the words that go with it = one file.
-   The conversation lives in the agent; this page draws the files and reports what the person looks at, selects and touches. */
+/* Revelio board: an endless canvas of elements. One element = one figure and the words that go with it = one named section of the board's note.
+   The conversation lives in the agent; this page draws the note and reports what the person looks at, selects and touches. */
 (() => {
   const $ = (q) => document.querySelector(q), el = (t, c, p) => { const e = document.createElement(t); if (c) e.className = c; if (p) p.appendChild(e); return e; };
   const root = $('#w'), world = $('#world'), names = $('#names'), links = $('#links'), head = $('#head'), pct = $('#zoom'), brush = $('#brush');
   const SIDE = 140, NEXT = 150, TOGETHER = 28, AXIS = 674;   // the pictures of the main line hang on one axis, so a wide one grows to both sides and moves nothing; their words stand to the left of it
-  const store = window.REVELIO_WIRE, E = new Map(); let board = { title: '', route: [] }, boardId = null, prefix = '', places = {}, stubs = [];
+  const store = window.REVELIO_WIRE, E = new Map(); let board = { title: '', route: [], lead: '', twins: [] }, boardId = null, home = '', places = {}, stubs = [], rank = new Map();
 
   /* ---- words: markdown + LaTeX; html in a file is shown as text ---- */
   const safe = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
@@ -16,7 +16,7 @@
 
   /* the parts of a picture that the words of its element point at: [decoder](#dec) */
   const nameOf = (id) => { try { return decodeURIComponent(id); } catch (e) { return id; } }, refsIn = (text) => [...text.matchAll(/\]\(#([^)\s]+)\)/g)].map((m) => nameOf(m[1]));
-  delete window.REVELIO_WIRE; const { parse, partsOf, withPart, boxesOf, withBox, parseBoard } = REVELIO_FILE;
+  delete window.REVELIO_WIRE; const { parse, read, partsOf, withPart, titled, boxesOf, withBox } = REVELIO_FILE;
   /* a draft is drawn out of sight, for the agent alone. The person goes on seeing what was finished last, or the name of what is being drawn; if he wants to see it as it is, he clicks the name */
   const drafts = new Map(), wanted = new Set();
 
@@ -120,16 +120,16 @@
   }
 
   /* ---- elements ---- */
-  /* an element's address is its file: unique, readable, and the same text works in any agent */
-  const address = (id) => '@' + prefix + '/' + id.replace(/^([^@#]*)/, '$1.md');
-  /* what is shown of it: a board kept outside the project has a long way to it, and only its end tells him anything */
-  const label = (id) => (/^(~|\/|[A-Za-z]:)/.test(prefix) ? '@' + prefix.split('/').pop() + address(id).slice(prefix.length + 1) : address(id));
-  /* the picture carries the element's address; a box of words carries that and its number, for it is a passage of the same file */
+  /* an element's address is the note and its name in there: unique, readable, and the same text works in any agent */
+  const address = (id) => '@' + home + '#' + id;
+  /* what is shown of it: the way to the note tells him nothing */
+  const label = (id) => '@' + home.split('/').pop().replace(/\.revelio\.md$/i, '') + '#' + id;
+  /* the picture carries the element's address; a box of words carries that and its number, for it is a passage of the same element */
   function signed(on, of) {
     const b = el('button', 'addr', on); let t = 0; const write = () => { b.textContent = label(of()); }; b.type = 'button';
     b.onclick = () => { store.copy(address(of())); b.textContent = 'Copied'; b.classList.add('done'); clearTimeout(t); t = setTimeout(() => { b.classList.remove('done'); write(); }, 1100); }; write(); return write;
   }
-  const passage = (e, n) => { const p = e.f && partFor(e); return e.f && !pictured(e) && e.says.length < 2 ? e.id : e.id + (p ? '@' + p : '') + '#' + (n + 1); };
+  const passage = (e, n) => { const p = e.f && partFor(e); return e.f && !pictured(e) && e.says.length < 2 ? e.id : e.id + (p ? '@' + p : '') + '/' + (n + 1); };
   function make(id) {
     const box = el('section', 'el', world), pic = el('div', 'pic', box); el('div', 'grip', pic); const pane = el('div', 'pane', pic), fig = el('div', 'stage', pane), ctl = el('div', 'sc-ctl', pane), words = el('div', 'words', box), top = el('header', '', null), out = el('button', 'origin', top), hd = el('h2', '', top), name = el('button', 'name', names);
     const e = { id, box, hd, fig, ctl, words, name, src: null, f: null, x: 0, y: 0, w: 0, h: 0, at: places[id] || null, errs: [], rooms: [], insides: null, top, out, says: [] }; out.type = 'button'; out.hidden = true; box.dataset.el = id; signed(pic, () => id); name.type = 'button'; name.onclick = () => { select([id]); flyTo(id); };
@@ -149,7 +149,7 @@
   const partFor = (e) => { const has = partsOf(e.f.text).map(([n]) => n); return e.rooms.find((n) => has.includes(n)) ?? null; };
   const said = (e, part) => (partsOf(e.f.text).find(([n]) => n === part) || [0, ''])[1];
   function tell(e) {
-    const p = partFor(e), step = p && board.route.find(([k]) => k === e.id + '@' + p), l = boxesOf(said(e, p)); e.hd.textContent = step ? step[1] : e.f.title || e.id; if (e.edit) return;
+    const p = partFor(e), [step, words] = p ? titled(said(e, p)) : [null, said(e, p)], l = boxesOf(words); e.hd.textContent = step || e.f.title || e.id; if (e.edit) return;
     while (e.says.length > l.length) { const q = e.says.pop(); size.unobserve(q.box); q.box.remove(); }
     while (e.says.length < l.length) { const box = el('div', 'say', e.words), grip = el('div', 'grip', box), body = el('div', 'body', box); for (const g of ['e', 'w', 's', 'se', 'sw']) el('i', '', grip).dataset.g = g; if (!e.says.length) body.append(e.top); box.dataset.n = e.says.length; const n = e.says.length; e.says.push({ box, body, text: el('div', 'text', body), sign: signed(box, () => passage(e, n)) }); size.observe(box); }
     l.forEach((t, n) => { set(e.says[n].text, t); e.says[n].sign(); arrange(e, n); });
@@ -178,14 +178,15 @@ if (e.edit) e.edit.latest(f.text); tell(e); e.name.textContent = f.title || id;
     return same ? null : e;
   }
   let line = Promise.resolve(); const gen = { n: 0 };
-  function take(files, live, unseen = []) {   // files: [[id, src]] in the order they were written
+  function take(files, live, look) {   // files: [[id, src]] in their order; look: the agent may be waiting for pictures of what was there already
     const g = gen.n, fresh = [], ready = files.filter(([id, src]) => { const f = parse(src); if (!f.rel.draft || wanted.has(id)) { drafts.delete(id); return true; } const d = drafts.get(id); if (!d || d.src !== src) { const n = { id, src, f, trial: [], marks: [], errs: [] }; drafts.set(id, n); fresh.push(n); } return false; });
     for (const d of fresh) line = line.then(async () => { if (g === gen.n && drafts.get(d.id) === d) { await rehearse(d, true, () => drafts.get(d.id) === d); say(); } });
     const todo = ready.map(([id, src]) => put(id, src, live)).filter(Boolean), also = [...E.values()].filter((e) => !todo.includes(e) && lineage(e).some((x) => todo.includes(x)));
     if (live && todo.length && E.size > todo.length && !inView(todo[0])) flyTo(todo[0].id);
-    line = line.then(async () => { for (const e of [...todo, ...also]) { if (g !== gen.n) return; e.frame = null; await rehearse(e, live || unseen.includes(e.id)); }
+    line = line.then(async () => { for (const e of [...todo, ...also]) { if (g !== gen.n) return; e.frame = null; await rehearse(e, live); }
       for (const e of [...todo, ...also]) { if (g !== gen.n) return; await draw(e, live && todo.includes(e)).catch((x) => e.errs.push(String(x.message || x))); } say(); });
-    return line;
+    const seen = line; if (look && !live) line = line.then(async () => { for (const e of todo) { if (g !== gen.n) return; if (E.get(e.id) === e) await rehearse(e, true); } });   // he does not wait for them
+    return seen;
   }
   function drop(id) { const e = E.get(id); if (!e) return; if (e.uid) REVELIO.close(e.uid); size.unobserve(e.box); size.unobserve(e.ctl); e.box.remove(); e.name.remove(); E.delete(id); picked.delete(id); layout(); }
 
@@ -201,7 +202,8 @@ if (e.edit) e.edit.latest(f.text); tell(e); e.name.textContent = f.title || id;
   }
   let order = [];
   function layout() { for (const e of E.values()) squeeze(e.words);
-    const all = [...E.values()], kids = (id, k) => all.filter((e) => e.f.rel[k] === id), free = [], done = new Set(), wide = [], left = [], own = []; let last = null; for (const e of all) measure(e);
+    const all = [...E.values()].sort((a, b) => rank.get(a.id) - rank.get(b.id)), way = board.route.map(([k]) => E.get(k)).filter(Boolean); for (const e of all) delete e.f.rel.after; way.forEach((e, i) => { if (i) e.f.rel.after = way[i - 1].id; });   // the main line: one after the other, as they stand in the note
+    const kids = (id, k) => all.filter((e) => e.f.rel[k] === id), free = [], done = new Set(), wide = [], left = [], own = []; let last = null; for (const e of all) measure(e);
     const place = (e, c, y) => {
       if (done.has(e)) return; done.add(e); e.c = c; wide[c] = Math.max(wide[c] || 0, c ? e.w : e.w - e.pw / 2); left[c] = Math.max(left[c] || 0, -e.l); e.y0 = Math.max(y, free[c] === undefined ? -1e9 : free[c] + (E.has(e.f.rel.off) ? 50 : 0));   // above its name stands where it came from
       free[c] = e.y0 + e.h + NEXT; if (!c) last = e;
@@ -374,8 +376,8 @@ if (e.edit) e.edit.latest(f.text); tell(e); e.name.textContent = f.title || id;
 
   /* ---- board → agent ---- */
   const view = { touched: [] }; let timer = 0;
-  const strays = (e) => { const parts = e.f.kind ? e.parts : new Set(); return parts ? [...new Set(refsIn(e.f.text))].filter((n) => !parts.has(n)).map((n) => `the words point at "#${n}", and no part of the picture has that name${parts.size ? '; there are: ' + [...parts].join(', ') : ''}`).concat(partsOf(e.f.text).filter(([n]) => n !== null && !(e.held || new Set()).has(n)).map(([n]) => `the words after "@ ${n}" are for what is inside a place, and no S.inside has that name`)).concat(e.f.rel.off && !E.has(e.f.rel.off) && !drafts.has(e.f.rel.off) ? [`"off: ${e.f.rel.off}": there is no such element`] : []) : []; };
-  const wrong = () => Object.fromEntries([...[...E.values()].filter((e) => !drafts.has(e.id)), ...drafts.values()].map((e) => [e.id, [...new Set([...e.errs, ...(e.trial || []), ...(e.marks || []), ...strays(e)])].slice(0, 8)]).filter(([, l]) => l.length));
+  const strays = (e) => { const parts = e.f.kind ? e.parts : new Set(); return parts ? [...new Set(refsIn(e.f.text))].filter((n) => !parts.has(n)).map((n) => `the words point at "#${n}", and no part of the picture has that name${parts.size ? '; there are: ' + [...parts].join(', ') : ''}`).concat(partsOf(e.f.text).filter(([n, w]) => n !== null && titled(w)[1] && !(e.held || new Set()).has(n)).map(([n]) => `the words after "@ ${n}" are for what is inside a place, and no S.inside has that name`)).concat(['off', 'with', 'from'].filter((k) => { const o = e.f.rel[k]; return o && !E.has(o) && !drafts.has(o); }).map((k) => `"${k}: ${e.f.rel[k]}": there is no such element`)).concat(board.twins.includes(e.id) ? ['another element has the same id; this one is now called "' + e.id + '"'] : []) : []; };
+  const wrong = () => Object.fromEntries([...(/^```js [23]d\b/m.test(board.lead) ? [['(top)', ['the picture before the first "## " is not on the board: give it a name']]] : []), ...[...[...E.values()].filter((e) => !drafts.has(e.id)), ...drafts.values()].map((e) => [e.id, [...new Set([...e.errs, ...(e.trial || []), ...(e.marks || []), ...strays(e)])].slice(0, 8)])].filter(([, l]) => l.length));
   const faults = () => Object.entries(wrong()).flatMap(([id, l]) => l.map((x) => address(id) + ': ' + x));
   /* where he is: the element that is most completely in view, or that fills the view; of two equally so, the upper one */
   const looking = () => { const vw = root.clientWidth, vh = root.clientHeight; return [...E.values()].map((e) => { const t = cam.y + e.y * cam.z, l = cam.x + e.x * cam.z, w = e.w * cam.z, h = e.h * cam.z, a = Math.max(0, Math.min(t + h, vh) - Math.max(t, 0)) * Math.max(0, Math.min(l + w, vw) - Math.max(l, 0)); return { id: e.id, a, y: t, k: Math.round(10 * Math.max(a / (w * h || 1), a / (vw * vh || 1))) }; }).filter((x) => x.a > 6e3).sort((p, q) => q.k - p.k || p.y - q.y).slice(0, 4).map((x) => x.id); };
@@ -388,15 +390,16 @@ if (e.edit) e.edit.latest(f.text); tell(e); e.name.textContent = f.title || id;
   for (const k of ['input', 'click', 'pointerup']) world.addEventListener(k, (e) => { const q = elOf(e.target); if (q && q.uid) REVELIO.settle(q.uid); });
   document.addEventListener('selectionchange', say);
 
-  /* ---- one state of the folder in, one state of the person out; how they travel is the wire's business ---- */
-  function reset(id) { gen.n++; line = Promise.resolve(); for (const k of [...E.keys()]) drop(k); board = { title: '', route: [] }; boardId = id; drafts.clear(); wanted.clear(); picked.clear(); view.touched = []; before = null; }
+  /* ---- one state of the note in, one state of the person out; how they travel is the wire's business ---- */
+  function reset(id) { gen.n++; line = Promise.resolve(); for (const k of [...E.keys()]) drop(k); board = { title: '', route: [], lead: '', twins: [] }; boardId = id; drafts.clear(); wanted.clear(); picked.clear(); view.touched = []; before = null; }
   let latest = null;
-  function sync(s) {   // s: { id, prefix, src, files: [[id, src]], places, cam, live, unseen }
-    const opening = s.id !== boardId, bare = !opening && !E.size; if (opening) { reset(s.id); places = s.places || {}; } prefix = s.prefix; board = parseBoard(s.src);
-    const have = new Set(s.files.map((x) => x[0])); for (const k of [...E.keys()]) if (!have.has(k)) drop(k); for (const k of [...drafts.keys()]) if (!have.has(k)) drafts.delete(k); latest = s;
-    const p = take(s.files, s.live, s.unseen); layout(); if (opening) { if (s.cam && !s.live) { Object.assign(cam, s.cam); paint(); } else requestAnimationFrame(() => start(0)); } else if (bare && E.size) requestAnimationFrame(() => start(0)); return p.then(soon);
+  function sync(s) {   // s: { id, path, src, places, cam, live, busy }
+    const opening = s.id !== boardId, bare = !opening && !E.size; if (opening) { reset(s.id); places = s.places || {}; } home = s.path; board = read(s.src); const { files } = board; rank = new Map(files.map(([id], i) => [id, i])); const have = new Set(files.map((x) => x[0])); for (const k of [...E.keys()]) if (!have.has(k)) drop(k); for (const k of [...drafts.keys()]) if (!have.has(k)) drafts.delete(k); latest = s;
+    const p = take(files, s.live, s.busy); layout(); if (opening) { if (s.cam) { Object.assign(cam, s.cam); paint(); } else requestAnimationFrame(() => start(0)); } else if (bare && E.size) requestAnimationFrame(() => start(0)); return p.then(soon);
   }
   new ResizeObserver(() => { fitWords(); layout(); }).observe(root); fitWords(); paint();
-  window.REVELIO_BOARD = { sync, say, layout, E, cam, view, select, flyAll, flyTo, looking, errors: () => faults() };
+  /* a link led him to one element */
+  const goTo = (id) => { if (E.has(id)) void line.then(() => requestAnimationFrame(() => { if (E.has(id)) go(id, null); })); };
+  window.REVELIO_BOARD = { sync, say, goTo, layout, E, cam, view, select, flyAll, flyTo, looking, errors: () => faults() };
   store.connect(window.REVELIO_BOARD);
 })();

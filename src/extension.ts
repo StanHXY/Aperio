@@ -1,20 +1,20 @@
 import { promises as fs, unwatchFile, watchFile, type Stats } from 'node:fs';
-import * as os from 'node:os';
 import * as path from 'node:path';
 import * as vscode from 'vscode';
 import { BoardEditor } from './editor.js';
-import { ENDS, isBoard } from './folder.js';
-import { adopt, boardsOf, choose, chosen, pointer, short } from './home.js';
-import { skillState, writeSkill } from './setup.js';
+import { boardsOf, chosen, pointer } from './home.js';
+import { tidyAll } from './host.js';
+import { END, followNote, forgetNote, isBoard } from './note.js';
+import { OldBoard } from './older-editor.js';
 
-const VIEW = 'revelio.board';
+const VIEW = 'revelio.board', OLD = 'revelio.older';
+
+/* This extension shows boards and lets him work on them. Where they are kept, who makes them and what an agent knows is not for it to decide: it only reads the place, to show what is made there. */
 
 export function activate(context: vscode.ExtensionContext): void {
   const log = vscode.window.createOutputChannel('Revelio', { log: true });
-  const skill = () => fs.readFile(context.asAbsolutePath('dist/SKILL.md'), 'utf8');
-  const run = (job: () => Promise<void>) => () => job().catch((e: Error) => { log.error(e); void vscode.window.showErrorMessage(`Revelio: ${e.message}`); });
 
-  /* An agent makes the folder and the board in one go; watchers may then report only the outermost new folder. Listen for all of them, open once. */
+  /* An agent makes folders and the board in one go; watchers may then report only the outermost new folder. Listen for all of them, open once. */
   const opened = new Set<string>();
   const appeared = (uri: vscode.Uri) => {
     const key = uri.toString(); if (opened.has(key) || !vscode.workspace.getConfiguration('revelio').get('openNewBoards', true)) return;
@@ -32,64 +32,36 @@ export function activate(context: vscode.ExtensionContext): void {
       const found = await boardsIn(dir, 1); if (found.length) return found.forEach((f) => appeared(vscode.Uri.file(f)));
     }
   };
-  const listen = (files: vscode.GlobPattern[], folders: vscode.GlobPattern[]): vscode.Disposable[] => [
-    ...files.map((g) => vscode.workspace.createFileSystemWatcher(g, false, true, false)).flatMap((w) => [w, w.onDidCreate(appeared), w.onDidDelete(gone)]),
-    ...folders.map((g) => vscode.workspace.createFileSystemWatcher(g, false, true, false)).flatMap((w) => [w, w.onDidCreate((uri) => void lookInside(uri.fsPath)), w.onDidDelete(gone)])];
-
-  /* Boards kept outside: this window opens only those of its own projects, other windows have theirs. */
-  let outside: vscode.Disposable[] = [], turn = 0;
-  const attend = async () => {
-    await adopt(); const mine = ++turn, base = await chosen(); if (base) await fs.mkdir(base, { recursive: true }); if (mine !== turn) return;
-    outside.forEach((d) => d.dispose()); outside = [];
-    if (!base) return;
-    const at = vscode.Uri.file(base), names = (vscode.workspace.workspaceFolders ?? []).map((f) => path.basename(boardsOf(f.uri.fsPath, base)).replace(/[[\]{}*?]/g, '[$&]'));
-    outside = names.flatMap((n) => listen(ENDS.map((e) => new vscode.RelativePattern(at, `${n}/**/*${e}`)), [n, `${n}/*`].map((g) => new vscode.RelativePattern(at, g))));
+  const listen = (files: vscode.GlobPattern, folder: vscode.GlobPattern): vscode.Disposable[] => {
+    const f = vscode.workspace.createFileSystemWatcher(files, false, true, false), d = vscode.workspace.createFileSystemWatcher(folder, false, true, false);
+    return [f, f.onDidCreate(appeared), f.onDidDelete(gone), d, d.onDidCreate((uri) => void lookInside(uri.fsPath)), d.onDidDelete(gone)];
   };
-  const follow = run(attend), told = pointer(), changed = (now: Stats, was: Stats) => { if (now.mtimeMs !== was.mtimeMs || now.ino !== was.ino) void follow(); };
-  void follow(); watchFile(told, { interval: 1500 }, changed);
 
-  context.subscriptions.push(log, ...listen(ENDS.map((e) => `**/*${e}`), ['**/revelio', '**/revelio/*', '**/aperio', '**/aperio/*']),
-    new vscode.Disposable(() => { turn++; unwatchFile(told, changed); outside.forEach((d) => d.dispose()); }), vscode.workspace.onDidChangeWorkspaceFolders(() => void follow()),
+  /* Boards kept outside: this window opens only those of its own projects, other windows have theirs. Whoever writes down the place, an agent for example,
+     may go on to the first board before it is noticed here, and the folder itself may come later: what was made meanwhile is opened as well. */
+  let outside: vscode.Disposable[] = [], turn = 0; const leave = () => { outside.forEach((d) => d.dispose()); outside = []; };
+  const attend = async (since: number) => {
+    const mine = ++turn, base = await chosen(); if (mine !== turn) return; leave(); if (!base) return;
+    const came = (now: Stats, was: Stats) => { if (now.ino && now.ino !== was.ino) follow(Date.now() - 3000); }; watchFile(base, { interval: 1500 }, came); outside.push(new vscode.Disposable(() => unwatchFile(base, came)));
+    if (!(await fs.access(base).then(() => true, () => false)) || mine !== turn) return;
+    const at = vscode.Uri.file(base), mineIn = (vscode.workspace.workspaceFolders ?? []).map((f) => boardsOf(f.uri.fsPath, base));
+    for (const dir of mineIn) { const n = path.basename(dir).replace(/[[\]{}*?]/g, '[$&]'); outside.push(...listen(new vscode.RelativePattern(at, `${n}/**/*${END}`), new vscode.RelativePattern(at, n))); }
+    for (const dir of mineIn) for (const b of await boardsIn(dir, 1)) if ((await fs.stat(b)).birthtimeMs >= since) appeared(vscode.Uri.file(b));
+  };
+  const follow = (since = Infinity): void => { attend(since).catch((e: Error) => { log.error(e); void vscode.window.showErrorMessage(`Revelio: ${e.message}`); }); };
+  const told = pointer(), changed = (now: Stats, was: Stats) => { if (now.mtimeMs !== was.mtimeMs || now.ino !== was.ino) follow(now.mtimeMs || Infinity); };
+  follow(); watchFile(told, { interval: 1500 }, changed);
+
+  context.subscriptions.push(log, ...listen(`**/*${END}`, '**/revelio'),
+    new vscode.Disposable(() => { turn++; unwatchFile(told, changed); leave(); }), vscode.workspace.onDidChangeWorkspaceFolders(() => follow()),
     vscode.window.registerCustomEditorProvider(VIEW, new BoardEditor(context, log), { webviewOptions: { retainContextWhenHidden: true }, supportsMultipleEditorsPerDocument: false }),
-    vscode.commands.registerCommand('revelio.choosePlace', run(async () => { if (await choosePlace()) await attend(); })),
-    vscode.commands.registerCommand('revelio.setUp', run(async () => { const root = await chosen() ? os.homedir() : await pickRoot(); if (root) await setUp(root, await skill(), true); })),
-    vscode.commands.registerCommand('revelio.newBoard', run(async () => {
-      const root = await pickRoot(), base = await chosen(); if (!root) return;
-      const name = (await vscode.window.showInputBox({ prompt: 'Board title', placeHolder: 'Diffusion', validateInput: (v) => (slug(v) ? undefined : 'Give the board a title') }))?.trim(); if (!name) return;
-      if (!base) await setUp(root, await skill(), false);
-      const id = slug(name), dir = path.join(boardsOf(root, base), id), file = path.join(dir, `${id}.revelio`); await fs.mkdir(dir, { recursive: true });
-      opened.add(vscode.Uri.file(file).toString()); await fs.writeFile(file, `# ${name}\n`, { flag: 'wx' }).catch((e: NodeJS.ErrnoException) => { if (e.code !== 'EEXIST') throw e; });
-      await openBoard(vscode.Uri.file(file), false);
-    })));
+    vscode.window.registerCustomEditorProvider(OLD, new OldBoard((uri) => openBoard(uri, false))),
+    vscode.workspace.onDidRenameFiles((e) => e.files.filter((f) => isBoard(f.oldUri.fsPath) && isBoard(f.newUri.fsPath)).forEach((f) => { opened.add(f.newUri.toString()); followNote(f.oldUri.fsPath, f.newUri.fsPath).catch((x) => log.warn(String(x))); })),
+    vscode.workspace.onDidDeleteFiles((e) => e.files.filter((f) => isBoard(f.fsPath)).forEach((f) => { forgetNote(f.fsPath).catch((x) => log.warn(String(x))); })));
 }
 
-export function deactivate(): void { /* everything is disposed through the context */ }
-
-const slug = (s: string) => s.trim().toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-+|-+$/g, '');
-
-async function pickRoot(): Promise<string | undefined> {
-  const all = vscode.workspace.workspaceFolders ?? [];
-  if (!all.length) { void vscode.window.showInformationMessage('Open a folder first, then try again.'); return undefined; }
-  return (all.length === 1 ? all[0] : await vscode.window.showWorkspaceFolderPick())?.uri.fsPath;
-}
-
-/** Asks where boards are kept from now on. Boards that exist stay where they are. */
-async function choosePlace(): Promise<boolean> {
-  const base = await chosen().catch(() => undefined), outside = 'One folder outside my projects…', inside = 'In each project, in revelio/';
-  const pick = await vscode.window.showQuickPick([{ label: outside, description: base && short(base) }, { label: inside, description: base ? undefined : 'now' }], { placeHolder: 'Where should Revelio keep its boards?' });
-  if (!pick) return false;
-  if (pick.label === inside) { await choose(undefined); return true; }
-  const dir = (await vscode.window.showOpenDialog({ canSelectFolders: true, canSelectFiles: false, canSelectMany: false, openLabel: 'Keep Boards Here', defaultUri: vscode.Uri.file(base ?? os.homedir()) }))?.[0]; if (!dir) return false;
-  await choose(dir.fsPath); void vscode.window.showInformationMessage(`Boards are now kept in ${short(dir.fsPath)}, one folder per project. Nothing is written into your projects.`); return true;
-}
-
-/** Gives agents the teaching rules as a skill, in a project or, when nothing may be written there, in the person's home. Never replaces a copy the person changed without asking. */
-async function setUp(root: string, skill: string, asked: boolean): Promise<void> {
-  const { absent, differs } = await skillState(root, skill); await writeSkill(root, absent, skill);
-  if (!asked) return;
-  if (differs.length) { const yes = 'Replace'; if (await vscode.window.showWarningMessage(`The Revelio skill in ${short(root)} is a different version. Replace it?`, { modal: true, detail: differs.join('\n') }, yes) === yes) await writeSkill(root, differs, skill); else return; }
-  void vscode.window.showInformationMessage(root === os.homedir() ? 'Claude Code and Codex can now teach on boards in every project.' : 'Claude Code and Codex can now teach on boards in this folder.');
-}
+/** Everything else is disposed through the context. */
+export function deactivate(): Promise<unknown> { return tidyAll(); }
 
 /** A new board opens where the person is working, without taking the keyboard from the conversation or covering it. */
 async function openBoard(uri: vscode.Uri, quiet: boolean): Promise<void> {

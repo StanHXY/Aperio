@@ -72,51 +72,45 @@ The picture is not an illustration of the explanation. It is the explanation, an
 
 # Putting things on the board
 
-Before the first board, read the file `~/.revelio`. If it exists, it names the folder where he keeps his boards: yours go into `<that folder>/<exact name of the project folder he has open>/`, and nothing about a board, not even a draft or a helper file, is written into the project. If it doesn't exist, the place is `revelio/` in the workspace. Below, `revelio/` means that place.
+Before the first board, read the file `~/.revelio`: one line, the folder where he keeps his boards. If it exists, yours go into `<that folder>/<exact name of the project folder he has open>/`, and nothing about a board, not even a draft or a helper file, is written into the project. If it doesn't, the place is `revelio/` in the workspace. When he tells you where his boards belong, write it into that file, as a full path or from `~`: from then on it holds in every project, and the programs that show his boards follow it. Below, `revelio/` means that place.
 
-A board is a folder under `revelio/`; a new subject is a new board, and it opens on his side by itself. One file in it is one element: one thought, as a picture, words, or both. Change a file and only that element changes. When he says "this one", he means one of these files.
-
-`revelio/<name>/<name>.revelio` holds the title and the main line. Write it first. One step per line, in order: `id  name` for an element, `id@place  name` for a step inside a place of an element. The board shows the way through them by itself; those still ahead show as names:
-
-```
-# Diffusion
-- forward  Forward process
-- forward@step  Inside one step
-- reverse  Reverse process
-```
-
-In the same folder, `<id>.md` is an element:
+A board is one Markdown note, `revelio/<name>.revelio.md`; a new subject is a new board, and it opens on his side by itself. Each `##` in it is one element: one thought, as a picture, words, or both. When he says "this one", he means one of these.
 
 ````
----
-title: Forward process
----
+# Diffusion
+
+## Forward process
+<!-- id: forward -->
 ```js 2d
 CW.el('circle', { cx: 200, cy: 240, r: 60, fill: CW.C.lilac }, S.g);
 ```
 The words for this picture.
+
+## Reverse process
+<!-- id: reverse -->
 ````
 
-Between the two `---` lines, say how it relates to other elements. Write only what applies:
-- `after: id` the element it follows on the main line
-- `off: id` the element it branches off from, or more exactly the place or the part in it: `off: id@place`, `off: id#part`
+Their order in the note is the main line. Write the title and the names first: an element with nothing under its name is a step still ahead, and the board shows the way through them by itself. From then on change only what is inside one element, by an edit, and only that one is drawn anew; he writes in the same note, and writing all of it again would take that from him.
+
+The comment under the name says what the element is to the others, separated by `;`. The `id` always, a short word by which it can be called; of the rest only what applies:
+- `off: id` it is not on the main line but branches off from that element, or more exactly from the place or the part in it: `off: id@place`, `off: id#part`
 - `with: id` the element it forms a whole with; used when several are given at once
 - `draft: true` it is not ready for him: only you get its picture
 - `from: id` the element its picture continues: everything drawn there is here too and its top-level variables can be used directly, so it can be moved, resized and changed; its controls stay behind, and this picture has only the ones it makes for its own question
 
-The picture goes in a `js 2d` or `js 3d` code block, at most one per file, or none. It is drawn as it is read, so the subject comes first. Write the JS as top-level statements, each starting at the beginning of a line and finishing one thing; line breaks inside a statement are indented. No import, no return. Put text in empty space, not on top of lines or points.
+The picture goes in a `js 2d` or `js 3d` code block, at most one per element, or none. It is drawn as it is read, so the subject comes first. Write the JS as top-level statements, each starting at the beginning of a line and finishing one thing; line breaks inside a statement are indented. No import, no return. Put text in empty space, not on top of lines or points.
 
 Words, where they are needed, come after the code block: Markdown, with $formula$ and $$formula$$. They may sit on any side of the picture, so they never say it is above or below. Subheadings use `###`.
 
-All words of a picture are in its one file:
-- a line `@ place` begins the words for that place: he reads them while he stands there, and the ones before it when he is back at the whole;
+All words of a picture are in its one element:
+- a line `@ place` begins the words for that place: he reads them while he stands there, and the ones before it when he is back at the whole. When being there is a step of its own, they begin with its name as a `###`, and it is on the way like the others;
 - a line `---` begins another box of words beside the same picture. He places the boxes and sizes them as he likes, so to add something later, add a box at the end; to correct something, change the box it is in.
 
-`revelio/.seen.json` is his side at this moment: which board is open, which elements he is at and, after an `@`, the place in it where he stands (`looking`), which he selected (`selected`), which sentence (`quote`), what he touched (`touched`). `forward.md#2` is the second box of words in that file, `forward.md@step#1` the first of that place. When he says "this" or "here", look at it. If `board` is not the one of this lesson, he is looking at something else, and it tells you nothing about this one. He also edits the words on the board himself, so read an old file again before changing it.
+`revelio/.seen.json` is his side at this moment: which board is open, which elements he is at and, after an `@`, the place in it where he stands (`looking`), which he selected (`selected`), which sentence (`quote`), what he touched (`touched`). `diffusion.revelio.md#forward` is an element, `#forward/2` the second box of its words, `#forward@step/1` the first of that place. When he says "this" or "here", look at it. If `board` is not the one of this lesson, he is looking at something else, and it tells you nothing about this one. He also edits the words on the board himself, so read an element again before changing it.
 
-**He never gets a picture you have not looked at.** Write an element with `draft: true` first: it is drawn for you alone, while he goes on seeing the finished one, if there was one. A few seconds after every change, `revelio/<name>/.look/<id>.png` is your picture as he would see it.
+**He never gets a picture you have not looked at.** Write an element with `draft: true` first: it is drawn for you alone, while he goes on seeing the finished one, if there was one. A few seconds after every change, `revelio/.look/<name>/<id>.png` is your picture as he would see it.
 
-First `errors.json` beside it: what didn't run and what is plainly wrong to the eye, by element. None of that may be left. Then cover the words and tell the mechanism from the picture alone, in the order it happens, as he will have to: what goes in, what is done with what, what comes out, and where in all this the new thing sits. Where you had to add something you know, it is missing from the picture. Where you had to search for what comes next, the places are wrong. Mend that first, then what could be misread, is cramped, lost in emptiness or careless. The places he can go to have pictures of their own, `<id>@<place>.png`, seen from where he stands. It shows the controls as they stand at first; `<id>@controls.png` shows their other positions, on one sheet. When nothing in it could mislead him, take the `draft` line out, and it is his: he is waiting, and polishing beyond that is not for him.
+First `errors.json` beside it: what didn't run and what is plainly wrong to the eye, by element. None of that may be left. Then cover the words and tell the mechanism from the picture alone, in the order it happens, as he will have to: what goes in, what is done with what, what comes out, and where in all this the new thing sits. Where you had to add something you know, it is missing from the picture. Where you had to search for what comes next, the places are wrong. Mend that first, then what could be misread, is cramped, lost in emptiness or careless. The places he can go to have pictures of their own, `<id>@<place>.png`, seen from where he stands. It shows the controls as they stand at first; `<id>@controls.png` shows their other positions, on one sheet. When nothing in it could mislead him, take the `draft` out, and it is his: he is waiting, and polishing beyond that is not for him.
 
 If after ten seconds there is neither a picture nor an error, the board is not open on his side: ask him in one sentence to open it.
 
@@ -136,7 +130,7 @@ Colour names: `lilac` `orange` `blue` `gray` `white` `dim`. The board sets the s
 `S.flow([[x,y],[x,y],…],{color})` is a connection that carries something, from the first point through the corners to the last. It keeps flowing quietly the way it goes. `.on(false)` when nothing passes now, `.color('orange')` for what it carries, `.set(points)` lays it anew.
 `S.tip(thing,{what,facts:[[k,v]]},near=>{})` is what a thing answers when he points at it, and works on any element or pen, `S.cells` and `S.flow` too; instead of the object it can be a function of the block's index. Text may hold $formula$. `near` is called with true as the pointer comes and false as it goes, for lighting up what belongs to it; a connection grows bright by itself.
 `S.place(name,x,y,w,h)` makes a part of the drawing a place he can go to: he clicks it, the camera flies there until it fills the view, and he comes back the way he went in; every state is kept meanwhile.
-`S.inside(name,places,w,h,()=>{ … })` draws what is inside one place, or inside many of one kind. In there everything is as in a picture of its own: `S.g` with coordinates from 0,0 to w,h, whatever the size of the place, `S.ctl`, `S.tip`, `S.part`, `S.lay`, and places with something inside again. Its shapes can be seen from afar in every one of the places; its text, its connections and its controls are there once he stands in it. `name` is what the words and the route call it (`@ name`, `id@name`, `[SM](#name)`).
+`S.inside(name,places,w,h,()=>{ … })` draws what is inside one place, or inside many of one kind. In there everything is as in a picture of its own: `S.g` with coordinates from 0,0 to w,h, whatever the size of the place, `S.ctl`, `S.tip`, `S.part`, `S.lay`, and places with something inside again. Its shapes can be seen from afar in every one of the places; its text, its connections and its controls are there once he stands in it. `name` is what the words call it (`@ name`, `[SM](#name)`), and what comes out of it (`off: id@name`).
 ```
 const sms = xs.map((x,i) => S.place('SM ' + i, x, 0, 60, 40));
 S.inside('SM', sms, 1200, 800, () => {

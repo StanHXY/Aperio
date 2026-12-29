@@ -1,0 +1,12 @@
+.workspace-leaf-content[data-type="revelio-board"] > .view-content { padding: 0; overflow: hidden; background: #0c0c0d; }
+.revelio-board { display: block; width: 100%; height: 100%; border: 0; background: #0c0c0d; }
+
+/* A tab he is not looking at keeps its size: the agent goes on drawing there, and looks at what it drew. Transparent, not hidden: a hidden frame stops drawing. */
+.workspace-tab-container { position: relative; }
+.workspace-tab-container > .workspace-leaf[style*="display: none"]:has(> .workspace-leaf-content[data-type="revelio-board"]) { display: flex !important; position: absolute; inset: 0; opacity: 0; pointer-events: none; z-index: -1; }
+
+/* While he drags a tab or the edge between two panes, the board must not swallow the pointer. */
+body:is(.is-grabbing, .is-dragging) .revelio-board { pointer-events: none; }
+
+.notice .revelio-undo { margin-left: 12px; }
+.revelio-older { max-width: 52ch; margin: 18vh auto 0; }

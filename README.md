@@ -63,7 +63,11 @@ Download the `.vsix` from [Releases](https://github.com/StanHXY/revelio/releases
 
 **2. Give your agent the skill**
 
-Open a folder in VS Code and run **Revelio: Set Up This Folder for Agents** from the Command Palette.
+```
+curl -fsSL --create-dirs -o ~/.claude/skills/revelio/SKILL.md https://raw.githubusercontent.com/StanHXY/revelio/main/assets/SKILL.md
+```
+
+This is for Claude Code. For Codex, write `~/.agents/skills/revelio/SKILL.md` instead.
 
 **3. Ask**
 
@@ -81,7 +85,7 @@ In Codex, write `$revelio` instead of `/revelio`. The board opens by itself. Onc
 | **Zoom** | Pinch, or <kbd>⌘</kbd> + scroll |
 | **See everything** | <kbd>⇧</kbd> <kbd>1</kbd>, or click the percentage |
 | **Go into a part** | Click it. Click again, or use the path at the top, to come back |
-| **Ask about one figure** | Click the `@….md` under it to copy its address, then paste it to your agent |
+| **Ask about one figure** | Click the `@…` under it to copy its address, then paste it to your agent |
 | **Ask about one sentence** | Select it and say "this". Your agent reads what you selected |
 | **Edit the words** | Double-click them. Click elsewhere to save, <kbd>Esc</kbd> to cancel |
 | **Arrange** | Drag a figure or a box of words by its edge. Double-click the edge to undo |
@@ -89,28 +93,37 @@ In Codex, write `$revelio` instead of `/revelio`. The board opens by itself. Onc
 
 ## How it works
 
-A board is a folder of plain files. The agent writes them, the board draws them, and what you look at and select goes back to the agent.
+A board is one Markdown note. The agent writes it, the board draws it, and what you look at and select goes back to the agent.
 
+````markdown
+# Mixture of experts
+
+## The layer
+<!-- id: layer -->
+```js 2d
+…                         the figure
 ```
-revelio/
-└─ moe/
-   ├─ moe.revelio     title and route
-   ├─ layer.md       one figure and its words
-   ├─ dispatch.md
-   └─ .look/         what the agent sees when it checks its own drawing
-```
+The words beside it.
+
+## Dispatch                a step still ahead
+<!-- id: dispatch -->
+````
 
 - **The agent looks before you do.** A new figure is drawn for the agent alone, with its controls moved through their positions. It fixes what is wrong, then hands the figure over.
 - **Offline.** The board makes no network requests. There is no server and no account.
-- **Yours.** Edit any file by hand, copy a board, or keep it in git.
+- **Yours.** `revelio/moe.revelio.md` is all there is. Read it anywhere, edit it by hand, keep it in git or among your notes.
 
 ## Where boards are kept
 
 By default, in `revelio/` inside the folder you have open.
 
-To keep your projects clean, run **Revelio: Choose Where Boards Are Kept** and pick one folder. Every project then gets its own subfolder there, and Revelio writes nothing into the project itself. **Set Up This Folder for Agents** then puts the skill in your home folder, for every project.
+To keep them all in one place, tell your agent once:
 
-The choice is one line in `~/.revelio`, which your agent reads too.
+```
+/revelio Keep my boards in ~/Documents/Boards.
+```
+
+It writes that folder into `~/.revelio`, a text file with one line that you can also write yourself. Every project then gets its own subfolder there, and nothing is written into the project itself.
 
 <details>
 <summary><b>Development</b></summary>
@@ -118,12 +131,12 @@ The choice is one line in `~/.revelio`, which your agent reads too.
 
 | Folder | What is in it |
 |---|---|
-| `src/` | The extension |
+| `src/` | The extension, and the plugin for Obsidian |
 | `web/` | The board |
 | `assets/SKILL.md` | How the agent teaches and draws |
-| `test/` | Tests. `e2e.cjs` walks through everything in a real VS Code and needs `code-server` and `playwright` |
+| `test/` | Tests. `e2e.cjs` and `obsidian.cjs` walk through everything in a real VS Code and a real Obsidian, and need `playwright` and the programs |
 
-`npm install && npm run package` checks types, runs the tests and builds the `.vsix`.
+`npm install && npm run package` checks types, runs the tests and builds the `.vsix`. The plugin for Obsidian is then in `dist/obsidian/`.
 
 </details>
 

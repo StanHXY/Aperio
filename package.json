@@ -2,35 +2,86 @@
   "name": "revelio",
   "displayName": "Revelio",
   "description": "Understand it by seeing it. Ask Claude Code or Codex about anything and watch it drawn, step by step. Fully offline.",
-  "version": "0.8.0",
+  "version": "0.9.1",
   "publisher": "stan",
   "private": true,
   "license": "MIT",
-  "repository": { "type": "git", "url": "https://github.com/StanHXY/revelio.git" },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/StanHXY/revelio.git"
+  },
   "icon": "assets/icon.png",
-  "engines": { "vscode": "^1.90.0" },
-  "categories": ["Visualization", "Education", "AI"],
-  "keywords": ["claude", "codex", "agent", "learning", "canvas", "interactive"],
+  "engines": {
+    "vscode": "^1.90.0"
+  },
+  "categories": [
+    "Visualization",
+    "Education",
+    "AI"
+  ],
+  "keywords": [
+    "claude",
+    "codex",
+    "agent",
+    "learning",
+    "canvas",
+    "interactive"
+  ],
   "main": "./dist/extension.js",
-  "activationEvents": ["onStartupFinished"],
-  "extensionKind": ["workspace"],
+  "activationEvents": [
+    "onStartupFinished"
+  ],
+  "extensionKind": [
+    "workspace"
+  ],
   "capabilities": {
-    "untrustedWorkspaces": { "supported": false, "description": "Boards run the JavaScript written in their element files." },
+    "untrustedWorkspaces": {
+      "supported": false,
+      "description": "Boards run the JavaScript written in their notes."
+    },
     "virtualWorkspaces": false
   },
   "contributes": {
-    "commands": [
-      { "command": "revelio.newBoard", "title": "New Board", "category": "Revelio" },
-      { "command": "revelio.setUp", "title": "Set Up This Folder for Agents", "category": "Revelio" },
-      { "command": "revelio.choosePlace", "title": "Choose Where Boards Are Kept", "category": "Revelio" }
-    ],
     "customEditors": [
-      { "viewType": "revelio.board", "displayName": "Revelio Board", "selector": [{ "filenamePattern": "*.revelio" }, { "filenamePattern": "*.aperio" }], "priority": "default" }
+      {
+        "viewType": "revelio.board",
+        "displayName": "Revelio Board",
+        "selector": [
+          {
+            "filenamePattern": "*.revelio.md"
+          }
+        ],
+        "priority": "default"
+      },
+      {
+        "viewType": "revelio.older",
+        "displayName": "Revelio Board (older version)",
+        "selector": [
+          {
+            "filenamePattern": "*.revelio"
+          },
+          {
+            "filenamePattern": "*.aperio"
+          }
+        ],
+        "priority": "default"
+      }
     ],
     "configuration": {
       "title": "Revelio",
       "properties": {
-        "revelio.openNewBoards": { "type": "boolean", "default": true, "description": "Open a board as soon as an agent creates it." }
+        "revelio.openNewBoards": {
+          "type": "boolean",
+          "default": true,
+          "description": "Open a board as soon as an agent creates it."
+        }
+      }
+    },
+    "configurationDefaults": {
+      "files.exclude": {
+        "**/revelio/.look": true,
+        "**/revelio/.seen.json": true,
+        "**/revelio/.*.places.json": true
       }
     }
   },
@@ -46,6 +97,7 @@
     "esbuild": "^0.25.0",
     "katex": "^0.16.0",
     "marked": "^15.0.0",
+    "obsidian": "^1.16.0",
     "typescript": "^5.6.0"
   }
 }
