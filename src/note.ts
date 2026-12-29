@@ -87,7 +87,7 @@ export class BoardNote {
     }));
   }
 
-  async titles(ids: string[]): Promise<string[]> { return split((await this.text()).src).items.filter((q) => ids.includes(q.id)).map((q) => parse(q.src).title || q.id); }
+  async titles(ids: string[]): Promise<string[]> { return split((await this.text()).src).items.filter((q) => ids.includes(q.id)).map((q) => (parse(q.src).title || q.id).replace(/\$([^$\n]+)\$/g, (_: string, m: string) => m.replace(/[{}\\]/g, ''))); }
 
   /** Takes elements out of the note. What comes back puts them in again, where they were. */
   remove(ids: string[]): Promise<() => Promise<void>> {

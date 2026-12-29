@@ -359,14 +359,26 @@ const REVELIO = (() => {
   /* a part of a picture is a place with all that is drawn in it, or the drawn things themselves */
   const partsOf = (sc) => new Map(sc.recs.flatMap((r) => [...r.parts])), REACH = 6;
   const drawnOf = (p) => { const v = typeof p === 'function' ? p() : p; return v && typeof v.w === 'number' && !v.obj && !v.nodeType ? null : [v].flat().filter(Boolean).map((n) => n.obj || n).filter((n) => n.nodeType); };
-  const holds = (b, x, y) => x >= b.x - REACH && x <= b.x + b.w + REACH && y >= b.y - b.type * 1.6 - REACH && y <= b.y + b.h + REACH;   // its name stands above it
+  const holds = (b, x, y) => x >= b.x - REACH && x <= b.x + b.w + REACH && y >= b.y - (b.type || 0) * 1.6 - REACH && y <= b.y + b.h + REACH;   // its name stands above it
   api.parts = (uid) => { const sc = scenes[uid]; return new Set(sc && sc.svg ? partsOf(sc).keys() : []); };
-  /* let one part stand out: everything else steps back; null brings it all back */
+  /* a picture taken apart as far as one part of it needs: a group that is only partly in it is opened, so that of many blocks drawn at once those that are meant stand out */
+  const apart = (sc, name) => {
+    const p = name === null ? null : partsOf(sc).get(name), own = p && drawnOf(p), v = typeof p === 'function' && !own ? p() : p, home = v && v.room ? v.room.frame : null, open = (n) => 'names' in n.dataset || 'inside' in n.dataset, roomOf = (n) => n.parentNode.closest('[data-inside]'), frame = v && !own && (home || sc.sheet).getCTM().inverse(), ways = new Map(), way = (n) => { if (n.transform && n.transform.baseVal.numberOfItems) return frame.multiply(n.getCTM()); const p = n.parentNode; if (!ways.has(p)) ways.set(p, frame.multiply(p.getCTM())); return ways.get(p); };
+    const area = (n) => { const b = n.getBBox(), m = way(n), a = new DOMPoint(b.x, b.y).matrixTransform(m), z = new DOMPoint(b.x + b.width, b.y + b.height).matrixTransform(m); return { x: Math.min(a.x, z.x), y: Math.min(a.y, z.y), w: Math.abs(z.x - a.x), h: Math.abs(z.y - a.y) }; };
+    const partly = (n) => { if (own) return own.some((o) => o !== n && n.contains(o)) && !own.some((o) => o.contains(n)); if (roomOf(n) !== home) return false; const b = area(n), x = v.x + v.w, y = v.y + v.h, R = REACH; return b.x < x && b.x + b.w > v.x && b.y < y && b.y + b.h > v.y && (b.x < v.x - R || b.x + b.w > x + R || b.y < v.y - R || b.y + b.h > y + R); };
+    const each = (n) => (open(n) || (v && n.tagName === 'g' && n.childElementCount && !('flow' in n.dataset) && partly(n)) ? [...n.children].flatMap(each) : [n]), all = [...sc.sheet.children].flatMap(each); if (!v) return { all, keep: null };
+    const mine = own ? (n) => own.some((o) => o.contains(n)) : (n) => { if ('flow' in n.dataset && n.dataset.flow.includes(' › ')) return n.dataset.flow.endsWith(' › ' + name); if (roomOf(n) !== home) return false; const b = area(n), word = n.tagName === 'text'; return holds(v, b.x + (word ? 0 : b.w / 2), b.y + b.h / 2) && (word || (b.w <= 1.5 * v.w + 2 * REACH && b.h <= 1.5 * v.h + 2 * REACH)); };   // a frame around much more than this has its middle here by chance
+    return { all, keep: all.map(mine) };
+  };
+  const SHAPES = 'rect, circle, ellipse, line, path, polyline, polygon, text, use, image', shows = (n, top) => (n.matches(SHAPES) ? [n] : [...n.querySelectorAll(SHAPES)]).some((q) => { if (q.tagName === 'text' ? !q.textContent.trim() : (q.getAttribute('fill') === 'none' || +(q.getAttribute('fill-opacity') ?? 1) < .04) && (!q.getAttribute('stroke') || +(q.getAttribute('stroke-opacity') ?? 1) < .04)) return false; let o = 1; for (let k = q; k && k !== top; k = k.parentNode) { if (k.getAttribute('display') === 'none' || k.style.display === 'none' || k.getAttribute('visibility') === 'hidden') return false; o *= +(k.style.opacity || k.getAttribute('opacity') || 1); } return o > .04; });
+  /* which of these parts there is something to be seen of, now */
+  api.shown = (uid, names) => { const sc = scenes[uid]; return !sc || !sc.svg ? [] : names.filter((n) => { if (!partsOf(sc).has(n)) return false; const { all, keep } = apart(sc, n); return all.some((q, i) => keep[i] && shows(q, sc.svg)); }); };
+  /* let one part stand out: everything else steps back; null brings it all back, and so does a part of which nothing is to be seen just now */
   api.point = (uid, name) => {
-    const sc = scenes[uid]; if (!sc || !sc.svg) return; const p = name === null ? null : partsOf(sc).get(name), each = (n) => ('names' in n.dataset || 'inside' in n.dataset ? [...n.children].flatMap(each) : [n]), all = [...sc.sheet.children].flatMap(each), roomOf = (n) => n.parentNode.closest('[data-inside]');
-    clearTimeout(sc.calm); if (!p) { for (const n of all) n.classList.remove('away'); sc.calm = setTimeout(() => all.forEach((n) => { n.classList.remove('unit'); n.style.removeProperty('--own'); }), 240); return; }
-    const own = drawnOf(p), mine = own ? (n) => own.some((o) => n.contains(o) || o.contains(n)) : (n) => { if ('flow' in n.dataset && n.dataset.flow.includes(' › ')) return n.dataset.flow.endsWith(' › ' + name); if (roomOf(n) !== (p.room ? p.room.frame : null)) return false; const b = n.getBBox(); return holds(p, b.x + (n.tagName === 'text' ? 0 : b.width / 2), b.y + b.height / 2); };
-    const keep = all.map(mine); all.forEach((n, i) => { n.style.setProperty('--own', n.getAttribute('opacity') ?? 1); n.classList.add('unit'); n.classList.toggle('away', !keep[i]); });
+    const sc = scenes[uid]; if (!sc || !sc.svg) return; const known = name !== null && partsOf(sc).has(name), { all, keep } = known ? apart(sc, name) : { all: [], keep: null }, plain = (n) => { n.classList.remove('unit'); n.style.removeProperty('--own'); }, before = sc.units || [];
+    clearTimeout(sc.calm); if (!keep || !all.some((n, i) => keep[i] && shows(n, sc.svg))) { for (const n of before) n.classList.remove('away'); sc.calm = setTimeout(() => { before.forEach(plain); sc.units = null; }, 240); return; }
+    const now = new Set(all); for (const n of before) if (!now.has(n)) { n.classList.remove('away'); plain(n); } sc.units = all;
+    all.forEach((n, i) => { n.style.setProperty('--own', n.getAttribute('opacity') ?? 1); n.classList.add('unit'); n.classList.toggle('away', !keep[i]); });
   };
   /* which of these parts is under the pointer: the smallest thing first, then what a connection leads to, then the place */
   api.under = (uid, e, among) => {

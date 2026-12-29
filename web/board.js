@@ -14,6 +14,10 @@
     return marked.parse(safe(s)).replace(/<a href="#([^"]+)"[^>]*>([\s\S]*?)<\/a>([，。；：、！？）,.;:!?)]?)/g, (_, id, t, end) => { const w = `<span class="ref" data-ref="${id}">${t}</span>`; return end ? `<span class="hold">${w}${end}</span>` : w; }).replace(/href="(?!https:)[^"]*"/g, '').replace(/<a /g, '<a target="_blank" rel="noopener" ').replace(/<table>/g, '<div class="tb"><table>').replace(/<\/table>/g, '</table></div>').replace(/\u0001(\d+)\u0001/g, (_, i) => held[+i]);
   }
 
+  /* a name can hold a formula too; written again only when it changes, since names are set with every layout */
+  const TEX = /\$([^$\n]+)\$/, bare = (t) => t.replace(/\$([^$\n]+)\$/g, (_, m) => m.replace(/\\(?:mathrm|text|mathbf)|[{}\\]/g, ''));
+  const write = (n, t) => { if (n.wrote === t) return; n.wrote = t; if (!TEX.test(t)) { n.textContent = t; return; } n.replaceChildren(...t.split(/(\$[^$\n]+\$)/).filter(Boolean).map((q) => { if (!TEX.test(q)) return document.createTextNode(q); const m = document.createElement('span'); try { katex.render(q.slice(1, -1), m, { throwOnError: true, strict: false, output: 'html' }); } catch (e) { m.textContent = q; } return m; })); };
+
   /* the parts of a picture that the words of its element point at: [decoder](#dec) */
   const nameOf = (id) => { try { return decodeURIComponent(id); } catch (e) { return id; } }, refsIn = (text) => [...text.matchAll(/\]\(#([^)\s]+)\)/g)].map((m) => nameOf(m[1]));
   delete window.REVELIO_WIRE; const { parse, read, partsOf, withPart, titled, boxesOf, withBox } = REVELIO_FILE;
@@ -94,16 +98,16 @@
   let shots = 0; const along = (n) => { const a = +n.min, z = +n.max, k = Math.max(1, Math.min(8, n.step > 0 ? Math.round((z - a) / n.step) : 8)); return Array.from({ length: k + 1 }, (_, i) => a + (z - a) * i / k); };
   async function rehearse(e, shoot, now = () => E.get(e.id) === e) {
     if (!e.f.kind) return; const flat = e.f.kind === '2d'; if (!flat && !shoot) return;
-    const uid = e.id + '~shot' + ++shots, box = el('div', 'shot', root), fig = el('div', 'stage', box), ctl = el('div', 'sc-ctl', box), late = [], told = (m, room) => (room ? `inside "${room.name}": ${m}` : m), seen = [], snap = async (name, room) => { if (!shoot || seen.length >= 8) return; const png = await REVELIO.picture(uid); if (png && !seen.some((q) => q[0] === png)) seen.push([png, (room ? room.name + ': ' : '') + name]); }, mark = (l, room) => { for (const m of l) if (!e.marks.some((k) => k.startsWith(told(m, room)))) e.marks.push(told(m, room)); };
+    const uid = e.id + '~shot' + ++shots, box = el('div', 'shot', root), fig = el('div', 'stage', box), ctl = el('div', 'sc-ctl', box), late = [], told = (m, room) => (room ? `inside "${room.name}": ${m}` : m), seen = [], lit = new Set(), light = () => { for (const n of REVELIO.shown(uid, [...e.parts].filter((n) => !lit.has(n)))) lit.add(n); }, snap = async (name, room) => { if (!shoot || seen.length >= 8) return; const png = await REVELIO.picture(uid); if (png && !seen.some((q) => q[0] === png)) seen.push([png, (room ? room.name + ': ' : '') + name]); }, mark = (l, room) => { for (const m of l) if (!e.marks.some((k) => k.startsWith(told(m, room)))) e.marks.push(told(m, room)); };
     try {
       await raise(e, { uid, box, fig, live: false, still: true, errs: e.trial || [], alive: () => true }); e.parts = REVELIO.parts(uid); e.held = new Set(REVELIO.rooms(uid).map((r) => r.name));
-      if (flat) { REVELIO.fit(uid); e.marks = REVELIO.faults(uid); }
+      if (flat) { REVELIO.fit(uid); e.marks = REVELIO.faults(uid); light(); }
       if (shoot) { const png = await REVELIO.picture(uid); if (png) late.push([png]); }
-      if (flat) { REVELIO.fit(uid); for (const p of REVELIO.places(uid).slice(0, 8)) { REVELIO.stand(uid, p.at); if (p.room) mark(REVELIO.faults(uid, p.room), p.room); const png = shoot && await REVELIO.picture(uid); if (png) late.push([png, p.name]); } REVELIO.stand(uid, null); }
+      if (flat) { REVELIO.fit(uid); for (const p of REVELIO.places(uid).slice(0, 8)) { REVELIO.stand(uid, p.at); light(); if (p.room) mark(REVELIO.faults(uid, p.room), p.room); const png = shoot && await REVELIO.picture(uid); if (png) late.push([png, p.name]); } REVELIO.stand(uid, null); }
       if (flat && REVELIO.fit(uid)) {
         const tried = (f, doing) => { hears = []; f(); mark([...new Set(hears)].map((m) => `${m} (${doing})`)); hears = null; }, rooms = REVELIO.rooms(uid);
         for (const room of [null, ...rooms]) {   // the controls of the whole first, then those he only has inside of a place, tried from there
-          const t0 = performance.now(), mine = (n) => (room ? room.ctl.contains(n) : !rooms.some((r) => r.ctl.contains(n))), after = async (what) => { await rest(0); REVELIO.fit(uid); mark(REVELIO.faults(uid, room).filter((m) => !e.marks.some((k) => k.startsWith(told(m, room)))).map((m) => m + ` (with ${what})`), room); };
+          const t0 = performance.now(), mine = (n) => (room ? room.ctl.contains(n) : !rooms.some((r) => r.ctl.contains(n))), after = async (what) => { await rest(0); REVELIO.fit(uid); light(); mark(REVELIO.faults(uid, room).filter((m) => !e.marks.some((k) => k.startsWith(told(m, room)))).map((m) => m + ` (with ${what})`), room); };
           if (room) REVELIO.stand(uid, room.at[0]);
           for (const n of [...ctl.querySelectorAll('input[type=range]')].filter(mine)) {
             const name = (n.closest('.at-ctl')?.querySelector('.at-name')?.textContent || 'the slider').trim(), put = async (v) => { n.value = v; tried(() => n.dispatchEvent(new Event('input', { bubbles: true })), `moving "${name}"`); await rest(0); }, home = n.value, l = along(n); await put(home); const was = REVELIO.reading(uid);
@@ -115,6 +119,7 @@
         REVELIO.stand(uid, null); if (seen.length > 1) { const png = await REVELIO.together(seen); if (png) late.push([png, 'controls']); }
         e.frame = REVELIO.fit(uid);
       }
+      e.dark = flat ? [...e.parts].filter((n) => !lit.has(n)) : [];
     } catch (x) { console.warn('rehearsal of ' + e.id, x); } finally { REVELIO.close(uid); box.remove(); }
     if (now()) { store.faults(wrong(), true); for (const [png, name] of late) store.look(e.id, png, name); }   // the picture comes last: when it is there, everything about it has been said
   }
@@ -137,7 +142,7 @@
     const refs = () => [...words.querySelectorAll('.ref')]; let at = null; const go = (part, fromWords) => { if (part === at) return; at = part; for (const n of refs()) n.classList.toggle('on', part !== null && nameOf(n.dataset.ref) === part); if (fromWords && e.uid) REVELIO.point(e.uid, part); };
     words.addEventListener('pointerover', (k) => { const n = k.target.closest('.ref'); go(n ? nameOf(n.dataset.ref) : null, true); }); words.addEventListener('pointerleave', () => go(null, true));
     fig.addEventListener('pointermove', (k) => { const l = refs(); if (l.length && e.uid && !k.buttons) go(REVELIO.under(e.uid, k, new Set(l.map((n) => nameOf(n.dataset.ref)))), false); }); fig.addEventListener('pointerleave', () => go(null, false));
-    e.pic = pic; E.set(id, e); size.observe(box); size.observe(ctl); return e;
+    e.pic = pic; e.pane = pane; E.set(id, e); size.observe(box); size.observe(ctl); return e;
   }
   /* words come in sections, each with its heading */
   function set(box, text) {
@@ -149,7 +154,7 @@
   const partFor = (e) => { const has = partsOf(e.f.text).map(([n]) => n); return e.rooms.find((n) => has.includes(n)) ?? null; };
   const said = (e, part) => (partsOf(e.f.text).find(([n]) => n === part) || [0, ''])[1];
   function tell(e) {
-    const p = partFor(e), [step, words] = p ? titled(said(e, p)) : [null, said(e, p)], l = boxesOf(words); e.hd.textContent = step || e.f.title || e.id; if (e.edit) return;
+    const p = partFor(e), [step, words] = p ? titled(said(e, p)) : [null, said(e, p)], l = boxesOf(words); write(e.hd, step || e.f.title || e.id); if (e.edit) return;
     while (e.says.length > l.length) { const q = e.says.pop(); size.unobserve(q.box); q.box.remove(); }
     while (e.says.length < l.length) { const box = el('div', 'say', e.words), grip = el('div', 'grip', box), body = el('div', 'body', box); for (const g of ['e', 'w', 's', 'se', 'sw']) el('i', '', grip).dataset.g = g; if (!e.says.length) body.append(e.top); box.dataset.n = e.says.length; const n = e.says.length; e.says.push({ box, body, text: el('div', 'text', body), sign: signed(box, () => passage(e, n)) }); size.observe(box); }
     l.forEach((t, n) => { set(e.says[n].text, t); e.says[n].sign(); arrange(e, n); });
@@ -173,7 +178,7 @@
   const size = new ResizeObserver(() => soon());
   function put(id, src, live) {
     let e = E.get(id); if (e && e.src === src) return null; const old = e && e.f; e = e || make(id); e.src = src; const f = (e.f = parse(src));
-if (e.edit) e.edit.latest(f.text); tell(e); e.name.textContent = f.title || id;
+if (e.edit) e.edit.latest(f.text); tell(e); write(e.name, f.title || id);
     const same = old && old.code === f.code && old.kind === f.kind && old.rel.from === f.rel.from; layout();
     return same ? null : e;
   }
@@ -200,7 +205,7 @@ if (e.edit) e.edit.latest(f.text); tell(e); e.name.textContent = f.title || id;
     e.pw = e.pic.offsetWidth; const l = [...(e.pw ? [e.pic] : []), ...e.says.map((q) => q.box)].map((n) => [n.offsetLeft, n.offsetTop, n.offsetWidth, n.offsetHeight]); if (!e.pw) { e.pw = e.w = e.box.offsetWidth; e.h = Math.max(e.box.offsetHeight, ...l.map((q) => q[1] + q[3])); e.l = e.t = 0; return; }
     e.l = Math.min(0, ...l.map((q) => q[0])); e.t = Math.min(0, ...l.map((q) => q[1])); e.w = Math.max(...l.map((q) => q[0] + q[2])); e.h = Math.max(...l.map((q) => q[1] + q[3]));
   }
-  let order = [];
+  let order = [], ways = [], tail = null;   // in what order they stand, which two each line joins, and the last on the main line
   function layout() { for (const e of E.values()) squeeze(e.words);
     const all = [...E.values()].sort((a, b) => rank.get(a.id) - rank.get(b.id)), way = board.route.map(([k]) => E.get(k)).filter(Boolean); for (const e of all) delete e.f.rel.after; way.forEach((e, i) => { if (i) e.f.rel.after = way[i - 1].id; });   // the main line: one after the other, as they stand in the note
     const kids = (id, k) => all.filter((e) => e.f.rel[k] === id), free = [], done = new Set(), wide = [], left = [], own = []; let last = null; for (const e of all) measure(e);
@@ -218,10 +223,10 @@ if (e.edit) e.edit.latest(f.text); tell(e); e.name.textContent = f.title || id;
     for (const e of all) if (!done.has(e)) place(e, 0, free[0] ?? 0); order = [...done];
     const from = [0, AXIS + (wide[0] || 0) + SIDE + (left[1] || 0)]; for (let c = 2; c < wide.length; c++) from[c] = from[c - 1] + wide[c - 1] + SIDE + left[c];
     for (const e of all) { e.x0 = e.c ? from[e.c] : AXIS - e.pw / 2; e.x = e.x0 + (e.at ? e.at.x : 0); e.y = e.y0 + (e.at ? e.at.y : 0); e.box.style.transform = `translate(${e.x}px,${e.y}px)`; e.name.classList.toggle('side', !!e.c); }
-    head.textContent = board.title; const top = all.length ? Math.min(...all.map((e) => e.y)) : 0, first = order.find((e) => !e.c), lead = first && first.says[0] && !first.says[0].box.classList.contains('free') ? Math.min(0, first.says[0].box.offsetLeft) : 0; head.style.transform = `translate(${first ? first.x + lead : 0}px,${top}px) translateY(-100%)`;
+    write(head, board.title); const top = all.length ? Math.min(...all.map((e) => e.y)) : 0, first = order.find((e) => !e.c), lead = first && first.says[0] && !first.says[0].box.classList.contains('free') ? Math.min(0, first.says[0].box.offsetLeft) : 0; head.style.transform = `translate(${first ? first.x + lead : 0}px,${top}px) translateY(-100%)`;
     const ahead = route().filter((s) => !s.done); while (stubs.length > ahead.length) stubs.pop().remove(); while (stubs.length < ahead.length) stubs.push(el('div', 'stub', world));
-    ahead.forEach(({ id, title }, i) => { const s = stubs[i], d = drafts.has(id); s.textContent = title; s.classList.toggle('drawing', d); s.onclick = d ? () => { wanted.add(id); sync(latest); } : null; s.y = (last ? last.y + last.h + NEXT * .6 : 0) + i * 74; s.x = last ? last.x + last.l : 0; s.style.transform = `translate(${s.x}px,${s.y}px)`; });
-    for (const e of all) origin(e); wire(last); frames(); marks(); paint(); const seen = aim && E.get(aim.id); if (seen && aim.was !== extents(seen)) show(aim.id, 420, aim.title);   // it turned out another size: look again
+    ahead.forEach(({ id, title }, i) => { const s = stubs[i], d = drafts.has(id); write(s, title); s.classList.toggle('drawing', d); s.onclick = d ? () => { wanted.add(id); sync(latest); } : null; s.y = (last ? last.y + last.h + NEXT * .6 : 0) + i * 74; s.x = last ? last.x + last.l : 0; s.style.transform = `translate(${s.x}px,${s.y}px)`; });
+    for (const e of all) origin(e); tail = last; wire(last); frames(); marks(); paint(); const seen = aim && E.get(aim.id); if (seen && aim.was !== extents(seen)) show(aim.id, 420, aim.title);   // it turned out another size: look again
   }
   /* the steps he was promised: an element, or a place inside of one, written "element@place" */
   const route = () => board.route.map(([key, title]) => { const [id, room] = key.split('@'), e = E.get(id); return { id, room: room || null, title, done: !!e && (!room || (e.insides || e.held || new Set()).has(room)) }; });
@@ -234,7 +239,7 @@ if (e.edit) e.edit.latest(f.text); tell(e); e.name.textContent = f.title || id;
     const near = s && h.width && x - e.l <= 30; return { x: e.x + (near && !e.f.kind ? x : e.l) - LANE, y: e.y + (near ? (h.top - b.top) / z + 14.3 * k : e.t + 17), title: near ? x : null };   // his words may stand anywhere: then the point is at the top of it all
   }
   function wire(last) {
-    const at = new Map(order.map((e) => [e, point(e)])), foot = (e) => e.y + e.h, num = (v) => Math.round(v * 10) / 10, R = 14; for (const [e, q] of at) e.mark = q; let lines = '', fades = '';
+    const at = new Map(order.map((e) => [e, point(e)])), foot = (e) => e.y + e.h, num = (v) => Math.round(v * 10) / 10, R = 14; for (const [e, q] of at) e.mark = q; let lines = '', fades = ''; ways = [];
     const down = (a, b) => { const p = at.get(a), q = at.get(b), y1 = Math.max(p.y, foot(a)), y2 = Math.min(q.y, b.y + b.t), k = (y2 - y1) / 2; return Math.abs(p.x - q.x) < 1 ? `M${num(p.x)} ${num(p.y)}V${num(q.y)}` : y2 - y1 > 30 ? `M${num(p.x)} ${num(p.y)}V${num(y1)}C${num(p.x)} ${num(y1 + k)} ${num(q.x)} ${num(y2 - k)} ${num(q.x)} ${num(y2)}V${num(q.y)}` : bend(p, q); };
     const bend = (p, q) => { const k = Math.max(60, Math.abs(q.y - p.y) / 2); return `M${num(p.x)} ${num(p.y)}C${num(p.x)} ${num(p.y + k)} ${num(q.x)} ${num(q.y - k)} ${num(q.x)} ${num(q.y)}`; };
     const across = (a, b, i) => {
@@ -245,7 +250,7 @@ if (e.edit) e.edit.latest(f.text); tell(e); e.name.textContent = f.title || id;
       return [Math.abs(v) < 1 ? `M${num(x1)} ${num(y1)}H${num(q.x)}V${num(y1 + .01)}` : `M${num(x1)} ${num(y1)}H${num(t - c)}Q${num(t)} ${num(y1)} ${num(t)} ${num(y1 + g * c)}${turn}`, `url(#from${i})`];
     };
     const group = (e) => { let w; while ((w = order.filter((o) => o.f.rel.with === e.id && o !== e).pop())) e = w; return e; }, prev = (e) => { const l = order.filter((o) => o.f.rel.with === e.f.rel.with && o !== e && order.indexOf(o) < order.indexOf(e)).pop(); return l || E.get(e.f.rel.with); };
-    order.forEach((e, i) => { const r = e.f.rel, off = E.get(r.off), a = E.get(r.after), w = E.get(r.with), d = off && off !== e ? across(off, e, i) : a && a !== e ? down(group(a), e) : w && w !== e ? down(prev(e), e) : null; if (d) lines += Array.isArray(d) ? `<path class="side" d="${d[0]}" style="stroke:${d[1]}"/>` : `<path class="${e.c ? 'side' : ''}" d="${d}"/>`; });
+    order.forEach((e, i) => { const r = e.f.rel, off = E.get(r.off), a = E.get(r.after), w = E.get(r.with), from = off && off !== e ? off : a && a !== e ? group(a) : w && w !== e ? prev(e) : null, d = !from ? null : from === off ? across(off, e, i) : down(from, e); if (d) ways.push([from, e]); if (d) lines += Array.isArray(d) ? `<path class="side" d="${d[0]}" style="stroke:${d[1]}"/>` : `<path class="${e.c ? 'side' : ''}" d="${d}"/>`; });
     if (last && stubs.length) { const p = at.get(last); lines += `<path class="ahead" d="M${num(p.x)} ${num(p.y)}V${num(stubs[stubs.length - 1].y + 12)}"/>`; }
     const dots = [...at].map(([e, q]) => `<circle class="${e.c ? 'side' : ''}" cx="${num(q.x)}" cy="${num(q.y)}"/>`).join('') + (last ? stubs.map((s) => `<circle class="ahead" cx="${num(at.get(last).x)}" cy="${num(s.y + 12)}"/>`).join('') : '');
     links.innerHTML = (fades && `<defs>${fades}</defs>`) + lines + (order.length + stubs.length > 1 ? dots : '');
@@ -256,8 +261,8 @@ if (e.edit) e.edit.latest(f.text); tell(e); e.name.textContent = f.title || id;
   /* above the title of such an element stands what it came out of; pointing at it lights that up, and a click leads there */
   function origin(e) {
     const p = E.get(e.f.rel.off), { room, part } = (p && e.f.spot) || {}; e.out.hidden = !p || p === e; delete e.name.dataset.from; if (e.out.hidden) return;
-    const word = part && new RegExp('\\[([^\\]]+)\\]\\(#' + part.replace(/[^\w-]/g, '\\$&') + '\\)').exec(p.f.text); e.out.textContent = [named(p.id, room || null), word ? word[1].replace(/[$*`]/g, '') : ''].filter(Boolean).join(' › ');
-    e.name.dataset.from = e.out.textContent;
+    const word = part && new RegExp('\\[([^\\]]+)\\]\\(#' + part.replace(/[^\w-]/g, '\\$&') + '\\)').exec(p.f.text); const came = [named(p.id, room || null), word ? word[1].replace(/[*`]/g, '') : ''].filter(Boolean).join(' › '); write(e.out, came);
+    e.name.dataset.from = bare(came);
     const light = (v) => { if (p.uid && (!v || (part && p.parts && p.parts.has(part)))) REVELIO.point(p.uid, v ? part : null); };
     e.out.onpointerenter = () => light(true); e.out.onpointerleave = () => light(false);
     e.out.onclick = () => { e.out.blur(); light(false); go(p.id, room || null); clearTimeout(p.lit); p.lit = setTimeout(() => { light(true); p.lit = setTimeout(() => light(false), 1800); }, room ? 950 : 700); };   // once he is there
@@ -277,7 +282,7 @@ if (e.edit) e.edit.latest(f.text); tell(e); e.name.textContent = f.title || id;
       rail.dataset.is = was; const ROW = 22, gap = Math.min(12, 34 / Math.max(1, ...l.map((s) => s.lane))), x = (i) => 9 + l[i].lane * gap, y = (i) => ROW * (i + .5);
       const tie = (s, i) => { const u = s.up, k = Math.min(7, gap); return u === null ? '' : `<path class="${s.ahead ? 'ahead' : ''}" d="${s.lane === l[u].lane ? `M${x(u)} ${y(u) + 6}V${y(i) - 6}` : `M${x(u)} ${y(u) + 6}V${y(i) - k}Q${x(u)} ${y(i)} ${x(u) + k} ${y(i)}H${x(i) - 5}`}"/>`; };
       rail.innerHTML = `<svg width="60" height="${ROW * l.length}" aria-hidden="true">${l.map(tie).join('')}${l.map((s, i) => `<circle class="${s.ahead ? 'ahead' : s.room ? 'in' : ''}" cx="${x(i)}" cy="${y(i)}" r="${s.room ? 2.2 : 2.6}"/>`).join('')}</svg>`;
-      l.forEach((s, i) => { const b = el('button', s.ahead ? 'ahead' : '', rail); b.type = 'button'; b.disabled = !!s.ahead; b.style.paddingLeft = x(i) + 14 + 'px'; el('span', '', b).textContent = s.title; b.setAttribute('aria-label', s.title); b.onclick = () => { b.blur(); go(s.id, s.room); }; });
+      l.forEach((s, i) => { const b = el('button', s.ahead ? 'ahead' : '', rail); b.type = 'button'; b.disabled = !!s.ahead; b.style.paddingLeft = x(i) + 14 + 'px'; write(el('span', '', b), s.title); b.setAttribute('aria-label', bare(s.title)); b.onclick = () => { b.blur(); go(s.id, s.room); }; });
     }
     rail.hidden = l.length < 2; stand();
   }
@@ -323,6 +328,30 @@ if (e.edit) e.edit.latest(f.text); tell(e); e.name.textContent = f.title || id;
   /* the browser scrolls a clipped box to keep the caret in sight; here that has to be the camera's move */
   root.addEventListener('scroll', () => { const dx = root.scrollLeft, dy = root.scrollTop; if (!dx && !dy) return; root.scrollLeft = root.scrollTop = 0; stop(); cam.x -= dx; cam.y -= dy; paint(); });
 
+  /* ---- what he moves comes to stand straight: a few pixels before it lines up with something he sees, it is there. First the line that joins two of them, then edges, like with like. Nothing is shown for it, and with cmd or ctrl held it goes exactly where the hand goes ---- */
+  const WAY = 6, EDGE = 4, inSight = (e) => { const x = cam.x + e.x * cam.z, y = cam.y + e.y * cam.z; return x + e.l * cam.z < root.clientWidth && x + e.w * cam.z > 0 && y + e.t * cam.z < root.clientHeight && y + e.h * cam.z > 0; };
+  /* the few that stand closest to it: with everything on the board to line up with, it would catch at every step */
+  const around = (own, l, t, r, b, n = 3) => [...E.values()].filter((o) => !own.has(o) && inSight(o)).map((o) => [Math.hypot(Math.max(0, o.x + o.l - r, l - o.x - o.w), Math.max(0, o.y + o.t - b, t - o.y - o.h)), o]).sort((p, q) => p[0] - q[0]).slice(0, n).map((p) => p[1]);
+  const nearest = (...lists) => { for (const [reach, pairs] of lists) { let d = null; for (const [is, to] of pairs) if (Math.abs(to - is) * cam.z <= reach && (d === null || Math.abs(to - is) < Math.abs(d))) d = to - is; if (d !== null) return d; } return 0; };
+  const kOf = (e) => parseFloat(getComputedStyle(e.box).getPropertyValue('--k')) || 1, below = (e) => e.pic.offsetTop + e.pane.offsetTop + e.fig.offsetTop + e.fig.offsetHeight, inset = (e) => (e.f.kind === '2d' ? 34 : 0);   // where in its frame a drawing begins
+  const straight = (X, Y) => [[[X, 0]].filter(() => Math.abs(Y) * cam.z > 24), [[Y, 0]].filter(() => Math.abs(X) * cam.z > 24)];   // moved down, it stays in its column; moved across, at its height
+  function lineUp(on, all, X, Y) {   // elements: where they would be, and what stays where it is
+    const own = new Set(all.map(([q]) => q)), [, sx, sy] = all.find(([q]) => q === on), ox = on.x0 + sx + X - on.x, oy = on.y0 + sy + Y - on.y, tx = [], ty = [], [x, y] = straight(X, Y);
+    for (const [a, b] of ways) if (own.has(a) !== own.has(b)) { const [m, o] = own.has(a) ? [a, b] : [b, a]; tx.push([m.mark.x + ox, o.mark.x]); ty.push([m.mark.y + oy, o.mark.y]); }
+    for (const o of around(own, on.x + ox + on.l, on.y + oy + on.t, on.x + ox + on.w, on.y + oy + on.h)) {
+      x.push([on.mark.x + ox, o.mark.x]); y.push([on.mark.y + oy, o.mark.y]); if (!pictured(on) || !pictured(o)) continue;
+      for (const k of [0, .5, 1]) x.push([on.x + ox + k * on.pw, o.x + k * o.pw]); y.push([on.y + oy, o.y], [on.y + oy + below(on), o.y + below(o)]);
+    }
+    return [X + nearest([WAY, tx], [EDGE, x]), Y + nearest([WAY, ty], [EDGE, y])];
+  }
+  function lineUpBox(on, n, g, from, X, Y) {   // a box of words, or the edge of it he pulls: what belongs to it comes first, its picture and the other boxes there; then the boxes of the next elements
+    const k = kOf(on), tx = [], ty = [], far = [[], []], [ox, oy] = g === 'move' ? straight(X, Y) : [[], []], move = g === 'move', W = g === 'w' || g === 'sw', L = from.x + X, T = from.y + Y, R = L + from.w, B = T + from.h; let x = ox, y = oy; const left = (to, l = x) => { if (move || W) l.push([L, to]); }, right = (to) => { if (move || g === 'e' || g === 'se') x.push([R, to]); }, top = (to) => { if (move) y.push([T, to]); }, bottom = (to) => { if (move || g[0] === 's') y.push([B, to]); };
+    if (pictured(on)) { const i = inset(on), h = below(on); left(i); right(on.pw - i); right(-40 * k); left(on.pw + 40 * k); top(22 * k); bottom(h - i); top(on.pic.offsetHeight + 44 * k); if (move) { x.push([(L + R) / 2, on.pw / 2]); y.push([(T + B) / 2, on.fig.offsetTop + on.fig.offsetHeight / 2]); } }
+    for (const o of [on, ...around(new Set([on]), on.x + L, on.y + T, on.x + R, on.y + B)]) { if (o !== on) [x, y] = far; o.says.forEach(({ box: b }, i) => { if (o === on && i === n) return; const l = o.x - on.x + b.offsetLeft, t = o.y - on.y + b.offsetTop; left(l); right(l + b.offsetWidth); top(t); bottom(t + b.offsetHeight); if (o === on) { top(t + b.offsetHeight + 30 * k); bottom(t - 30 * k); } }); }
+    const rest = Math.min(0, ...on.says.filter((q, i) => i !== n).map((q) => q.box.offsetLeft)); for (const [a, b] of ways) if (a === on || b === on) { const o = a === on ? b : a, to = o.mark.x + LANE - on.x; if (to <= rest) left(to, tx); if (move && !n && on.mark.title !== null) ty.push([on.mark.y - on.says[0].box.offsetTop + T, o.mark.y]); }
+    return [X + nearest([WAY, tx], [EDGE, ox], [EDGE, far[0]]), Y + nearest([WAY, ty], [EDGE, oy], [EDGE, far[1]])];
+  }
+
   /* ---- hands: wheel pans, pinch zooms, space drags the canvas, an element moves by any part that isn't itself a control ---- */
   /* one frame, on what he took hold of: the picture, or one box of its words. It says what is chosen, and it is what he moves and sizes it by */
   const frames = () => { const slim = root.classList.contains('slim'); for (const e of E.values()) { const on = picked.has(e.id), n = !on ? null : pictured(e) && (slim || !e.says[e.hold]) ? -1 : e.says[e.hold] ? e.hold : 0; e.pic.classList.toggle('sel', n === -1); e.says.forEach((q, i) => q.box.classList.toggle('sel', n === i)); } };
@@ -358,10 +387,10 @@ if (e.edit) e.edit.latest(f.text); tell(e); e.name.textContent = f.title || id;
     if (!act.moved && Math.hypot(dx, dy) < 4) return;
     if (act.k === 'box') {   // by its edge or its title a box is moved, by its sides and its lower edge it is made another size
       const { on, n, g } = act, q = on.says[n]; if (!act.moved) { act.moved = true; stop(); root.setPointerCapture(e.pointerId); CW.hideTip(); select([on.id], false, n); root.style.cursor = g === 'move' ? 'grabbing' : getComputedStyle(e.target).cursor; act.was = { ...spot(on, n) }; act.from = { x: q.box.offsetLeft, y: q.box.offsetTop, w: q.box.offsetWidth, h: q.box.offsetHeight }; }
-      const { was, from } = act, X = dx / cam.z, Y = dy / cam.z, now = { ...was }, r = Math.round; if (g === 'move') Object.assign(now, { x: r(from.x + X), y: r(from.y + Y), w: was.w ?? from.w }); if (g === 'e' || g === 'se') now.w = r(Math.max(140, from.w + X)); if (g === 'w' || g === 'sw') { now.w = r(Math.max(140, from.w - X)); if (was.x != null) now.x = r(from.x + from.w - now.w); } if (g[0] === 's') now.h = r(Math.max(48, from.h + Y));
-      places[on.id + '#' + n] = now; arrange(on, n); if (now.h != null && q.body.scrollHeight <= q.body.clientHeight) { delete now.h; arrange(on, n); } return;   // as high as its words is as high as it needs to be
+      const { was, from } = act, [X, Y] = e.metaKey || e.ctrlKey ? [dx / cam.z, dy / cam.z] : lineUpBox(on, n, g, from, dx / cam.z, dy / cam.z), now = { ...was }, r = Math.round; if (g === 'move') Object.assign(now, { x: r(from.x + X), y: r(from.y + Y), w: was.w ?? from.w }); if (g === 'e' || g === 'se') now.w = r(Math.max(140, from.w + X)); if (g === 'w' || g === 'sw') { now.w = r(Math.max(140, from.w - X)); if (was.x != null) now.x = r(from.x + from.w - now.w); } if (g[0] === 's') now.h = r(Math.max(48, from.h + Y));
+      places[on.id + '#' + n] = now; arrange(on, n); if (now.h != null && q.body.scrollHeight <= q.body.clientHeight) { delete now.h; arrange(on, n); } measure(on); wire(tail); return;   // as high as its words is as high as it needs to be
     }
-    if (act.k === 'move') { if (!act.moved) { act.moved = true; root.setPointerCapture(e.pointerId); root.classList.add('grab'); if (!picked.has(act.on.id) || picked.size < 2) select([act.on.id], false, act.held); act.all = (picked.has(act.on.id) ? [...picked] : [act.on.id]).map((i) => { const q = E.get(i); return [q, q.at ? q.at.x : 0, q.at ? q.at.y : 0]; }); CW.hideTip(); } for (const [q, x, y] of act.all) q.at = { x: x + dx / cam.z, y: y + dy / cam.z }; layout(); }
+    if (act.k === 'move') { if (!act.moved) { act.moved = true; root.setPointerCapture(e.pointerId); root.classList.add('grab'); if (!picked.has(act.on.id) || picked.size < 2) select([act.on.id], false, act.held); act.all = (picked.has(act.on.id) ? [...picked] : [act.on.id]).map((i) => { const q = E.get(i); return [q, q.at ? q.at.x : 0, q.at ? q.at.y : 0]; }); CW.hideTip(); } const [X, Y] = e.metaKey || e.ctrlKey ? [dx / cam.z, dy / cam.z] : lineUp(act.on, act.all, dx / cam.z, dy / cam.z); for (const [q, x, y] of act.all) q.at = { x: x + X, y: y + Y }; layout(); }
     else if (act.k === 'brush') { act.moved = true; const x = Math.min(act.x, e.clientX), y = Math.min(act.y, e.clientY), w = Math.abs(dx), h = Math.abs(dy); Object.assign(brush.style, { left: x + 'px', top: y + 'px', width: w + 'px', height: h + 'px' }); brush.hidden = false; act.hit = [...E.values()].filter((q) => { const l = cam.x + (q.x + q.l) * cam.z, t = cam.y + q.y * cam.z; return l < x + w && l + (q.w - q.l) * cam.z > x && t < y + h && t + q.h * cam.z > y; }).map((q) => q.id); }
   });
   let eat = false; const up = (e) => {
@@ -376,7 +405,7 @@ if (e.edit) e.edit.latest(f.text); tell(e); e.name.textContent = f.title || id;
 
   /* ---- board → agent ---- */
   const view = { touched: [] }; let timer = 0;
-  const strays = (e) => { const parts = e.f.kind ? e.parts : new Set(); return parts ? [...new Set(refsIn(e.f.text))].filter((n) => !parts.has(n)).map((n) => `the words point at "#${n}", and no part of the picture has that name${parts.size ? '; there are: ' + [...parts].join(', ') : ''}`).concat(partsOf(e.f.text).filter(([n, w]) => n !== null && titled(w)[1] && !(e.held || new Set()).has(n)).map(([n]) => `the words after "@ ${n}" are for what is inside a place, and no S.inside has that name`)).concat(['off', 'with', 'from'].filter((k) => { const o = e.f.rel[k]; return o && !E.has(o) && !drafts.has(o); }).map((k) => `"${k}: ${e.f.rel[k]}": there is no such element`)).concat(board.twins.includes(e.id) ? ['another element has the same id; this one is now called "' + e.id + '"'] : []) : []; };
+  const pointed = (e) => [...new Set(refsIn(e.f.text))], strays = (e) => { const parts = e.f.kind ? e.parts : new Set(); return parts ? pointed(e).filter((n) => !parts.has(n)).map((n) => `the words point at "#${n}", and no part of the picture has that name${parts.size ? '; there are: ' + [...parts].join(', ') : ''}`).concat(pointed(e).filter((n) => (e.dark || []).includes(n)).map((n) => `the words point at "#${n}", but nothing in the picture stands out then: there is nothing to be seen of what has that name`)).concat(partsOf(e.f.text).filter(([n, w]) => n !== null && titled(w)[1] && !(e.held || new Set()).has(n)).map(([n]) => `the words after "@ ${n}" are for what is inside a place, and no S.inside has that name`)).concat(['off', 'with', 'from'].filter((k) => { const o = e.f.rel[k]; return o && !E.has(o) && !drafts.has(o); }).map((k) => `"${k}: ${e.f.rel[k]}": there is no such element`)).concat(board.twins.includes(e.id) ? ['another element has the same id; this one is now called "' + e.id + '"'] : []) : []; };
   const wrong = () => Object.fromEntries([...(/^```js [23]d\b/m.test(board.lead) ? [['(top)', ['the picture before the first "## " is not on the board: give it a name']]] : []), ...[...[...E.values()].filter((e) => !drafts.has(e.id)), ...drafts.values()].map((e) => [e.id, [...new Set([...e.errs, ...(e.trial || []), ...(e.marks || []), ...strays(e)])].slice(0, 8)])].filter(([, l]) => l.length));
   const faults = () => Object.entries(wrong()).flatMap(([id, l]) => l.map((x) => address(id) + ': ' + x));
   /* where he is: the element that is most completely in view, or that fills the view; of two equally so, the upper one */

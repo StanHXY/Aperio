@@ -44,7 +44,7 @@ html, body { height: 100%; margin: 0; } body { padding: 0; overflow: hidden; bac
 .tx a { color: inherit; text-decoration: underline; text-decoration-color: var(--stem); text-underline-offset: .22em; text-decoration-thickness: 1px; } .tx a:hover { color: var(--ink); text-decoration-color: var(--accent); }
 .tx code { font: .88em var(--mono); color: var(--ink); } .tx pre { padding: 12px 14px; border-radius: 6px; background: #161617; overflow-x: auto; line-height: 1.65; }
 .tb { overflow-x: auto; } .tx table { width: 100%; border-collapse: collapse; font-size: 14px; line-height: 1.55; font-variant-numeric: tabular-nums; } .tx th { font-weight: 500; color: var(--ink-2); } .tx th, .tx td { text-align: left; vertical-align: top; padding: 9px 18px 9px 0; border-bottom: 1px solid var(--hair); }
-.katex { font-size: 1.06em; color: var(--ink); } .katex-display { margin: .3em 0 .9em; text-align: left; overflow-x: auto; overflow-y: hidden; padding: 3px 0; } .katex-display > .katex { text-align: left; }
+.katex { font-size: 1.06em; color: var(--ink); } .katex-display { margin: .3em 0 .9em; text-align: left; overflow-x: auto; overflow-y: hidden; padding: 3px 0; } .katex-display > .katex { text-align: left; } :is(#head, .el h2, .stub, .name, .origin, #rail) .katex { font-size: 1em; color: inherit; line-height: 1; }
 
 /* side by side: the words come first, on the left, and keep to the picture's edge; an element is still measured from its picture */
 .beside .el:has(> .pic > .pane > .stage:not([hidden])):has(.tx, .edit) { width: var(--half); display: grid; grid-template-columns: 100%; align-items: start; } .beside .el:has(> .pic > .pane > .stage:not([hidden])):has(.tx, .edit) > :is(.pic, .words) { grid-area: 1 / 1; }
