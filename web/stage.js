@@ -2,7 +2,7 @@
    A scene grows step by step. kind "3d": one THREE scene, lit, with an orbiting camera; kind "2d": one svg.
    Everything a step draws lives in its own group, so stepping back removes exactly what that step added. */
 const REVELIO = (() => {
-  const scenes = {}, errors = [], T = window.THREE, api = { errors, scenes, onTouch: null, zoom: () => 1, near: () => true };
+  const scenes = {}, errors = [], T = window.THREE, api = { errors, scenes, onTouch: null, zoom: () => 1, near: () => true }, told = new WeakMap();   // told: what a drawn thing says when it is pointed at
   const C = { lilac: '#b3a6ff', orange: '#ffa53d', blue: '#8fc7ff', white: '#e6e8f2', gray: '#8a8d99', ink: '#eef0f8', dim: '#4a4c58' };
   const hex = (c) => C[c] || c;
   const BG = getComputedStyle(document.documentElement).getPropertyValue('--screen').trim() || '#0b0b0c'; C.bg = CW.C.bg = BG;
@@ -293,7 +293,7 @@ const REVELIO = (() => {
       },
       /* anything drawn answers when it is pointed at. `near(true)` as the pointer comes, `near(false)` as it goes: what belongs to it can light up meanwhile. A connection grows bright while it is asked about */
       tip(thing, say, near) {
-        const n = thing.obj || thing; let in_ = false; if (n.dataset) n.dataset.tells = '1'; if (n.tagName === 'text') n.classList.add('asks'); const come = (v) => { if (in_ === v) return; in_ = v; if (thing.ask) thing.ask(v); if (near) near(v); };
+        const n = thing.obj || thing; let in_ = false; if (n.dataset) n.dataset.tells = '1'; told.set(n, typeof say === 'function' ? say : () => say); if (n.tagName === 'text') n.classList.add('asks'); const come = (v) => { if (in_ === v) return; in_ = v; if (thing.ask) thing.ask(v); if (near) near(v); };
         n.addEventListener('pointermove', (e) => { const p = typeof say === 'function' ? say(e.target.dataset && e.target.dataset.i ? +e.target.dataset.i : undefined) : say; if (!p) { come(false); return CW.hideTip(); } come(true); CW.showTip(e, p); });
         n.addEventListener('pointerleave', () => { come(false); CW.hideTip(); }); return thing;
       },
@@ -304,7 +304,7 @@ const REVELIO = (() => {
         const obj = CW.el('g', { 'data-cells': '' }, g), rs = Array.from({ length: n }, (_, i) => CW.el('rect', { 'data-i': i }, obj)), c = new T.Color(), seen = [];
         const K = flock(n, ['x', 'y', 'w', 'h'], { x: 0, y: 0, w: 16, h: 16 }, f, (ms, h) => st.tween(S.quick ? 0 : ms, h), (now) => now.forEach((q, i) => { if (seen[i] === q) return; seen[i] = q; const r = rs[i], w = Math.max(0, q.w), h = Math.max(0, q.h);
           r.setAttribute('x', q.x); r.setAttribute('y', q.y); r.setAttribute('width', w); r.setAttribute('height', h); r.setAttribute('rx', Math.min(2.5, w * .16, h * .16)); r.setAttribute('fill', c.setRGB(...q.rgb).getStyle()); r.setAttribute('fill-opacity', Math.max(0, q.opacity)); alive(r, q.live && q.opacity > .02, r.getAttribute('fill')); }));
-        const H = { obj, n, at: (i) => { const q = K.at(i); return [q.x, q.y]; }, set(h) { K.set(h); return H; }, to(h) { K.set(h); return Promise.resolve(); }, tip(h) { obj.dataset.tells = '1'; obj.addEventListener('pointermove', (e) => { const i = e.target.dataset.i; if (i) CW.showTip(e, h(+i)); else CW.hideTip(); }); obj.addEventListener('pointerleave', () => CW.hideTip()); return H; } };
+        const H = { obj, n, at: (i) => { const q = K.at(i); return [q.x, q.y]; }, set(h) { K.set(h); return H; }, to(h) { K.set(h); return Promise.resolve(); }, tip(h) { obj.dataset.tells = '1'; told.set(obj, h); obj.addEventListener('pointermove', (e) => { const i = e.target.dataset.i; if (i) CW.showTip(e, h(+i)); else CW.hideTip(); }); obj.addEventListener('pointerleave', () => CW.hideTip()); return H; } };
         return H;
       } });
     S.W = 860; S.H = 480; 
@@ -360,6 +360,11 @@ const REVELIO = (() => {
   const partsOf = (sc) => new Map(sc.recs.flatMap((r) => [...r.parts])), REACH = 6;
   const drawnOf = (p) => { const v = typeof p === 'function' ? p() : p; return v && typeof v.w === 'number' && !v.obj && !v.nodeType ? null : [v].flat().filter(Boolean).map((n) => n.obj || n).filter((n) => n.nodeType); };
   const holds = (b, x, y) => x >= b.x - REACH && x <= b.x + b.w + REACH && y >= b.y - (b.type || 0) * 1.6 - REACH && y <= b.y + b.h + REACH;   // its name stands above it
+  /* what stands written in a picture */
+  /* the names a text holds, one by one: "$k_j = W^{UK} c_j$" is k_j, W^{UK} and c_j */
+  const NAME = /\\?\p{L}+(?:[_^](?:\{[^{}]*\}|\\\p{L}+|[\p{L}\p{N}](?!\p{L})))*[\p{N}′']*/gu, namesIn = (n) => String(n.of || n.textContent).normalize('NFKC').replace(/\\(?:mathrm|mathbf|text|operatorname)\{([^{}]*)\}/g, '$1').match(NAME) || [];
+  /* all that is written in the picture: each label as a whole, and the symbols that stand inside of one */
+  api.written = (uid) => { const sc = scenes[uid]; return new Set(sc && sc.svg ? [...sc.svg.querySelectorAll('text')].flatMap((n) => [n.textContent.trim(), ...namesIn(n).filter((t) => /[_^]/.test(t.replace(/\^\{?\\\p{L}+\}?/u, '')))]).filter(Boolean) : []); };
   api.parts = (uid) => { const sc = scenes[uid]; return new Set(sc && sc.svg ? partsOf(sc).keys() : []); };
   /* a picture taken apart as far as one part of it needs: a group that is only partly in it is opened, so that of many blocks drawn at once those that are meant stand out */
   const apart = (sc, name) => {
@@ -370,21 +375,39 @@ const REVELIO = (() => {
     const mine = own ? (n) => own.some((o) => o.contains(n)) : (n) => { if ('flow' in n.dataset && n.dataset.flow.includes(' › ')) return n.dataset.flow.endsWith(' › ' + name); if (roomOf(n) !== home) return false; const b = area(n), word = n.tagName === 'text'; return holds(v, b.x + (word ? 0 : b.w / 2), b.y + b.h / 2) && (word || (b.w <= 1.5 * v.w + 2 * REACH && b.h <= 1.5 * v.h + 2 * REACH)); };   // a frame around much more than this has its middle here by chance
     return { all, keep: all.map(mine) };
   };
+  /* several parts at once: taken apart as far as any of them needs, and kept where one of them is */
+  const together = (sc, names) => {
+    const each = names.map((n) => apart(sc, n)); if (each.length < 2) return each[0] || { all: [], keep: null };
+    const inner = new Set(each.flatMap((q) => q.all)), all = [...inner].filter((n) => ![...inner].some((o) => o !== n && n.contains(o))), of = (q) => new Set(q.all.filter((n, i) => q.keep[i])), kept = each.map(of); return { all, keep: all.map((n) => kept.some((k) => { for (let o = n; o && o !== sc.sheet; o = o.parentNode) if (k.has(o)) return true; return false; })) };
+  };
   const SHAPES = 'rect, circle, ellipse, line, path, polyline, polygon, text, use, image', shows = (n, top) => (n.matches(SHAPES) ? [n] : [...n.querySelectorAll(SHAPES)]).some((q) => { if (q.tagName === 'text' ? !q.textContent.trim() : (q.getAttribute('fill') === 'none' || +(q.getAttribute('fill-opacity') ?? 1) < .04) && (!q.getAttribute('stroke') || +(q.getAttribute('stroke-opacity') ?? 1) < .04)) return false; let o = 1; for (let k = q; k && k !== top; k = k.parentNode) { if (k.getAttribute('display') === 'none' || k.style.display === 'none' || k.getAttribute('visibility') === 'hidden') return false; o *= +(k.style.opacity || k.getAttribute('opacity') || 1); } return o > .04; });
-  /* which of these parts there is something to be seen of, now */
-  api.shown = (uid, names) => { const sc = scenes[uid]; return !sc || !sc.svg ? [] : names.filter((n) => { if (!partsOf(sc).has(n)) return false; const { all, keep } = apart(sc, n); return all.some((q, i) => keep[i] && shows(q, sc.svg)); }); };
-  /* let one part stand out: everything else steps back; null brings it all back, and so does a part of which nothing is to be seen just now */
-  api.point = (uid, name) => {
-    const sc = scenes[uid]; if (!sc || !sc.svg) return; const known = name !== null && partsOf(sc).has(name), { all, keep } = known ? apart(sc, name) : { all: [], keep: null }, plain = (n) => { n.classList.remove('unit'); n.style.removeProperty('--own'); }, before = sc.units || [];
+  /* which of these parts there is something to be seen of, now, and the names that are written there */
+  api.seen = (uid, names) => { const sc = scenes[uid], l = new Map(); if (sc && sc.svg) for (const n of names) { if (!partsOf(sc).has(n)) continue; const { all, keep } = apart(sc, n), here = all.filter((q, i) => keep[i] && shows(q, sc.svg)); if (here.length) l.set(n, here.flatMap((q) => (q.tagName === 'text' ? [q] : [...q.querySelectorAll('text')]).flatMap(namesIn))); } return l; };
+  api.shown = (uid, names) => [...api.seen(uid, names).keys()];
+  /* what the picture itself says about a part when it is pointed at, so that a word can say it too. A part of many cells has an answer for each: only what holds for all of them is said of the whole. One line, no numbers: those are in the picture */
+  api.says = (uid, name) => {
+    const sc = scenes[uid]; if (!sc || !sc.svg || !partsOf(sc).has(name)) return null; const { all, keep } = apart(sc, name), here = all.filter((n, i) => keep[i] && shows(n, sc.svg)), l = [], cells = (n) => [...(n.dataset.i ? [n] : n.querySelectorAll('[data-i]'))].map((q) => +q.dataset.i);
+    const hear = (n, of) => { for (const i of of.length ? [...new Set(of.filter((_, i) => !(i % Math.ceil(of.length / 60))).concat(of[of.length - 1]))] : [undefined]) { let q = null; try { q = told.get(n)(i); } catch (e) { /* it has nothing to say about this one */ } if (q && q.what) l.push(q); } };
+    for (const n of here) { const own = [n, ...n.querySelectorAll('[data-tells]')].filter((q) => told.has(q)); if (own.length) for (const q of own) hear(q, cells(q)); else { let q = n.parentNode; while (q && q !== sc.svg && !told.has(q)) q = q.parentNode; if (q && told.has(q)) hear(q, cells(n)); } }
+    if (!l.length) return null; const w = l.map((q) => String(q.what)); if (w.every((q) => q === w[0])) return w[0];
+    /* "query of the new token, head 1", "… head 2": what they all begin with, as far as it is a phrase */
+    let n = 0; while (w.every((q) => n < q.length && q[n] === w[0][n])) n++; const same = w[0].slice(0, n), cut = Math.max(...[...same.matchAll(/[,;:(]| of | for | \$/g)].map((m) => m.index), 0); return cut > 4 && (same.slice(0, cut).match(/\$/g) || []).length % 2 === 0 ? same.slice(0, cut) : null;
+  };
+  /* let some parts stand out: everything else steps back; none brings it all back, and so do parts of which nothing is to be seen just now */
+  api.point = (uid, names) => {
+    const sc = scenes[uid]; if (!sc || !sc.svg) return; const { all, keep } = together(sc, names.filter((n) => partsOf(sc).has(n))), plain = (n) => { n.classList.remove('unit'); n.style.removeProperty('--own'); }, before = sc.units || [];
     clearTimeout(sc.calm); if (!keep || !all.some((n, i) => keep[i] && shows(n, sc.svg))) { for (const n of before) n.classList.remove('away'); sc.calm = setTimeout(() => { before.forEach(plain); sc.units = null; }, 240); return; }
     const now = new Set(all); for (const n of before) if (!now.has(n)) { n.classList.remove('away'); plain(n); } sc.units = all;
     all.forEach((n, i) => { n.style.setProperty('--own', n.getAttribute('opacity') ?? 1); n.classList.add('unit'); n.classList.toggle('away', !keep[i]); });
   };
-  /* which of these parts is under the pointer: the smallest thing first, then what a connection leads to, then the place */
+  /* which of these parts are under the pointer: the smallest thing first, and whatever other name it has; then what a connection leads to, then the place */
+  const sizeOf = (l) => { let a = 1e9, b = 1e9, c = -1e9, d = -1e9; for (const n of l) { const q = n.getBoundingClientRect(); if (!q.width && !q.height) continue; a = Math.min(a, q.left); b = Math.min(b, q.top); c = Math.max(c, q.right); d = Math.max(d, q.bottom); } return Math.max(0, c - a) * Math.max(0, d - b); };
   api.under = (uid, e, among) => {
-    const sc = scenes[uid], m = sc && sc.svg && sc.svg.getScreenCTM(); if (!m) return null; const parts = [...partsOf(sc)].filter(([k]) => among.has(k)), named = parts.find(([, p]) => (drawnOf(p) || []).some((n) => n.contains(e.target))); if (named) return named[0]; const into = sc.s2.at(e).find((r) => !r.here && among.has(r.name)); if (into) return into.name;
-    const flow = e.target.closest('[data-flow]'), to = flow && flow.dataset.flow.split(' › ')[1]; if (to) return among.has(to) ? to : null;
-    const at = parts.find(([, p]) => { if (drawnOf(p) || (p.room && !p.room.here)) return false; const q = new DOMPoint(e.clientX, e.clientY).matrixTransform((p.room ? p.room.frame.getScreenCTM() : m).inverse()); return holds(p, q.x, q.y); }); return at ? at[0] : null;
+    const sc = scenes[uid], m = sc && sc.svg && sc.svg.getScreenCTM(); if (!m) return []; const parts = [...partsOf(sc)].filter(([k]) => among.has(k)), on = parts.map(([k, p]) => [k, drawnOf(p)]).filter(([, l]) => l && l.some((n) => n.contains(e.target))).map(([k, l]) => [k, sizeOf(l)]);
+    if (on.length) { const least = Math.min(...on.map((q) => q[1])); return on.filter((q) => q[1] <= least * 1.02 + 1).map((q) => q[0]); }
+    const into = sc.s2.at(e).find((r) => !r.here && among.has(r.name)); if (into) return [into.name];
+    const flow = e.target.closest('[data-flow]'), to = flow && flow.dataset.flow.split(' › ')[1]; if (to) return among.has(to) ? [to] : [];
+    const at = parts.find(([, p]) => { if (drawnOf(p) || (p.room && !p.room.here)) return false; const q = new DOMPoint(e.clientX, e.clientY).matrixTransform((p.room ? p.room.frame.getScreenCTM() : m).inverse()); return holds(p, q.x, q.y); }); return at ? [at[0]] : [];
   };
   /* the frame of a scene: measured here, or known from before */
   api.fit = (uid, known) => { const sc = scenes[uid]; if (!sc || !sc.s2) return null; sc.s2.fit(known); return sc.s2.asked ? null : sc.s2.drawn; };

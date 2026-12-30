@@ -22,7 +22,7 @@
    Atoms: building blocks with the look built in and no layout. Positions are px in the svg (pass Z.x(...) etc. under zoom).
    C                                   palette: C.lilac C.orange C.blue C.white C.gray C.ink C.ink2 C.ink3; C.series = the order
                                        lilac → orange → blue → white (plot lines without a color take it in turn)
-   label(svg, x, y, 'W_{Q}', o)        text with sub/superscripts (_x _{..} ^x ^{..}; q_norm stays literal); o: { size, anchor, base, color, italic, mono, weight, raw,
+   label(svg, x, y, 'W_{Q}', o)        text with sub/superscripts (_x _{..} ^x ^{..}; q_norm stays literal), \frac{a}{b}, \sqrt{a} and signs such as \sigma; o: { size, anchor, base, color, italic, mono, weight, raw,
                                        plate (a dark backing so it reads on top of cells or lines) }
    labelAt(svg, [[x, y, anchor], …], text, o)   a label that moves with the data: the first candidate spot that stays inside the
                                        svg and clear of other labels and the zoom buttons; returns null (label skipped, keep it
@@ -76,6 +76,8 @@ const CW = (() => {
   // outside: an element (usually the screen) the tooltip must not cover; it then sits just below it (or above, if no room)
   /* plain text with $formula$ in it */
   const rich = (s) => String(s).split(/(\$[^$]+\$)/).map((t, i) => (i % 2 && window.KATEX_RENDER ? window.KATEX_RENDER(t) : esc(t))).join('');
+  /* what a control is called and the value it stands at: k_j and $k_j$ look as they do in the picture */
+  const named = (s) => String(s).split(/(\$[^$]+\$)/).map((t, i) => (i % 2 ? rich(t) : esc(t).replace(/(?<![\p{L}\p{N}])(\p{L})([_^])(?:\{([^{}]*)\}|([\p{L}\p{N}])(?![\p{L}\p{N}]))/gu, (_, a, k, b, c) => `${a}<${k === '_' ? 'sub' : 'sup'}>${b ?? c}</${k === '_' ? 'sub' : 'sup'}>`))).join('');
   function showTip(e, p) {
     let h = p.what == null ? '' : '<div class="what">' + rich(p.what) + '</div>';
     if (p.ans) h += '<div class="big">' + p.ans + '</div>';
@@ -83,7 +85,7 @@ const CW = (() => {
     if (p.facts) h += '<div class="facts">' + p.facts.map(([k, v]) => '<span>' + rich(k) + '</span><span>' + rich(v) + '</span>').join('') + '</div>';
     if (p.status) h += '<div class="status' + (p.bad ? ' bad' : '') + '">' + esc(p.status) + '</div>';
     if (p.meta) h += '<div class="meta">' + esc(p.meta) + '</div>';
-    const tip = tipEl(); tip.innerHTML = h;
+    const tip = tipEl(), W = p.within && p.within.getBoundingClientRect(); tip.innerHTML = h; tip.classList.toggle('brief', !!W); tip.style.maxWidth = W ? Math.max(180, W.width) + 'px' : '';
     const cb = card().getBoundingClientRect(); tip.classList.add('on');
     let x = e.clientX - cb.left + 16, y = e.clientY - cb.top + 16;
     if (x + tip.offsetWidth > cb.width - 8) x = e.clientX - cb.left - tip.offsetWidth - 16;
@@ -97,6 +99,7 @@ const CW = (() => {
       else if (L - 8 - tw >= 8) { x = L - 8 - tw; y = py; }
       else { y = Math.min(e.clientY - cb.top + 16, cb.height - th - 8); }
     } else if (y + tip.offsetHeight > cb.height - 8) y = e.clientY - cb.top - tip.offsetHeight - 16;
+    if (W) x = Math.min(x, W.right - cb.left - tip.offsetWidth);
     tip.style.left = Math.max(8, x) + 'px'; tip.style.top = Math.max(8, y) + 'px';
   }
   const hideTip = () => { const t = tipEl(); if (t) t.classList.remove('on'); };
@@ -207,6 +210,10 @@ const CW = (() => {
   const h_ = (tag, cls, parent, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; if (parent) parent.appendChild(e); return e; };
   const hexA = (hex, a) => { if (!/^#[0-9a-f]{6}$/i.test(hex)) return hex; const n = parseInt(hex.slice(1), 16); return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a.toFixed(3)})`; };
 
+  const signs = new Map(), signOf = (n) => { if (!signs.has(n)) { let c = { left: '\u200b', right: '\u200b', quad: '\u2003', qquad: '\u2003\u2003' }[n] || ''; if (!c) try { const d = document.createElement('div'); window.katex.render('\\' + n, d, { output: 'html' }); c = d.textContent; } catch (e) { /* not a sign */ } signs.set(n, c || '\\' + n); } return signs.get(n); };   // \partial, \top, \sigma: written as what they stand for
+  /* a label written like a formula in the words: its $…$, the blanks between its signs and the kinds of letters mean the same here; \u0002…\u0003 is bold */
+  const plainly = (s) => s.replace(/\$([^$\n]+)\$/g, (all, m) => (/[\\_^]|^[A-Za-z]$/.test(m) || !/^\d/.test(m) ? m : all)).replace(/\\?(?:mathbf|boldsymbol|bm)\{([^{}]*)\}/g, '\u0002$1\u0003').replace(/\\(?:text|mathrm|mathit|mathcal|operatorname)\{([^{}]*)\}/g, '$1').replace(/\\[;:, ]/g, ' ').replace(/\\!/g, '');
+  const FRAC = /(?:\\f|\f)rac\{([^{}]*)\}\{([^{}]*)\}/g, ROOT = /\\?sqrt\{([^{}]*)\}/g;
   function label(parent, x, y, s, o = {}) {
     const size = o.size || 12;
     const t = el('text', { x, y, 'text-anchor': o.anchor || 'start', 'dominant-baseline': o.base || 'auto', class: 'at-label' + (o.cls ? ' ' + o.cls : '') }, parent);
@@ -214,27 +221,35 @@ const CW = (() => {
     if (o.color) t.style.fill = o.color;
     if (o.weight) t.style.fontWeight = o.weight;
     if (o.mono) t.style.fontFamily = 'var(--mono)';
-    const parts = []; let i = 0, buf = ''; s = String(s);
-    const flush = () => { if (buf) { parts.push(['', buf]); buf = ''; } };
-    while (i < s.length) {
-      const c = s[i];
-      // _x / ^x only before a non-letter (W_Q, x_t^2); q_norm and d_model stay literal; use _{..} for longer scripts; o.raw skips this
-      if (!o.raw && (c === '_' || c === '^') && i + 1 < s.length && s[i + 1] !== ' ' && (s[i + 1] === '{' || !/[A-Za-z0-9]/.test(s[i + 2] || ''))) {
-        flush(); let arg;
-        if (s[i + 1] === '{') { const j = s.indexOf('}', i + 2); arg = s.slice(i + 2, j < 0 ? s.length : j); i = j < 0 ? s.length : j + 1; }
-        else { arg = s[i + 1]; i += 2; }
-        parts.push([c, arg]);
-      } else { buf += c; i++; }
-    }
-    flush();
-    let off = 0;
-    for (const [k, txt] of parts) {
-      const target = k === '_' ? size * 0.3 : k === '^' ? -size * 0.42 : 0;
-      const ts = el('tspan', { dy: (target - off).toFixed(2) }, t); off = target;
-      if (k) ts.style.fontSize = (size * 0.72) + 'px';
-      if (o.italic && !k) ts.style.fontStyle = 'italic';
-      ts.textContent = txt;
-    }
+    s = t.of = String(s); if (!o.raw && /[$\\]|mathbf\{/.test(s)) s = plainly(s);
+    /* everything is one line of tspans in one <text>, each placed from where the last one ended, so the label stays a thing that can be moved, measured and pointed at whole */
+    let off = 0, pen = 0, skip = 0, bold = false; const shift = (d) => { skip += d; pen += d; };
+    const put = (txt, sz, y, k = '') => { const ts = el('tspan', { dy: (y - off).toFixed(2) }, t); if (skip) ts.setAttribute('dx', skip.toFixed(2)); off = y; skip = 0; if (sz !== size) ts.style.fontSize = sz + 'px'; if (o.italic && !k) ts.style.fontStyle = 'italic'; if (bold) ts.style.fontWeight = 600; ts.textContent = txt; pen += ts.getComputedTextLength(); return ts; };
+    const rule = (w, sz, y) => { const x = pen, ts = put('—', sz, y, '-'); ts.setAttribute('lengthAdjust', 'spacingAndGlyphs'); ts.setAttribute('textLength', w.toFixed(2)); pen = x + w; };   // a dash as long as it has to be
+    const group = (s, i) => { const sign = /^\\[A-Za-z]+/.exec(s.slice(i, i + 24)); if (sign) return [sign[0], i + sign[0].length]; if (s[i] !== '{') return [s[i] || '', i + 1]; let d = 0, j = i; for (; j < s.length; j++) if (s[j] === '{') d++; else if (s[j] === '}' && !--d) break; return [s.slice(i + 1, j), j + 1]; };
+    const flat = (s) => { let r = s; do { s = r; r = s.replace(FRAC, '$1/$2').replace(ROOT, '√$1'); } while (r !== s); return r; };
+    const write = (s, sz, y) => {
+      let i = 0, buf = '', script = null; const flush = () => { if (buf) { put(buf, sz, y); buf = ''; } };
+      while (i < s.length) {
+        const c = s[i]; if (c === '\u0002' || c === '\u0003') { flush(); bold = c === '\u0002'; i++; continue; } const made = o.raw ? null : /^(?:(?:\\f|\f)rac|\\?sqrt)(?=\{)/.exec(s.slice(i, i + 6));
+        if (made) {
+          flush(); let a, b; [a, i] = group(s, i + made[0].length); const n = t.childNodes.length, x = pen;
+          if (made[0].endsWith('sqrt')) { put('√', sz, y); const x = pen; write(a, sz, y); const w = pen - x; shift(-w); rule(w, sz, y - sz * .44); continue; }
+          [b, i] = group(s, i); const q = sz * .84, high = /\frac|\\frac/;   // one part above the other, on the height of the minus sign; the bar comes first, since the label begins where its first sign does
+          rule(1, sz, y); const na = t.childNodes.length, xa = pen; write(a, q, y - sz * (high.test(a) ? 1.02 : /_/.test(a) ? .76 : .6)); const wa = pen - xa, nb = t.childNodes.length, xb = pen; write(b, q, y + sz * (high.test(b) ? .98 : /\^/.test(b) ? .6 : .48));
+          const wb = pen - xb, w = Math.max(wa, wb) + sz * .3, move = (n, d) => { const e = t.childNodes[n]; if (e) e.setAttribute('dx', (+(e.getAttribute('dx') || 0) + d).toFixed(2)); }; t.childNodes[n].setAttribute('textLength', w.toFixed(2)); move(na, -(w + wa) / 2); move(nb, -(wa + wb) / 2); pen = x + (w + wb) / 2; shift((w - wb) / 2);
+          continue;
+        }
+        const sign = o.raw ? null : /^\\([A-Za-z]+) ?/.exec(s.slice(i, i + 24)); if (sign) { const g = signOf(sign[1]); buf += g + (sign[0].endsWith(' ') && /[·×⊙±≤≥≈≠∈→←⋅∗]/.test(g) ? ' ' : ''); i += sign[0].length; continue; }
+        // _x / ^x only before a non-letter (W_Q, x_t^2); q_norm and d_model stay literal; use _{..} for longer scripts; o.raw skips this
+        if (!o.raw && (c === '_' || c === '^') && i + 1 < s.length && s[i + 1] !== ' ' && (/[{\\]/.test(s[i + 1]) || !/[A-Za-z0-9]/.test(s[i + 2] || ''))) { flush(); let a; const both = script && script.at === i && script.c !== c ? script : null, x = both ? both.x : pen; [a, i] = group(s, i + 1); if (both) shift(x - pen);   // one above and one below: both stand right behind the sign
+          if (a) put(flat(a).replace(/[\u0002\u0003]/g, '').replace(/\\([A-Za-z]+) ?/g, (_, n) => signOf(n)), sz * .72, y + sz * (c === '_' ? .3 : -.42), c); if (both && pen < both.end) shift(both.end - pen); script = { at: i, c, x, end: pen }; }
+        else { buf += c; i++; }
+      }
+      flush();
+    };
+    if (!o.raw && /(?:rac|sqrt)\{/.test(s)) { t.style.whiteSpace = 'pre'; s = s.replace(/\s*[ \n]\s*/g, ' '); }   // a blank before a fraction counts from the start
+    write(s, size, 0);
     if (o.plate) { const b = t.getBBox(); parent.insertBefore(el('rect', { x: b.x - 3, y: b.y - 1, width: b.width + 6, height: b.height + 2, rx: 3, class: 'at-plate' }), t); }
     return t;
   }
@@ -419,9 +434,9 @@ const CW = (() => {
 
   function slider(box, o) {
     const w = h_('label', 'at-ctl at-slider', box), row = h_('span', 'at-row', w);
-    h_('span', 'at-name', row, esc(o.label || '')); const val = h_('span', 'val', row);
+    h_('span', 'at-name', row, named(o.label || '')); const val = h_('span', 'val', row);
     const inp = h_('input', null, w); Object.assign(inp, { type: 'range', min: o.min, max: o.max, step: o.step ?? 'any', value: o.value });
-    const fmt = o.fmt || ((v) => String(v)), show = () => { val.textContent = fmt(+inp.value); fillRange(inp); };
+    const fmt = o.fmt || ((v) => String(v)), show = () => { val.innerHTML = named(fmt(+inp.value)); fillRange(inp); };
     inp.addEventListener('input', () => { show(); if (o.onInput) o.onInput(+inp.value); }); show();
     return { input: inp, get: () => +inp.value, set: (v) => { inp.value = v; show(); } };
   }
@@ -431,9 +446,9 @@ const CW = (() => {
   let gentle = 0; const soft = (f) => { gentle = 220; try { return f(); } finally { gentle = 0; } }, softness = () => gentle;
 
   function seg(box, o) {
-    const w = h_('div', 'at-ctl', box); if (o.label) h_('span', 'at-name', w, esc(o.label));
+    const w = h_('div', 'at-ctl', box); if (o.label) h_('span', 'at-name', w, named(o.label));
     const s = h_('div', 'seg', w);
-    for (const [v, t] of o.options) { const b = h_('button', null, s, esc(t)); b.type = 'button'; b.dataset.v = v; b.setAttribute('aria-pressed', String(String(v) === String(o.value))); }
+    for (const [v, t] of o.options) { const b = h_('button', null, s, named(t)); b.type = 'button'; b.dataset.v = v; b.setAttribute('aria-pressed', String(String(v) === String(o.value))); }
     const t = document.createElement('span'); t.className = 'thumb'; t.setAttribute('aria-hidden', 'true'); s.prepend(t);
     segment(s, (v) => { if (o.onPick) soft(() => o.onPick(v)); }); requestAnimationFrame(() => placeThumbs(true));
     return { el: s, set: (v) => { s.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.v === String(v)))); placeThumbs(); } };
@@ -442,14 +457,14 @@ const CW = (() => {
   const ICON = { prev: 'M10 3.5L5.5 8l4.5 4.5', next: 'M6 3.5L10.5 8 6 12.5', play: 'M5.5 3.8v8.4L12 8z', pause: 'M5.8 4v8M10.2 4v8' };
   function stepper(box, o) {
     const w = h_('div', 'at-ctl at-stepper', box), row = h_('span', 'at-row', w);
-    h_('span', 'at-name', row, esc(o.label || '')); const val = h_('span', 'val', row), line = h_('div', 'at-step-line', w);
+    h_('span', 'at-name', row, named(o.label || '')); const val = h_('span', 'val', row), line = h_('div', 'at-step-line', w);
     const icon = (b, k) => { b.innerHTML = `<svg viewBox="0 0 16 16" aria-hidden="true"><path class="${k}" d="${ICON[k]}"/></svg>`; b.setAttribute('aria-label', k); };
     const button = (k) => { const b = h_('button', 'zb', line); b.type = 'button'; icon(b, k); return b; };
     const prev = button('prev'), inp = h_('input', null, line), next = button('next'), playB = o.play === false ? null : button('play');
     Object.assign(inp, { type: 'range', min: 0, max: o.n - 1, step: 1, value: o.value || 0 });
     const fmt = o.fmt || ((k) => (k + 1) + ' / ' + o.n), rest = (ms) => new Promise((r) => setTimeout(r, ms));
     let i = +inp.value, run = 0;                    // run changes whenever he takes over, which ends the playing
-    const show = (k) => { i = Math.max(0, Math.min(o.n - 1, k)); inp.value = i; val.textContent = fmt(i); fillRange(inp); prev.disabled = i === 0; next.disabled = i === o.n - 1; };
+    const show = (k) => { i = Math.max(0, Math.min(o.n - 1, k)); inp.value = i; val.innerHTML = named(fmt(i)); fillRange(inp); prev.disabled = i === 0; next.disabled = i === o.n - 1; };
     const go = (k) => { show(k); return o.onStep ? o.onStep(i) : null; };
     const stop = () => { run++; if (playB) icon(playB, 'play'); };
     prev.onclick = () => { stop(); soft(() => go(i - 1)); }; next.onclick = () => { stop(); soft(() => go(i + 1)); };
