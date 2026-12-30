@@ -212,9 +212,13 @@ const CW = (() => {
 
   const signs = new Map(), signOf = (n) => { if (!signs.has(n)) { let c = { left: '\u200b', right: '\u200b', quad: '\u2003', qquad: '\u2003\u2003' }[n] || ''; if (!c) try { const d = document.createElement('div'); window.katex.render('\\' + n, d, { output: 'html' }); c = d.textContent; } catch (e) { /* not a sign */ } signs.set(n, c || '\\' + n); } return signs.get(n); };   // \partial, \top, \sigma: written as what they stand for
   /* a label written like a formula in the words: its $…$, the blanks between its signs and the kinds of letters mean the same here; \u0002…\u0003 is bold */
-  const OVER = { tilde: '\u0303', hat: '\u0302', bar: '\u0304', vec: '\u20d7', dot: '\u0307' };   // the sign over a letter: \tilde{q}
-  const plainly = (s) => s.replace(/\$([^$\n]+)\$/g, (all, m) => (/[\\_^]|^[A-Za-z]$/.test(m) || !/^\d/.test(m) ? m : all)).replace(/\\(tilde|hat|bar|vec|dot)(?:\{(\\[A-Za-z]+|[^{}\\])\}| ?([A-Za-z])(?![A-Za-z]))/g, (_, n, a, b) => (a && a[0] === '\\' ? signOf(a.slice(1)) : a || b) + OVER[n]).replace(/\\?(?:mathbf|boldsymbol|bm)\{([^{}]*)\}/g, '\u0002$1\u0003').replace(/\\(?:text|mathrm|mathit|mathcal|operatorname)\{([^{}]*)\}/g, '$1').replace(/\\[;:, ]/g, ' ').replace(/\\!/g, '');
+  const OVER = { tilde: '\u02dc', hat: '\u02c6', bar: '\u02c9', vec: '\u2192', dot: '\u02d9' };   // the sign over a letter, as in \tilde{q}. A sign of its own, set in its middle: what is made to go on top of a letter lands beside it in some fonts
+  const plainly = (s) => s.replace(/\$([^$\n]+)\$/g, (all, m) => (/[\\_^]|^[A-Za-z]$/.test(m) || !/^\d/.test(m) ? m : all)).replace(/\\?(?:mathbf|boldsymbol|bm)\{([^{}]*)\}/g, '\u0002$1\u0003').replace(/\\(?:text|mathrm|mathit|mathcal|operatorname)\{([^{}]*)\}/g, '$1').replace(/\\[;:, ]/g, ' ').replace(/\\!/g, '');
   const FRAC = /(?:\\f|\f)rac\{([^{}]*)\}\{([^{}]*)\}/g, ROOT = /\\?sqrt\{([^{}]*)\}/g;
+  const plain = Object.getOwnPropertyDescriptor(Node.prototype, 'textContent'), size_ = (t) => parseFloat(t.style.fontSize || t.getAttribute('font-size') || getComputedStyle(t).fontSize) || 12;
+  /* whose words are changed later, by textContent like everywhere, stays written like a formula */
+  const speaks = (t, says) => Object.defineProperty(t, 'textContent', { configurable: true, get: () => plain.get.call(t), set: (s) => { s = s == null ? '' : String(s); if (t.of === s && t.kids === t.childNodes.length) return; says(s); t.kids = t.childNodes.length; } });
+  const elem = (tag, a, p) => { const e = el(tag, a, p); return tag === 'text' ? speaks(e, (s) => { if (/[\\_^$]/.test(s)) return typeset(e, s, size_(e), {}); e.style.whiteSpace = ''; e.of = s; plain.set.call(e, s); }) : e; };
   function label(parent, x, y, s, o = {}) {
     const size = o.size || 12;
     const t = el('text', { x, y, 'text-anchor': o.anchor || 'start', 'dominant-baseline': o.base || 'auto', class: 'at-label' + (o.cls ? ' ' + o.cls : '') }, parent);
@@ -222,10 +226,15 @@ const CW = (() => {
     if (o.color) t.style.fill = o.color;
     if (o.weight) t.style.fontWeight = o.weight;
     if (o.mono) t.style.fontFamily = 'var(--mono)';
-    s = t.of = String(s); if (!o.raw && /[$\\]|mathbf\{/.test(s)) s = plainly(s);
+    let plate = null; const write = (s) => { typeset(t, s, size, o); if (!o.plate) return; const b = t.getBBox(); plate = plate || parent.insertBefore(el('rect', { rx: 3, class: 'at-plate' }), t); for (const [k, v] of Object.entries({ x: b.x - 3, y: b.y - 1, width: b.width + 6, height: b.height + 2 })) plate.setAttribute(k, v); };
+    write(String(s)); return speaks(t, write);
+  }
+  function typeset(t, s, size, o) {
+    t.of = s; t.replaceChildren(); if (!o.raw && /[$\\]|mathbf\{/.test(s)) s = plainly(s);
     /* everything is one line of tspans in one <text>, each placed from where the last one ended, so the label stays a thing that can be moved, measured and pointed at whole */
+    const wide = !o.raw && (/rac\{|sqrt\{|\\(?:tilde|hat|bar|vec|dot)(?![A-Za-z])/.test(s) || (/_/.test(s) && /\^/.test(s)));   // only what stands over or under something has to know how wide it is, and asking lays out the whole page
     let off = 0, pen = 0, skip = 0, bold = false; const shift = (d) => { skip += d; pen += d; };
-    const put = (txt, sz, y, k = '') => { const ts = el('tspan', { dy: (y - off).toFixed(2) }, t); if (skip) ts.setAttribute('dx', skip.toFixed(2)); off = y; skip = 0; if (sz !== size) ts.style.fontSize = sz + 'px'; if (o.italic && !k) ts.style.fontStyle = 'italic'; if (bold) ts.style.fontWeight = 600; ts.textContent = txt; pen += ts.getComputedTextLength(); return ts; };
+    const put = (txt, sz, y, k = '') => { const ts = el('tspan', { dy: (y - off).toFixed(2) }, t); if (skip) ts.setAttribute('dx', skip.toFixed(2)); off = y; skip = 0; if (sz !== size) ts.style.fontSize = sz + 'px'; if (o.italic && !k) ts.style.fontStyle = 'italic'; if (bold) ts.style.fontWeight = 600; ts.textContent = txt; if (wide) pen += ts.getComputedTextLength(); return ts; };
     const rule = (w, sz, y) => { const x = pen, ts = put('—', sz, y, '-'); ts.setAttribute('lengthAdjust', 'spacingAndGlyphs'); ts.setAttribute('textLength', w.toFixed(2)); pen = x + w; };   // a dash as long as it has to be
     const group = (s, i) => { const sign = /^\\[A-Za-z]+/.exec(s.slice(i, i + 24)); if (sign) return [sign[0], i + sign[0].length]; if (s[i] !== '{') return [s[i] || '', i + 1]; let d = 0, j = i; for (; j < s.length; j++) if (s[j] === '{') d++; else if (s[j] === '}' && !--d) break; return [s.slice(i + 1, j), j + 1]; };
     const flat = (s) => { let r = s; do { s = r; r = s.replace(FRAC, '$1/$2').replace(ROOT, '√$1'); } while (r !== s); return r; };
@@ -241,6 +250,11 @@ const CW = (() => {
           const wb = pen - xb, w = Math.max(wa, wb) + sz * .3, move = (n, d) => { const e = t.childNodes[n]; if (e) e.setAttribute('dx', (+(e.getAttribute('dx') || 0) + d).toFixed(2)); }; t.childNodes[n].setAttribute('textLength', w.toFixed(2)); move(na, -(w + wa) / 2); move(nb, -(wa + wb) / 2); pen = x + (w + wb) / 2; shift((w - wb) / 2);
           continue;
         }
+        const over = o.raw ? null : /^\\(tilde|hat|bar|vec|dot)(?![A-Za-z]) */.exec(s.slice(i, i + 12));
+        if (over) {
+          flush(); let a; [a, i] = group(s, i + over[0].length); const x = pen; write(a, sz, y); const w = pen - x, vec = over[1] === 'vec', m = put(OVER[over[1]], vec ? sz * .6 : sz, y - sz * ((vec ? .66 : 0) + (/[A-Zbdfhklt]|^\\/.test(a) ? .2 : 0)), '-'), wm = pen - x - w;
+          m.setAttribute('dx', (+(m.getAttribute('dx') || 0) - (w + wm) / 2).toFixed(2)); pen = x + (w + wm) / 2; shift((w - wm) / 2); continue;
+        }
         const sign = o.raw ? null : /^\\([A-Za-z]+) ?/.exec(s.slice(i, i + 24)); if (sign) { const g = signOf(sign[1]); buf += g + (sign[0].endsWith(' ') && /[·×⊙±≤≥≈≠∈→←⋅∗]/.test(g) ? ' ' : ''); i += sign[0].length; continue; }
         // _x / ^x only before a non-letter (W_Q, x_t^2); q_norm and d_model stay literal; use _{..} for longer scripts; o.raw skips this
         if (!o.raw && (c === '_' || c === '^') && i + 1 < s.length && s[i + 1] !== ' ' && (/[{\\]/.test(s[i + 1]) || !/[A-Za-z0-9]/.test(s[i + 2] || ''))) { flush(); let a; const both = script && script.at === i && script.c !== c ? script : null, x = both ? both.x : pen; [a, i] = group(s, i + 1); if (both) shift(x - pen);   // one above and one below: both stand right behind the sign
@@ -249,10 +263,8 @@ const CW = (() => {
       }
       flush();
     };
-    if (!o.raw && /(?:rac|sqrt)\{/.test(s)) { t.style.whiteSpace = 'pre'; s = s.replace(/\s*[ \n]\s*/g, ' '); }   // a blank before a fraction counts from the start
+    t.style.whiteSpace = ''; if (!o.raw && /(?:rac|sqrt)\{/.test(s)) { t.style.whiteSpace = 'pre'; s = s.replace(/\s*[ \n]\s*/g, ' '); }   // a blank before a fraction counts from the start
     write(s, size, 0);
-    if (o.plate) { const b = t.getBBox(); parent.insertBefore(el('rect', { x: b.x - 3, y: b.y - 1, width: b.width + 6, height: b.height + 2, rx: 3, class: 'at-plate' }), t); }
-    return t;
   }
 
   /* labelAt(svg, [[x, y, anchor?], …], 'text', o): place a label at the first candidate spot that overlaps no other label
@@ -451,7 +463,8 @@ const CW = (() => {
     const s = h_('div', 'seg', w);
     for (const [v, t] of o.options) { const b = h_('button', null, s, named(t)); b.type = 'button'; b.dataset.v = v; b.setAttribute('aria-pressed', String(String(v) === String(o.value))); }
     const t = document.createElement('span'); t.className = 'thumb'; t.setAttribute('aria-hidden', 'true'); s.prepend(t);
-    segment(s, (v) => { if (o.onPick) soft(() => o.onPick(v)); }); requestAnimationFrame(() => placeThumbs(true));
+    segment(s, (v) => { const q = o.options.find(([k]) => String(k) === v); if (o.onPick) soft(() => o.onPick(q ? q[0] : v)); });   // as it was given: 0 and not '0'
+    requestAnimationFrame(() => placeThumbs(true));
     return { el: s, set: (v) => { s.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.v === String(v)))); placeThumbs(); } };
   }
 
@@ -506,7 +519,7 @@ const CW = (() => {
     return w;
   }
 
-  return { NS, el, svgPoint, reduce, mi, mn, mo, frac, fence, par, norm, abs, sub, M, num, heat, esc, showTip, hideTip, focusMarks,
+  return { NS, el: elem, svgPoint, reduce, mi, mn, mo, frac, fence, par, norm, abs, sub, M, num, heat, esc, showTip, hideTip, focusMarks,
            animNum, fillRange, measureScreen, zoomPan, fitText, placeThumbs, segment, init,
            C, label, labelAt, labelIn, matrix, contour, draggable, fitInto, op, arrow, vector, arc, plot, slider, seg, stepper, soft, softness, build, legend };
 })();

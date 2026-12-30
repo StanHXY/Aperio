@@ -122,6 +122,13 @@ test('a thing stands where it was asked to, and the lines find their way there',
   assert.throws(() => lay({ a: M(9, 9), b: M(9, 9, 'a', { at: () => 3 }) }), /has to give \[x, y\]/);
 });
 test('every script of the page can be read', () => { const fs = require('node:fs'), vm = require('node:vm'), dir = require('node:path').join(__dirname, '../web'); for (const f of fs.readdirSync(dir).filter((f) => f.endsWith('.js'))) assert.doesNotThrow(() => new vm.Script(fs.readFileSync(dir + '/' + f, 'utf8'), { filename: f }), f); });
+test('what is about the same rows or columns stands in line', () => {
+  const T = { q: M(64, 20), k: M(64, 20), v: M(64, 20), K: M(64, 176, 'k'), s: M(20, 176, ['K', 'q'], { along: 'K' }), a: M(20, 176, 's', { along: 'K', by: 'softmax' }), V: M(64, 176, 'v', { along: 'K' }), o: M(64, 20, ['V', 'a']) }, r = lay(T), at = r.at, P = (a, b) => r.lines.find((l) => l.from === a && l.to === b).pts;
+  for (const i of ['s', 'a', 'V']) assert.equal(at[i].y, at.K.y, i); assert.ok(at.K.x < at.s.x && at.s.x < at.a.x && at.a.x < at.V.x && at.V.x < at.o.x);
+  assert.equal(P('K', 's').length, 2); assert.equal(P('s', 'a').length, 2); assert.ok(P('a', 'o').at(-1)[0] < at.V.x);   // the weights go into the values, and these lead to the output
+  const C = lay({ k: M(20, 64), K: M(176, 64, 'k'), a: M(176, 20, 'K', { along: 'K', by: 'softmax' }), V: M(176, 64, 'k', { along: 'K' }), o: M(20, 64, 'V') }); for (const i of ['a', 'V']) assert.equal(C.at[i].x, C.at.K.x); assert.ok(C.at.K.y < C.at.a.y && C.at.a.y < C.at.V.y); const d = C.lines.find((l) => l.from === 'K' && l.to === 'a').pts; assert.ok(d.length === 2 && d[0][0] === d[1][0]);
+  assert.throws(() => lay({ a: M(9, 9), b: M(9, 9, 'a', { along: 'c' }) }), /not there/); assert.throws(() => lay({ a: M(9, 9), b: M(5, 9, 'a'), c: M(9, 9, 'b', { along: 'a' }) }), /can't be one row/);
+});
 test('what cannot be is said plainly', () => { assert.throws(() => lay({ a: M(9, 9, 'b') }), /not there/); assert.throws(() => lay({ a: M(9, 9, 'b'), b: M(9, 9, 'a') }), /out of itself/); assert.throws(() => lay({ a: { w: 9 } }), /needs w and h/); });
 test('what comes back along a line has room beside it', () => {
   const T = { x: M(100, 100), mu: M(90, 50, 'x'), sg: M(90, 50, 'x'), e: M(90, 50), z: M(200, 90, ['mu', 'sg', 'e']) }, r = lay(T, { both: true });

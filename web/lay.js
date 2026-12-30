@@ -1,6 +1,7 @@
 /* Places from relations. Said is only what there is, how large it is and what it comes out of; where everything stands and how the lines run follows from that.
    Stages run to the right: a thing stands one stage after the last thing it comes out of. What comes about at the same stage is spread downwards, each in a lane that runs on straight as far as it can.
    things: { id: { w, h, from: 'a' | ['a', 'b'], back: 'a', name, note, by, left, right } }, the first of `from` is the one it carries on. With `both` every line has room beside it for one that comes back along it.
+   What says `along: 'a'` is about the same rows or columns as `a`, whatever it comes out of: it stands in line with it, so the eye goes across from one to the other.
    The one who draws has the last word: a thing with `at` stands where that says, `at: (P) => [x, y]` being told where the others are, and the lines find their way to it.  No DOM in here, so it can be tested on its own. */
 const REVELIO_LAY = (() => {
   const list = (v) => (v == null ? [] : Array.isArray(v) ? v : [v]);
@@ -18,7 +19,7 @@ const REVELIO_LAY = (() => {
   function arrange(T, o = {}) {
     const ids = Object.keys(T); if (!ids.length) return { at: {}, lines: [], type: 16 };
     for (const i of ids) if (!(T[i].w > 0 && T[i].h > 0)) throw new Error(`lay: "${i}" needs w and h`);
-    const own = ids.some((i) => T[i].at) ? chosen : once;
+    const own = ids.some((i) => T[i].along) ? lined : ids.some((i) => T[i].at) ? chosen : once;
     let out = null, type = o.type || 20; for (let n = 0; n < 3; n++) { out = own(T, ids, o, type); if (o.type) break; type = Math.round(Math.min(34, Math.max(15, out.W / 84, out.H / 44))); } return out;
   }
 
@@ -73,6 +74,29 @@ const REVELIO_LAY = (() => {
       lines.push({ from: i, to: b, back: true, pts: [...(free ? [[u.cx, u.y + u.h + 8]] : [[side + 8, u.cy], [side + 28, u.cy], [side + 28, floor]]), ...(free ? [[u.cx, floor]] : []), [end - 40, floor], [end - 40, y], [end - 8, y]] }); }
     return { at, lines, type, W: far + x0, H: floor };
   }
+  /* what is about the same rows, or the same columns, is one thing for the arrangement: a row of them side by side, or a column of them one under the other. In there the first one stands first, then the others as they were said */
+  function lined(T, ids, o, type) {
+    const head = {}, find = (i, n = 0) => { const a = T[i].along; if (!a || T[i].at) return i; if (!T[a]) throw new Error(`lay: "${i}" is along "${a}", which is not there`); if (n > ids.length) throw new Error(`lay: "${i}" is along itself`); return find(a, n + 1); }; for (const i of ids) head[i] = find(i);
+    const rows = {}; for (const i of ids) if (head[i] !== i) (rows[head[i]] ??= [head[i]]).push(i);
+    const title = (i) => (T[i].name ? wide(T[i].name, type) + (T[i].note ? type * .5 + wide(T[i].note, type * .72) : 0) + (T[i].by && list(T[i].from).length > 1 ? type * .5 + wide(T[i].by, type * .72) : 0) : 0), F = {}, seat = {};
+    for (const h in rows) {
+      const l = rows[h], down = !l.some((i) => T[i].h === T[h].h && T[i].w !== T[h].w) && l.some((i) => T[i].w === T[h].w && T[i].h !== T[h].h); let far = 0, across = 0;
+      l.forEach((i, k) => {
+        const p = l[k - 1], word = T[i].by && list(T[i].from).length < 2 && T[i].from && list(T[i].from)[0] === p ? wide(T[i].by, type * .8) + 48 : 0;
+        if (down) { if (k) far += Math.max(type * 2.6, word ? type * 3.4 : 0); seat[i] = [0, far]; far += T[i].h; across = Math.max(across, T[i].w, title(i)); }
+        else { if (k) far += Math.max(type * 1.9, word, title(p) + type - T[p].w) + (T[p].right || 0) + (T[i].left || 0); seat[i] = [far, 0]; far += T[i].w; across = Math.max(across, T[i].h); }
+      });
+      seat[h].down = down; seat[h].size = down ? [across, far] : [far + Math.max(0, title(l[l.length - 1]) - T[l[l.length - 1]].w), across];
+    }
+    const whole = ids.filter((i) => head[i] === i); for (const i of whole) { const l = rows[i] || [i], from = [...new Set(l.flatMap((j) => list(T[j].from)).map((p) => { if (!T[p]) throw new Error(`lay: "${i}" comes out of "${p}", which is not there`); return head[p]; }))].filter((p) => p !== i); F[i] = { ...T[i], from, along: undefined, back: undefined, ...(rows[i] ? { w: seat[i].size[0], h: seat[i].size[1], by: undefined, right: T[l[l.length - 1]].right, left: (T[i].left || 0) + Math.max(0, ...(seat[i].down ? l : [i]).map((j) => (T[j].by && list(T[j].from).length === 1 && head[list(T[j].from)[0]] !== i ? wide(T[j].by, type * .8) + 44 - (o.gap ?? 60) : 0))) } : {}) }; }
+    let base; try { base = (whole.some((i) => F[i].at) ? chosen : once)(F, whole, o, type); } catch (e) { if (!/out of itself/.test(e.message)) throw e; throw new Error(`lay: what stands in line with "${Object.keys(rows).join('", "')}" is partly made out of something that comes out of it, so it can't be one row; leave that one out of the line`); }
+    const at = {}; for (const i of ids) { const b = base.at[head[i]], [dx, dy] = rows[head[i]] ? seat[i] : [0, 0], { w, h } = T[i], x = b.x + dx, y = b.y + dy; at[i] = { x, y, w, h, cx: x + w / 2, cy: y + h / 2 }; }
+    /* what several in one line bring about together: the last of them leads there, the others go into the next in line, not around it */
+    const step = (p, i) => { const l = rows[head[p]], after = l && head[i] !== head[p] ? l.slice(l.indexOf(p) + 1) : []; return after.some((q) => list(T[i].from).includes(q)) ? after[0] : i; };
+    /* one under the other: straight down, past the name of the lower one */
+    const down = (p, i) => { const l = rows[head[p]]; if (!l || head[i] !== head[p] || !seat[head[p]].down || l.indexOf(i) !== l.indexOf(p) + 1) return null; const a = at[p], b = at[i], x = b.x + Math.min(b.w - 10, Math.max(b.w / 2, title(i) + type)); return [[x, a.y + a.h + 8], [x, b.y - 8]]; };
+    return laid(T, ids, type, at, base, (i) => !!rows[head[i]], step, down);
+  }
   /* some places are chosen. The rest is arranged as if those were not there, only the order through them is kept; then they are put where they were asked to be, and every line that has to do with them is found anew */
   function chosen(T, ids, o, type) {
     const comes = (i) => list(T[i].from), fixed = (i) => !!T[i].at, free = ids.filter((i) => !fixed(i)), F = {};
@@ -82,11 +106,15 @@ const REVELIO_LAY = (() => {
     for (const i of free) F[i] = { ...T[i], from: before(i), back: undefined };
     const base = free.length ? once(F, free, o, type) : { at: {}, lines: [] }, at = { ...base.at };
     for (const i of ids) if (fixed(i)) { const q = typeof T[i].at === 'function' ? T[i].at(at) : T[i].at, [x, y] = Array.isArray(q) ? q : [NaN]; if (!Number.isFinite(x) || !Number.isFinite(y)) throw new Error(`lay: "at" of "${i}" has to give [x, y]; it knows the places of ${Object.keys(at).join(', ') || 'nothing yet'}`); const { w, h } = T[i]; at[i] = { x, y, w, h, cx: x + w / 2, cy: y + h / 2 }; }
+    return laid(T, ids, type, at, base, fixed);
+  }
+  /* the lines, once everything has its place: those between things that were only arranged are there already, the others are found */
+  function laid(T, ids, type, at, base, fixed, step = (p, i) => i, straight = () => null) {
     const solid = ids.map((i) => ({ i, x0: at[i].x - (T[i].left || 0), x1: at[i].x + at[i].w + (T[i].right || 0), y0: at[i].y - (T[i].name ? type * 1.6 : 0), y1: at[i].y + at[i].h })), hits = (pts, a, b) => solid.some((q) => q.i !== a && q.i !== b && pts.some((p, k) => k && Math.max(p[0], pts[k - 1][0]) > q.x0 && Math.min(p[0], pts[k - 1][0]) < q.x1 && Math.max(p[1], pts[k - 1][1]) > q.y0 && Math.min(p[1], pts[k - 1][1]) < q.y1));
     const lines = [], todo = [];
     for (const i of ids) list(T[i].from).forEach((p, k) => { const l = base.lines.find((q) => q.from === p && q.to === i); if (l && !fixed(i) && !fixed(p) && !hits(l.pts, p, i)) lines.push({ ...l, by: k ? undefined : T[i].by }); else todo.push([p, i, k ? undefined : T[i].by]); });
     for (const i of ids) for (const b of list(T[i].back)) { if (!at[b]) throw new Error(`lay: "${i}" goes back into "${b}", which is not there`); todo.push([i, b, undefined, true]); }
-    for (const [from, to, by, back] of todo) lines.push({ from, to, by, ...(back ? { back } : {}), pts: way(solid, from, to, lines.map((l) => l.pts), at) });
+    for (const [from, to, by, back] of todo) { const next = back ? to : step(from, to), same = next !== to && (lines.find((l) => l.from === from && l.to === next) || todo.find(([a, b, , c]) => !c && a === from && b === next)); if (same) continue; lines.push({ from, to, by: next === to ? by : undefined, ...(back ? { back } : {}), pts: straight(from, next) || way(solid, from, next, lines.map((l) => l.pts), at) }); }
     const xs = solid.flatMap((q) => [q.x0, q.x1]), ys = solid.flatMap((q) => [q.y0, q.y1]);
     return { at, lines, type, W: Math.max(...xs) - Math.min(...xs), H: Math.max(...ys) - Math.min(...ys) };
   }
