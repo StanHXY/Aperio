@@ -204,7 +204,7 @@ const CW = (() => {
 
 
   /* ---------------- atoms: building blocks with the look built in; no layout ---------------- */
-  const C = { lilac: '#b3a6ff', orange: '#ffa53d', blue: '#8fc7ff', white: '#e6e8f2', gray: '#8a8d99', ink: '#eef0f8', ink2: 'rgba(238,240,248,.6)', ink3: 'rgba(238,240,248,.2)' };
+  const C = { lilac: '#b3a6ff', orange: '#ffa53d', blue: '#8fc7ff', white: '#e6e8f2', gray: '#8a8d99', dim: '#71747f', ink: '#eef0f8', ink2: 'rgba(238,240,248,.6)', ink3: 'rgba(238,240,248,.2)' };
   C.series = [C.lilac, C.orange, C.blue, C.white];   // the palette order; plot lines take it by default
   const g_ = (parent, cls) => el('g', cls ? { class: cls } : {}, parent);
   const h_ = (tag, cls, parent, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; if (parent) parent.appendChild(e); return e; };
@@ -212,7 +212,8 @@ const CW = (() => {
 
   const signs = new Map(), signOf = (n) => { if (!signs.has(n)) { let c = { left: '\u200b', right: '\u200b', quad: '\u2003', qquad: '\u2003\u2003' }[n] || ''; if (!c) try { const d = document.createElement('div'); window.katex.render('\\' + n, d, { output: 'html' }); c = d.textContent; } catch (e) { /* not a sign */ } signs.set(n, c || '\\' + n); } return signs.get(n); };   // \partial, \top, \sigma: written as what they stand for
   /* a label written like a formula in the words: its $…$, the blanks between its signs and the kinds of letters mean the same here; \u0002…\u0003 is bold */
-  const plainly = (s) => s.replace(/\$([^$\n]+)\$/g, (all, m) => (/[\\_^]|^[A-Za-z]$/.test(m) || !/^\d/.test(m) ? m : all)).replace(/\\?(?:mathbf|boldsymbol|bm)\{([^{}]*)\}/g, '\u0002$1\u0003').replace(/\\(?:text|mathrm|mathit|mathcal|operatorname)\{([^{}]*)\}/g, '$1').replace(/\\[;:, ]/g, ' ').replace(/\\!/g, '');
+  const OVER = { tilde: '\u0303', hat: '\u0302', bar: '\u0304', vec: '\u20d7', dot: '\u0307' };   // the sign over a letter: \tilde{q}
+  const plainly = (s) => s.replace(/\$([^$\n]+)\$/g, (all, m) => (/[\\_^]|^[A-Za-z]$/.test(m) || !/^\d/.test(m) ? m : all)).replace(/\\(tilde|hat|bar|vec|dot)(?:\{(\\[A-Za-z]+|[^{}\\])\}| ?([A-Za-z])(?![A-Za-z]))/g, (_, n, a, b) => (a && a[0] === '\\' ? signOf(a.slice(1)) : a || b) + OVER[n]).replace(/\\?(?:mathbf|boldsymbol|bm)\{([^{}]*)\}/g, '\u0002$1\u0003').replace(/\\(?:text|mathrm|mathit|mathcal|operatorname)\{([^{}]*)\}/g, '$1').replace(/\\[;:, ]/g, ' ').replace(/\\!/g, '');
   const FRAC = /(?:\\f|\f)rac\{([^{}]*)\}\{([^{}]*)\}/g, ROOT = /\\?sqrt\{([^{}]*)\}/g;
   function label(parent, x, y, s, o = {}) {
     const size = o.size || 12;

@@ -76,6 +76,8 @@
     for (const m of body.matchAll(/(?:^|[;{}])\s*([A-Za-z_]\w*)\s*=(?![=>])/gm)) if (!(m[1] in window) && !new RegExp('\\b(?:var|let|const|function|class)\\s+' + m[1] + '\\b').test(body)) loose.add(m[1]);   // assigned but never declared: it stays in the figure
     return compile('$,$fail,CW,THREE', (loose.size ? `var ${[...loose].join(',')};` : '') + body, '*');
   }
+  /* a colour that isn't there would leave a thing without any, so it can't be seen and nothing says why */
+  const pens = (errs) => Object.create(CW, { C: { value: new Proxy(CW.C, { get: (c, k) => { if (typeof k !== 'string' || k in c) return c[k]; errs.push(`there is no colour CW.C.${k}; there are ${Object.keys(c).filter((n) => typeof c[n] === 'string').join(', ')}`); return c.gray; } }) } });
   const SLOW = 700;   // ms of work before a figure is there
   const rest = (ms) => new Promise((f) => setTimeout(f, ms));
   const lineage = (e) => { const L = []; for (let x = e, n = 0; x && n < 20; n++) { L.unshift(x); x = x.f.rel.from ? E.get(x.f.rel.from) || drafts.get(x.f.rel.from) : null; } return L; };
@@ -83,7 +85,7 @@
   /* run a figure's code, and that of the figures it continues, in a stage. still: no motion, straight to where everything ends up */
   async function raise(e, { uid, box, fig, live, still, errs, alive, frame }) {
     box.dataset.id = uid; if (e.f.kind === '2d') { const v = document.createElementNS(CW.NS, 'svg'); v.setAttribute('class', 'sc-svg'); v.setAttribute('viewBox', '0 0 860 480'); fig.appendChild(v); }
-    fig.classList.add('blank'); const L = lineage(e), parts = L.map((p) => statements(p.f.code, p === e ? errs : [])), stages = [], make = program(parts), play = make && make(stages, (x, i, k) => { if (L[i] === e) errs.push(String((x && x.message) || x) + '  @ ' + parts[i][k].says); }, CW, THREE);
+    fig.classList.add('blank'); const L = lineage(e), parts = L.map((p) => statements(p.f.code, p === e ? errs : [])), stages = [], make = program(parts), play = make && make(stages, (x, i, k) => { if (L[i] === e) errs.push(String((x && x.message) || x) + '  @ ' + parts[i][k].says); }, pens(errs), THREE);
     if (!make) errs.push('syntax: the statements can be read one by one, but not together');
     for (const [i, part] of L.entries()) {
       const own = part === e, h = REVELIO.open(box, uid, e.f.kind, own && live); h.S.quick = still || !own; h.S.still = still; stages[i] = h.S; if (frame) REVELIO.fit(uid, frame);
