@@ -1,7 +1,7 @@
 {
   "id": "revelio",
   "name": "Revelio",
-  "version": "0.9.8",
+  "version": "0.9.9",
   "minAppVersion": "1.7.2",
   "description": "Understand it by seeing it. Opens the boards that Claude Code and Codex draw for you, in a tab of Obsidian.",
   "author": "StanHXY",

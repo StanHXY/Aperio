@@ -408,20 +408,22 @@ if (e.edit) e.edit.latest(f.text); tell(e);
   addEventListener('keyup', (e) => { if (e.code === 'Space') { space = false; root.classList.remove('pan'); } }); addEventListener('blur', () => { space = false; root.classList.remove('pan'); });
   addEventListener('copy', (e) => { if (typing(e.target)) return; const t = picked.size && !String(getSelection()) ? [...picked].map(address).join(' ') : ''; if (t) { e.clipboardData.setData('text/plain', t); e.preventDefault(); } });
   const elOf = (n) => { const b = n.closest && n.closest('.el'); return b ? E.get(b.dataset.el) : null; };
+  const two = () => { const [a, b] = [...ptr.values()]; return { d: Math.hypot(a[0] - b[0], a[1] - b[1]) || 1, x: (a[0] + b[0]) / 2, y: (a[1] + b[1]) / 2 }; };
   root.addEventListener('pointerdown', (e) => {
     if (e.target.closest('.chrome')) return; ptr.set(e.pointerId, [e.clientX, e.clientY]);
-    if (ptr.size === 2) { const [a, b] = [...ptr.values()]; pinch = Math.hypot(a[0] - b[0], a[1] - b[1]); act = null; return; }
+    if (ptr.size === 2) { stop(); before = null; pinch = two(); act = null; return; }
     if (space || e.button === 1) { e.preventDefault(); e.stopPropagation(); stop(); before = null; act = { k: 'pan', x: e.clientX, y: e.clientY, cx: cam.x, cy: cam.y }; root.setPointerCapture(e.pointerId); root.classList.add('grab'); return; }
     if (e.button) return; const on = elOf(e.target), t = e.target;
-    if (on) { const own = t.closest('.sc-ctl, a, button, .handle, textarea') || (t.closest('.stage') && on.f.kind === '3d'), text = t.closest('.text'), say = !own && t.closest('.say'), n = say && !root.classList.contains('slim') ? +say.dataset.n : -1, g = t.dataset.g || 'move'; if (n >= 0 && !text && t.closest('.grip') && (g !== 'move' || pictured(on) || n)) { act = { k: 'box', on, n, g, x: e.clientX, y: e.clientY }; return; } const held = t.closest('.say') ? +t.closest('.say').dataset.n : -1; act = own || text ? { k: 'click', on, held, x: e.clientX, y: e.clientY } : { k: 'move', on, held, x: e.clientX, y: e.clientY, touch: e.pointerType === 'touch' }; return; }
-    if (e.pointerType === 'touch') { stop(); act = { k: 'pan', x: e.clientX, y: e.clientY, cx: cam.x, cy: cam.y }; return; }
+    if (on) { const own = t.closest('.sc-ctl, a, button, .handle, textarea') || (t.closest('.stage') && on.f.kind === '3d'), text = t.closest('.text'), say = !own && t.closest('.say'), n = say && !root.classList.contains('slim') ? +say.dataset.n : -1, g = t.dataset.g || 'move', touch = e.pointerType === 'touch' && !(t.closest('.sc-ctl input, .handle, textarea') || (own && on.f.kind === '3d' && t.closest('.stage'))) && !(n >= 0 && !text && picked.has(on.id) && on.hold === n);   // a finger moves the board wherever it is put down, but for what is itself made to be dragged, and the frame of a box he chose before
+      if (!touch && n >= 0 && !text && t.closest('.grip') && (g !== 'move' || pictured(on) || n)) { act = { k: 'box', on, n, g, x: e.clientX, y: e.clientY }; return; } const held = t.closest('.say') ? +t.closest('.say').dataset.n : -1; act = (own || text) && !touch ? { k: 'click', on, held, x: e.clientX, y: e.clientY } : { k: 'move', on, held, x: e.clientX, y: e.clientY, touch }; return; }
+    if (e.pointerType === 'touch') { stop(); act = { k: 'pan', bare: true, x: e.clientX, y: e.clientY, cx: cam.x, cy: cam.y }; return; }
     act = { k: 'brush', x: e.clientX, y: e.clientY, add: e.shiftKey };
   }, true);
   root.addEventListener('pointermove', (e) => {
     if (ptr.has(e.pointerId)) ptr.set(e.pointerId, [e.clientX, e.clientY]);
-    if (pinch && ptr.size === 2) { const [a, b] = [...ptr.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); zoomAt((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, d / pinch); pinch = d; return; }
+    if (pinch && ptr.size === 2) { const now = two(); cam.x += now.x - pinch.x; cam.y += now.y - pinch.y; zoomAt(now.x, now.y, now.d / pinch.d); pinch = now; return; }
     if (!act) return; const dx = e.clientX - act.x, dy = e.clientY - act.y;
-    if (act.k === 'move' && act.touch) { if (Math.hypot(dx, dy) > 6) act = { k: 'pan', x: e.clientX, y: e.clientY, cx: cam.x, cy: cam.y }; return; }
+    if (act.k === 'move' && act.touch) { if (Math.hypot(dx, dy) > 6) stop(), before = null, act = { k: 'pan', x: e.clientX, y: e.clientY, cx: cam.x, cy: cam.y }; return; }
     if (act.k === 'pan') { cam.x = act.cx + dx; cam.y = act.cy + dy; paint(); return; }
     if (!act.moved && Math.hypot(dx, dy) < 4) return;
     if (act.k === 'box') {   // by its edge a box is moved, by its sides and its lower edge it is made another size
@@ -433,8 +435,9 @@ if (e.edit) e.edit.latest(f.text); tell(e);
     else if (act.k === 'brush') { act.moved = true; const x = Math.min(act.x, e.clientX), y = Math.min(act.y, e.clientY), w = Math.abs(dx), h = Math.abs(dy); Object.assign(brush.style, { left: x + 'px', top: y + 'px', width: w + 'px', height: h + 'px' }); brush.hidden = false; act.hit = [...E.values()].filter((q) => { const l = cam.x + (q.x + q.l) * cam.z, t = cam.y + (q.y + q.t) * cam.z; return l < x + w && l + (q.w - q.l) * cam.z > x && t < y + h && t + (q.h - q.t) * cam.z > y; }).map((q) => q.id); }
   });
   let eat = false; const up = (e) => {
-    ptr.delete(e.pointerId); if (ptr.size < 2) pinch = null; root.classList.remove('grab'); root.style.cursor = ''; const a = act; act = null; brush.hidden = true; if (a && a.k === 'box' && a.moved) { eat = true; setTimeout(() => { eat = false; }, 0); keepSpot(a.on, a.n, places[a.on.id + '#' + a.n]); layout(); return; } if (!a || e.type === 'pointercancel') return;
+    ptr.delete(e.pointerId); const held = pinch && ptr.size === 1 && [...ptr.values()][0]; if (ptr.size < 2) pinch = null; root.classList.remove('grab'); root.style.cursor = ''; const a = act; act = held ? { k: 'pan', x: held[0], y: held[1], cx: cam.x, cy: cam.y } : null; brush.hidden = true; if (a && a.k === 'box' && a.moved) { eat = true; setTimeout(() => { eat = false; }, 0); keepSpot(a.on, a.n, places[a.on.id + '#' + a.n]); layout(); return; } if (!a || e.type === 'pointercancel') return;
     if (a.k === 'move' && a.moved) { eat = true; setTimeout(() => { eat = false; }, 0); for (const [q] of a.all) store.move(q.id, q.at); return; }
+    if (a.k === 'pan') { if (a.bare && cam.x === a.cx && cam.y === a.cy) select([]); return; }
     if (a.k === 'brush') { if (a.moved) select(a.hit, a.add); else if (!a.add) select([]); return; }
     if (a.on && !(a.k === 'click' && String(getSelection()))) select([a.on.id], e.shiftKey, a.k === 'box' ? a.n : a.held);
   };

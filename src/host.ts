@@ -1,4 +1,4 @@
-import { promises as fs, unwatchFile, watch, watchFile, type FSWatcher, type Stats } from 'node:fs';
+import { promises as fs } from 'node:fs';
 import * as path from 'node:path';
 import { AT_WORK, BoardNote, replaceFile, type Place } from './note.js';
 
@@ -12,12 +12,19 @@ export type FromBoard =
   | { type: 'look'; id: string; png: string; place?: string }
   | { type: 'copy'; text: string };
 
+/** What the page says for the agent's sake alone. */
+const FOR_AGENT: ReadonlySet<FromBoard['type']> = new Set(['seen', 'faults', 'look']);
+
 /** What a board needs from the program that shows it. */
 export interface Shell {
   /** Tells this board from others, and keeps its name while it is open. */
   readonly id: string;
   /** How an agent finds the note of this board. */
   readonly path: string;
+  /** Whether an agent can be at work on this disk. Where none can, nothing is written for one, and nothing of what another computer's agent looks at is taken away. */
+  readonly agent: boolean;
+  /** Calls whenever the note may have changed, until what it returns is called. */
+  watch(changed: () => void): () => void;
   post(message: object): unknown;
   shown(): boolean;
   /** A question with one way to say yes. */
@@ -40,9 +47,9 @@ export const tidyAll = (): Promise<unknown> => Promise.all([...open].map((b) => 
 export class BoardHost {
   private readonly note: BoardNote;
   private ready = false; private closed = false; private first = true; private reading = false; private again = false;
-  private timer: NodeJS.Timeout | undefined; private rest: NodeJS.Timeout | undefined; private watcher: FSWatcher | undefined; private busy = false;
+  private timer: NodeJS.Timeout | undefined; private rest: NodeJS.Timeout | undefined; private readonly unwatch: () => void; private busy = false;
 
-  constructor(file: string, private readonly shell: Shell) { this.note = new BoardNote(file); open.add(this); this.arm(); watchFile(this.note.dir, { interval: 700 }, this.replaced); }
+  constructor(file: string, private readonly shell: Shell) { this.note = new BoardNote(file); this.unwatch = shell.watch(() => this.soon()); open.add(this); }
 
   /** Something may have changed on disk. */
   soon(): void { clearTimeout(this.timer); this.timer = setTimeout(() => void this.sync(), 60); }
@@ -56,12 +63,13 @@ export class BoardHost {
   private goThere(): void { if (this.goal) this.shell.post({ type: 'go', id: this.goal }); this.goal = undefined; }
 
   dispose(): void {
-    if (this.closed) return; this.closed = true; open.delete(this); clearTimeout(this.timer); clearTimeout(this.rest); this.watcher?.close(); unwatchFile(this.note.dir, this.replaced);
+    if (this.closed) return; this.closed = true; open.delete(this); clearTimeout(this.timer); clearTimeout(this.rest); this.unwatch();
     this.tidy().catch((e) => this.shell.note(e));
   }
 
   /** The pictures for the agent, and the word on where he is, hold only while the board is open. */
   async tidy(all = false): Promise<void> {
+    if (!this.shell.agent) return;
     if (!all && [...open].some((b) => b !== this && b.note.file === this.note.file)) return;   // the same board is open in another tab as well
     await this.note.forgetLooks();
     await this.tell(async () => { if (await fs.readFile(this.told, 'utf8').then((s) => JSON.parse(s).board === this.shell.path, () => false)) await fs.rm(this.told, { force: true }); });
@@ -70,7 +78,7 @@ export class BoardHost {
   private tell(job: () => Promise<void>): Promise<void> { const run = telling.then(job); telling = run.catch(() => undefined); return run; }
 
   async take(m: FromBoard): Promise<void> {
-    const { note, shell } = this; if (this.closed) return;
+    const { note, shell } = this; if (this.closed || (!shell.agent && FOR_AGENT.has(m.type))) return;
     try {
       switch (m.type) {
         case 'ready': this.ready = this.first = true; await this.sync(); break;   // a page that starts anew, as when its tab goes to another window, is told everything from the beginning
@@ -93,7 +101,7 @@ export class BoardHost {
     try {
       do {
         this.again = false; first = this.first; this.first = false; const s = await this.note.read(); if (this.closed) return;
-        this.busy = s.until > Date.now(); if (!this.busy) await this.note.forgetLooks(); else if (s.until < Infinity) this.later(s.until - Date.now());
+        this.busy = this.shell.agent && s.until > Date.now(); if (this.busy) { if (s.until < Infinity) this.later(s.until - Date.now()); } else if (this.shell.agent) await this.note.forgetLooks();
         await this.shell.post({ type: 'sync', id: this.shell.id, path: this.shell.path, src: s.src, places: s.places, busy: this.busy, live: !first || (this.busy && Date.now() - s.written < 20_000) }); this.goThere();
       } while (this.again);
     } catch (e) { this.first ||= first; this.shell.complain(e); } finally { this.reading = false; }
@@ -101,14 +109,6 @@ export class BoardHost {
 
   /** Looks again when the work here should be over. */
   private later(ms = AT_WORK): void { if (this.closed) return; clearTimeout(this.rest); this.rest = setTimeout(() => this.soon(), ms + 50); }
-
-  /* The board watches the folder of its note: what the program around it watches can miss files in a folder that was itself just made.
-     Such a watcher stays with the folder it was given, so when that one is deleted and made anew, it moves over to the new one. */
-  private arm(): void {
-    this.watcher?.close(); this.watcher = undefined; const base = path.basename(this.note.file).normalize();   // a Mac may spell it another way
-    try { const w = this.watcher = watch(this.note.dir, (_, name) => { if (!name || name.normalize() === base) this.soon(); }); w.on('error', (e) => { this.shell.note(e); w.close(); }); } catch (e) { if ((e as NodeJS.ErrnoException).code !== 'ENOENT') throw e; }
-  }
-  private readonly replaced = (now: Stats, was: Stats): void => { if (now.ino !== was.ino) { this.arm(); this.soon(); } };
 
   /** What the agent reads before it speaks: which board is open, where the person is, what he selected and touched. */
   private get told(): string { return path.join(this.note.dir, '.seen.json'); }

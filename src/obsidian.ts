@@ -1,11 +1,12 @@
 import * as path from 'node:path';
-import { FileView, Modal, Notice, Plugin, WorkspaceLeaf, type App, type FileSystemAdapter, type Menu, type TFile, type ViewState, type ViewStateResult } from 'obsidian';
+import { FileView, Modal, Notice, Plugin, WorkspaceLeaf, type App, type FileSystemAdapter, type Menu, type TAbstractFile, type TFile, type ViewState, type ViewStateResult } from 'obsidian';
 import page from '../dist/board.html';
 import { parse, slug, split } from '../web/element.js';
 import { short } from './home.js';
 import { BoardHost, tidyAll, type FromBoard } from './host.js';
 import { followNote, forgetNote, isBoard } from './note.js';
 import { convert, OLD_ENDS, OLDER } from './older.js';
+import { watchDisk } from './watch.js';
 
 const VIEW = 'revelio-board', OLD = 'revelio-older', TEXT = 'markdown';
 type Camera = Record<string, number>;
@@ -13,6 +14,9 @@ type Camera = Record<string, number>;
 type FromFrame = FromBoard | { type: 'keep'; id: string; cam: Camera } | { type: 'touch' } | ({ type: 'key' } & Pick<KeyboardEvent, 'key' | 'code' | 'ctrlKey' | 'metaKey' | 'altKey' | 'shiftKey'>);
 /** Where in a note a link or a search result leads. */
 type Spot = { subpath?: string; line?: number; match?: { content?: string; matches?: [number, number][] } };
+
+/** Obsidian also runs as a page in a browser, for example through Ignis, to reach a vault that lies on a server. Files can be read and written there, but it is not the disk an agent works on, and Node's watchers don't exist. */
+const BROWSER = !/\bElectron\//.test(navigator.userAgent);
 
 const full = (app: App, file: { path: string }): string => (app.vault.adapter as FileSystemAdapter).getFullPath(file.path);
 const say = (e: unknown): void => { console.error(e); new Notice(`Revelio: ${e instanceof Error ? e.message : String(e)}`); };
@@ -92,10 +96,10 @@ class Board {
   readonly host: BoardHost;
   private readonly frame: HTMLIFrameElement; private deaf: (() => void) | undefined;
 
-  constructor(app: App, private readonly at: HTMLElement, file: TFile, private cam: Camera | undefined, private readonly tell: { kept(cam: Camera): void; touched(): void }) {
+  constructor(private readonly app: App, private readonly at: HTMLElement, file: TFile, private cam: Camera | undefined, private readonly tell: { kept(cam: Camera): void; touched(): void }) {
     const frame = this.frame = at.createEl('iframe', { cls: 'revelio-board', attr: { sandbox: 'allow-scripts', title: file.basename } });
     this.host = new BoardHost(full(app, file), {
-      id: file.path, path: short(full(app, file)),
+      id: file.path, path: BROWSER ? file.path : short(full(app, file)), agent: !BROWSER, watch: (changed) => (BROWSER ? this.watchVault(file, changed) : watchDisk(full(app, file), changed, warn)),
       post: (m) => frame.contentWindow?.postMessage({ ...m, cam: this.cam }, '*'), shown: () => frame.checkVisibility({ opacityProperty: true }),
       copy: (text) => navigator.clipboard.writeText(text), complain: say, note: warn,
       ask: (question, detail, yes) => new Ask(app, question, detail, yes).answer(),
@@ -105,6 +109,12 @@ class Board {
   }
 
   dispose(): void { this.deaf?.(); this.host.dispose(); this.frame.remove(); }
+
+  /** What Obsidian itself hears about the file. A sync program may put a new one in the place of the old. */
+  private watchVault(file: TFile, changed: () => void): () => void {
+    const { vault } = this.app, hear = (f: TAbstractFile) => { if (f.path === file.path) changed(); }, all = [vault.on('modify', hear), vault.on('create', hear), vault.on('delete', hear)];
+    return () => all.forEach((r) => vault.offref(r));
+  }
 
   listen(): void {
     this.deaf?.(); const win = this.at.win, hear = (e: MessageEvent<FromFrame>) => { if (e.source === this.frame.contentWindow) this.take(e.data); };
@@ -127,6 +137,7 @@ class OldBoardView extends FileView {
   getViewType(): string { return OLD; }
   async onLoadFile(file: TFile): Promise<void> {
     await super.onLoadFile(file); this.contentEl.empty(); const box = this.contentEl.createDiv({ cls: 'revelio-older' }); box.createEl('p', { text: OLDER.text });
+    if (BROWSER) { box.createEl('p', { text: 'Open it in Obsidian on your computer to do that.' }); return; }
     const b = box.createEl('button', { text: OLDER.button, cls: 'mod-cta' }); b.onclick = () => { b.disabled = true; this.change(file).catch((e) => { b.disabled = false; say(e); }); };
   }
 

@@ -145,7 +145,7 @@ It writes that folder into `~/.revelio`, a text file with one line that you can 
 | `obsidian/` | The plugin, ready to be copied into a vault |
 | `web/` | The board |
 | `assets/SKILL.md` | How the agent teaches and draws |
-| `test/` | Tests. `e2e.cjs` and `obsidian.cjs` walk through everything in a real VS Code and a real Obsidian, and need `playwright` and the programs |
+| `test/` | Tests. `e2e.cjs`, `obsidian.cjs` and `browser.cjs` walk through everything in a real VS Code, a real Obsidian and Obsidian in a browser, and need `playwright` and the programs |
 
 `npm install && npm run package` checks types, runs the tests and builds the `.vsix` and the plugin for Obsidian in `obsidian/`. Its `main.js` is made from `src/` and `web/`: don't edit it, commit it.
 

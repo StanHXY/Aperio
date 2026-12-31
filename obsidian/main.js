@@ -170,7 +170,7 @@ __export(obsidian_exports, {
   default: () => RevelioPlugin
 });
 module.exports = __toCommonJS(obsidian_exports);
-var path5 = __toESM(require("path"));
+var path6 = __toESM(require("path"));
 var import_obsidian = require("obsidian");
 
 // dist/board.html
@@ -435,7 +435,7 @@ html, body { height: 100%; margin: 0; } body { padding: 0; overflow: hidden; bac
 .el h2 { margin: 0; font-size: calc(30px * var(--k)); line-height: 1.25; font-weight: 600; letter-spacing: -.024em; text-wrap: balance; cursor: default; } #w.far .el h2 { cursor: pointer; }
 /* what it is called for the agent: under the picture, and on a box of words when the pointer is there */
 .addr { position: absolute; right: 6px; top: calc(100% + 9px); padding: 0; border: 0; background: none; font: 12px/1.4 var(--mono); color: rgba(238,240,248,.36); white-space: nowrap; cursor: pointer; zoom: var(--k); transition: color .15s, opacity .15s; } .addr:hover, .el.on .addr { color: var(--ink-2); } .addr.done { color: var(--accent) !important; }
-.say > .addr { z-index: 2; background: var(--ground); padding: 0 6px; right: 4px; top: auto; bottom: calc(100% + 7px); font-size: 10.5px; opacity: 0; pointer-events: none; } .say:hover > .addr, .say.sel > .addr, .say > .addr:focus-visible, .say > .addr.done { opacity: 1; pointer-events: auto; } #w.far .addr { visibility: hidden; }
+.say > .addr { z-index: 2; background: var(--ground); padding: 0 6px; right: 4px; top: auto; bottom: calc(100% + 7px); font-size: 10.5px; opacity: 0; pointer-events: none; } .say:hover > .addr, .say.sel > .addr, .say > .addr:focus-visible, .say > .addr.done { opacity: 1; pointer-events: auto; } .slim .say > .addr { right: auto; left: 4px; } #w.far .addr { visibility: hidden; }
 .stage { position: relative; width: 100%; aspect-ratio: 860 / 480; overflow: hidden; } .stage > * { transition: opacity .3s; } .stage.blank > * { opacity: 0; }
 .stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; } .stage:has(.sc-svg) { box-sizing: content-box; width: calc(100% - 48px); padding: 24px; } .sc-svg { display: block; width: 100%; height: 100%; overflow: visible; touch-action: none; }
 .st-labels { position: absolute; inset: 0; pointer-events: none; } .st-label { position: absolute; left: 0; top: 0; white-space: nowrap; line-height: 1.3; text-shadow: 0 0 4px var(--screen), 0 0 8px var(--screen), 0 0 2px var(--screen); }
@@ -463,7 +463,7 @@ html, body { height: 100%; margin: 0; } body { padding: 0; overflow: hidden; bac
 .tx a { color: inherit; text-decoration: underline; text-decoration-color: var(--stem); text-underline-offset: .22em; text-decoration-thickness: 1px; } .tx a:hover { color: var(--ink); text-decoration-color: var(--accent); }
 .tx code { font: .88em var(--mono); color: var(--ink); } .tx pre { padding: 12px 14px; border-radius: 6px; background: #161617; overflow-x: auto; line-height: 1.65; }
 .tb { overflow-x: auto; } .tb { margin: 1.35em 0 1.45em; } .tx > .tb:last-child { margin-bottom: 0; } .tx table { width: 100%; border-collapse: collapse; font-size: 14.5px; line-height: 1.55; font-variant-numeric: tabular-nums; } .tx th { font-weight: 500; color: var(--ink-2); } .tx th, .tx td { text-align: left; vertical-align: top; padding: 9px 18px 9px 0; border-bottom: 1px solid var(--hair); }
-.katex { font-size: 1.06em; color: var(--ink); } .katex-display { text-align: left; overflow-x: auto; overflow-y: hidden; padding: 3px; } .katex-display > .katex { text-align: left; } :is(#head, .el h2, .stub, .origin, #rail) .katex { font-size: 1em; color: inherit; line-height: 1; }
+.katex { font-size: 1.06em; color: var(--ink); } .katex-display { text-align: left; overflow-x: auto; overflow-y: hidden; touch-action: pan-x; padding: 3px; } .katex-display > .katex { text-align: left; } :is(#head, .el h2, .stub, .origin, #rail) .katex { font-size: 1em; color: inherit; line-height: 1; }
 
 /* side by side: the words come first, on the left, and keep to the picture's edge; an element is still measured from its picture */
 .beside .el:has(> .pic > .pane > .stage:not([hidden])):has(.tx, .edit) { width: var(--half); display: grid; grid-template-columns: 100%; align-items: start; } .beside .el:has(> .pic > .pane > .stage:not([hidden])):has(.tx, .edit) > :is(.pic, .words) { grid-area: 1 / 1; }
@@ -2266,20 +2266,22 @@ if (e.edit) e.edit.latest(f.text); tell(e);
   addEventListener('keyup', (e) => { if (e.code === 'Space') { space = false; root.classList.remove('pan'); } }); addEventListener('blur', () => { space = false; root.classList.remove('pan'); });
   addEventListener('copy', (e) => { if (typing(e.target)) return; const t = picked.size && !String(getSelection()) ? [...picked].map(address).join(' ') : ''; if (t) { e.clipboardData.setData('text/plain', t); e.preventDefault(); } });
   const elOf = (n) => { const b = n.closest && n.closest('.el'); return b ? E.get(b.dataset.el) : null; };
+  const two = () => { const [a, b] = [...ptr.values()]; return { d: Math.hypot(a[0] - b[0], a[1] - b[1]) || 1, x: (a[0] + b[0]) / 2, y: (a[1] + b[1]) / 2 }; };
   root.addEventListener('pointerdown', (e) => {
     if (e.target.closest('.chrome')) return; ptr.set(e.pointerId, [e.clientX, e.clientY]);
-    if (ptr.size === 2) { const [a, b] = [...ptr.values()]; pinch = Math.hypot(a[0] - b[0], a[1] - b[1]); act = null; return; }
+    if (ptr.size === 2) { stop(); before = null; pinch = two(); act = null; return; }
     if (space || e.button === 1) { e.preventDefault(); e.stopPropagation(); stop(); before = null; act = { k: 'pan', x: e.clientX, y: e.clientY, cx: cam.x, cy: cam.y }; root.setPointerCapture(e.pointerId); root.classList.add('grab'); return; }
     if (e.button) return; const on = elOf(e.target), t = e.target;
-    if (on) { const own = t.closest('.sc-ctl, a, button, .handle, textarea') || (t.closest('.stage') && on.f.kind === '3d'), text = t.closest('.text'), say = !own && t.closest('.say'), n = say && !root.classList.contains('slim') ? +say.dataset.n : -1, g = t.dataset.g || 'move'; if (n >= 0 && !text && t.closest('.grip') && (g !== 'move' || pictured(on) || n)) { act = { k: 'box', on, n, g, x: e.clientX, y: e.clientY }; return; } const held = t.closest('.say') ? +t.closest('.say').dataset.n : -1; act = own || text ? { k: 'click', on, held, x: e.clientX, y: e.clientY } : { k: 'move', on, held, x: e.clientX, y: e.clientY, touch: e.pointerType === 'touch' }; return; }
-    if (e.pointerType === 'touch') { stop(); act = { k: 'pan', x: e.clientX, y: e.clientY, cx: cam.x, cy: cam.y }; return; }
+    if (on) { const own = t.closest('.sc-ctl, a, button, .handle, textarea') || (t.closest('.stage') && on.f.kind === '3d'), text = t.closest('.text'), say = !own && t.closest('.say'), n = say && !root.classList.contains('slim') ? +say.dataset.n : -1, g = t.dataset.g || 'move', touch = e.pointerType === 'touch' && !(t.closest('.sc-ctl input, .handle, textarea') || (own && on.f.kind === '3d' && t.closest('.stage'))) && !(n >= 0 && !text && picked.has(on.id) && on.hold === n);   // a finger moves the board wherever it is put down, but for what is itself made to be dragged, and the frame of a box he chose before
+      if (!touch && n >= 0 && !text && t.closest('.grip') && (g !== 'move' || pictured(on) || n)) { act = { k: 'box', on, n, g, x: e.clientX, y: e.clientY }; return; } const held = t.closest('.say') ? +t.closest('.say').dataset.n : -1; act = (own || text) && !touch ? { k: 'click', on, held, x: e.clientX, y: e.clientY } : { k: 'move', on, held, x: e.clientX, y: e.clientY, touch }; return; }
+    if (e.pointerType === 'touch') { stop(); act = { k: 'pan', bare: true, x: e.clientX, y: e.clientY, cx: cam.x, cy: cam.y }; return; }
     act = { k: 'brush', x: e.clientX, y: e.clientY, add: e.shiftKey };
   }, true);
   root.addEventListener('pointermove', (e) => {
     if (ptr.has(e.pointerId)) ptr.set(e.pointerId, [e.clientX, e.clientY]);
-    if (pinch && ptr.size === 2) { const [a, b] = [...ptr.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); zoomAt((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, d / pinch); pinch = d; return; }
+    if (pinch && ptr.size === 2) { const now = two(); cam.x += now.x - pinch.x; cam.y += now.y - pinch.y; zoomAt(now.x, now.y, now.d / pinch.d); pinch = now; return; }
     if (!act) return; const dx = e.clientX - act.x, dy = e.clientY - act.y;
-    if (act.k === 'move' && act.touch) { if (Math.hypot(dx, dy) > 6) act = { k: 'pan', x: e.clientX, y: e.clientY, cx: cam.x, cy: cam.y }; return; }
+    if (act.k === 'move' && act.touch) { if (Math.hypot(dx, dy) > 6) stop(), before = null, act = { k: 'pan', x: e.clientX, y: e.clientY, cx: cam.x, cy: cam.y }; return; }
     if (act.k === 'pan') { cam.x = act.cx + dx; cam.y = act.cy + dy; paint(); return; }
     if (!act.moved && Math.hypot(dx, dy) < 4) return;
     if (act.k === 'box') {   // by its edge a box is moved, by its sides and its lower edge it is made another size
@@ -2291,8 +2293,9 @@ if (e.edit) e.edit.latest(f.text); tell(e);
     else if (act.k === 'brush') { act.moved = true; const x = Math.min(act.x, e.clientX), y = Math.min(act.y, e.clientY), w = Math.abs(dx), h = Math.abs(dy); Object.assign(brush.style, { left: x + 'px', top: y + 'px', width: w + 'px', height: h + 'px' }); brush.hidden = false; act.hit = [...E.values()].filter((q) => { const l = cam.x + (q.x + q.l) * cam.z, t = cam.y + (q.y + q.t) * cam.z; return l < x + w && l + (q.w - q.l) * cam.z > x && t < y + h && t + (q.h - q.t) * cam.z > y; }).map((q) => q.id); }
   });
   let eat = false; const up = (e) => {
-    ptr.delete(e.pointerId); if (ptr.size < 2) pinch = null; root.classList.remove('grab'); root.style.cursor = ''; const a = act; act = null; brush.hidden = true; if (a && a.k === 'box' && a.moved) { eat = true; setTimeout(() => { eat = false; }, 0); keepSpot(a.on, a.n, places[a.on.id + '#' + a.n]); layout(); return; } if (!a || e.type === 'pointercancel') return;
+    ptr.delete(e.pointerId); const held = pinch && ptr.size === 1 && [...ptr.values()][0]; if (ptr.size < 2) pinch = null; root.classList.remove('grab'); root.style.cursor = ''; const a = act; act = held ? { k: 'pan', x: held[0], y: held[1], cx: cam.x, cy: cam.y } : null; brush.hidden = true; if (a && a.k === 'box' && a.moved) { eat = true; setTimeout(() => { eat = false; }, 0); keepSpot(a.on, a.n, places[a.on.id + '#' + a.n]); layout(); return; } if (!a || e.type === 'pointercancel') return;
     if (a.k === 'move' && a.moved) { eat = true; setTimeout(() => { eat = false; }, 0); for (const [q] of a.all) store.move(q.id, q.at); return; }
+    if (a.k === 'pan') { if (a.bare && cam.x === a.cx && cam.y === a.cy) select([]); return; }
     if (a.k === 'brush') { if (a.moved) select(a.hit, a.add); else if (!a.add) select([]); return; }
     if (a.on && !(a.k === 'click' && String(getSelection()))) select([a.on.id], e.shiftKey, a.k === 'box' ? a.n : a.held);
   };
@@ -2545,6 +2548,7 @@ async function replaceFile(target, content) {
 }
 
 // src/host.ts
+var FOR_AGENT = /* @__PURE__ */ new Set(["seen", "faults", "look"]);
 var open = /* @__PURE__ */ new Set();
 var telling = Promise.resolve();
 var tidyAll = () => Promise.all([...open].map((b) => b.tidy(true)));
@@ -2552,9 +2556,8 @@ var BoardHost = class {
   constructor(file, shell) {
     this.shell = shell;
     this.note = new BoardNote(file);
+    this.unwatch = shell.watch(() => this.soon());
     open.add(this);
-    this.arm();
-    (0, import_node_fs2.watchFile)(this.note.dir, { interval: 700 }, this.replaced);
   }
   note;
   ready = false;
@@ -2564,7 +2567,7 @@ var BoardHost = class {
   again = false;
   timer;
   rest;
-  watcher;
+  unwatch;
   busy = false;
   /** Something may have changed on disk. */
   soon() {
@@ -2591,12 +2594,12 @@ var BoardHost = class {
     open.delete(this);
     clearTimeout(this.timer);
     clearTimeout(this.rest);
-    this.watcher?.close();
-    (0, import_node_fs2.unwatchFile)(this.note.dir, this.replaced);
+    this.unwatch();
     this.tidy().catch((e) => this.shell.note(e));
   }
   /** The pictures for the agent, and the word on where he is, hold only while the board is open. */
   async tidy(all = false) {
+    if (!this.shell.agent) return;
     if (!all && [...open].some((b) => b !== this && b.note.file === this.note.file)) return;
     await this.note.forgetLooks();
     await this.tell(async () => {
@@ -2610,7 +2613,7 @@ var BoardHost = class {
   }
   async take(m) {
     const { note, shell } = this;
-    if (this.closed) return;
+    if (this.closed || !shell.agent && FOR_AGENT.has(m.type)) return;
     try {
       switch (m.type) {
         case "ready":
@@ -2673,9 +2676,10 @@ var BoardHost = class {
         this.first = false;
         const s = await this.note.read();
         if (this.closed) return;
-        this.busy = s.until > Date.now();
-        if (!this.busy) await this.note.forgetLooks();
-        else if (s.until < Infinity) this.later(s.until - Date.now());
+        this.busy = this.shell.agent && s.until > Date.now();
+        if (this.busy) {
+          if (s.until < Infinity) this.later(s.until - Date.now());
+        } else if (this.shell.agent) await this.note.forgetLooks();
         await this.shell.post({ type: "sync", id: this.shell.id, path: this.shell.path, src: s.src, places: s.places, busy: this.busy, live: !first || this.busy && Date.now() - s.written < 2e4 });
         this.goThere();
       } while (this.again);
@@ -2692,30 +2696,6 @@ var BoardHost = class {
     clearTimeout(this.rest);
     this.rest = setTimeout(() => this.soon(), ms + 50);
   }
-  /* The board watches the folder of its note: what the program around it watches can miss files in a folder that was itself just made.
-     Such a watcher stays with the folder it was given, so when that one is deleted and made anew, it moves over to the new one. */
-  arm() {
-    this.watcher?.close();
-    this.watcher = void 0;
-    const base = path3.basename(this.note.file).normalize();
-    try {
-      const w = this.watcher = (0, import_node_fs2.watch)(this.note.dir, (_, name) => {
-        if (!name || name.normalize() === base) this.soon();
-      });
-      w.on("error", (e) => {
-        this.shell.note(e);
-        w.close();
-      });
-    } catch (e) {
-      if (e.code !== "ENOENT") throw e;
-    }
-  }
-  replaced = (now, was) => {
-    if (now.ino !== was.ino) {
-      this.arm();
-      this.soon();
-    }
-  };
   /** What the agent reads before it speaks: which board is open, where the person is, what he selected and touched. */
   get told() {
     return path3.join(this.note.dir, ".seen.json");
@@ -2805,10 +2785,46 @@ async function convert(file) {
   return { note, old: others.length ? [file, ...mine.map((n) => path4.join(dir, n))] : [dir] };
 }
 
+// src/watch.ts
+var import_node_fs4 = require("fs");
+var path5 = __toESM(require("path"));
+function watchDisk(file, changed, note) {
+  const dir = path5.dirname(file), base = path5.basename(file).normalize();
+  let watcher;
+  const arm = () => {
+    watcher?.close();
+    watcher = void 0;
+    try {
+      const w = watcher = (0, import_node_fs4.watch)(dir, (_, name) => {
+        if (!name || name.normalize() === base) changed();
+      });
+      w.on("error", (e) => {
+        note(e);
+        w.close();
+      });
+    } catch (e) {
+      if (e.code !== "ENOENT") throw e;
+    }
+  };
+  const replaced = (now, was) => {
+    if (now.ino !== was.ino) {
+      arm();
+      changed();
+    }
+  };
+  arm();
+  (0, import_node_fs4.watchFile)(dir, { interval: 700 }, replaced);
+  return () => {
+    watcher?.close();
+    (0, import_node_fs4.unwatchFile)(dir, replaced);
+  };
+}
+
 // src/obsidian.ts
 var VIEW = "revelio-board";
 var OLD = "revelio-older";
 var TEXT = "markdown";
+var BROWSER = !/\bElectron\//.test(navigator.userAgent);
 var full = (app, file) => app.vault.adapter.getFullPath(file.path);
 var say = (e) => {
   console.error(e);
@@ -2945,13 +2961,16 @@ var BoardView = class _BoardView extends import_obsidian.FileView {
 };
 var Board = class {
   constructor(app, at, file, cam, tell) {
+    this.app = app;
     this.at = at;
     this.cam = cam;
     this.tell = tell;
     const frame = this.frame = at.createEl("iframe", { cls: "revelio-board", attr: { sandbox: "allow-scripts", title: file.basename } });
     this.host = new BoardHost(full(app, file), {
       id: file.path,
-      path: short(full(app, file)),
+      path: BROWSER ? file.path : short(full(app, file)),
+      agent: !BROWSER,
+      watch: (changed) => BROWSER ? this.watchVault(file, changed) : watchDisk(full(app, file), changed, warn),
       post: (m) => frame.contentWindow?.postMessage({ ...m, cam: this.cam }, "*"),
       shown: () => frame.checkVisibility({ opacityProperty: true }),
       copy: (text) => navigator.clipboard.writeText(text),
@@ -2978,6 +2997,13 @@ var Board = class {
     this.deaf?.();
     this.host.dispose();
     this.frame.remove();
+  }
+  /** What Obsidian itself hears about the file. A sync program may put a new one in the place of the old. */
+  watchVault(file, changed) {
+    const { vault } = this.app, hear = (f) => {
+      if (f.path === file.path) changed();
+    }, all = [vault.on("modify", hear), vault.on("create", hear), vault.on("delete", hear)];
+    return () => all.forEach((r) => vault.offref(r));
   }
   listen() {
     this.deaf?.();
@@ -3015,6 +3041,10 @@ var OldBoardView = class extends import_obsidian.FileView {
     this.contentEl.empty();
     const box = this.contentEl.createDiv({ cls: "revelio-older" });
     box.createEl("p", { text: OLDER.text });
+    if (BROWSER) {
+      box.createEl("p", { text: "Open it in Obsidian on your computer to do that." });
+      return;
+    }
     const b = box.createEl("button", { text: OLDER.button, cls: "mod-cta" });
     b.onclick = () => {
       b.disabled = true;
@@ -3025,10 +3055,10 @@ var OldBoardView = class extends import_obsidian.FileView {
     };
   }
   async change(file) {
-    const { vault, fileManager } = this.app, root = vault.adapter.getBasePath(), inside = (p) => path5.relative(root, p).split(path5.sep).join("/"), { note, old } = await convert(full(this.app, file));
+    const { vault, fileManager } = this.app, root = vault.adapter.getBasePath(), inside = (p) => path6.relative(root, p).split(path6.sep).join("/"), { note, old } = await convert(full(this.app, file));
     let made = null;
     for (let n = 0; n < 100 && !(made = vault.getFileByPath(inside(note))); n++) await new Promise((r) => setTimeout(r, 100));
-    if (!made) throw new Error(`${path5.basename(note)} was written, but Obsidian does not list it yet.`);
+    if (!made) throw new Error(`${path6.basename(note)} was written, but Obsidian does not list it yet.`);
     await this.leaf.openFile(made);
     for (const p of old) {
       const f = vault.getAbstractFileByPath(inside(p));
