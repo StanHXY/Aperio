@@ -61,6 +61,16 @@ Every control moves the mechanism itself. Here, the further the draft model `q` 
 
 Download the `.vsix` from [Releases](https://github.com/StanHXY/revelio/releases/latest). In VS Code, run **Extensions: Install from VSIX…** from the Command Palette and pick the file.
 
+<details>
+<summary>Or in Obsidian, on a computer</summary>
+<br>
+
+1. On [GitHub](https://github.com/StanHXY/revelio), choose **Code → Download ZIP** and unpack it. The folder `obsidian/` in it is the whole plugin: `main.js`, `manifest.json` and `styles.css`.
+2. Copy these three files into `<your vault>/.obsidian/plugins/revelio/`. In Obsidian, the folder icon under **Settings → Community plugins** opens `plugins`.
+3. Restart Obsidian. Under **Settings → Community plugins**, allow community plugins if you haven't yet, and turn on **Revelio**.
+
+</details>
+
 **2. Give your agent the skill**
 
 ```
@@ -132,11 +142,12 @@ It writes that folder into `~/.revelio`, a text file with one line that you can 
 | Folder | What is in it |
 |---|---|
 | `src/` | The extension, and the plugin for Obsidian |
+| `obsidian/` | The plugin, ready to be copied into a vault |
 | `web/` | The board |
 | `assets/SKILL.md` | How the agent teaches and draws |
 | `test/` | Tests. `e2e.cjs` and `obsidian.cjs` walk through everything in a real VS Code and a real Obsidian, and need `playwright` and the programs |
 
-`npm install && npm run package` checks types, runs the tests and builds the `.vsix`. The plugin for Obsidian is then in `dist/obsidian/`.
+`npm install && npm run package` checks types, runs the tests and builds the `.vsix` and the plugin for Obsidian in `obsidian/`. Its `main.js` is made from `src/` and `web/`: don't edit it, commit it.
 
 </details>
 

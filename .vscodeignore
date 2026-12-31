@@ -7,7 +7,6 @@ tsconfig.json
 package-lock.json
 assets/SKILL.md
 dist/test/**
-dist/obsidian/**
 obsidian/**
 *.vsix
 shots/**
