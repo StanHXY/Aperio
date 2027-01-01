@@ -11,7 +11,7 @@ fs.writeFileSync('dist/board.html', `<!DOCTYPE html><html lang="zh"><head><meta 
 <div class="tip" id="tip" role="status"></div></main>
 ${['web/base.js', 'web/three.min.js', `${katex}/katex.min.js`, 'node_modules/marked/marked.min.js'].map(script).join('\n')}
 <script>window.KATEX_RENDER = (s) => String(s).replace(/\\$([^$]+)\\$/g, (_, m) => katex.renderToString(m, { throwOnError: false, strict: false }));</script>
-${['web/element.js', 'web/lay.js', 'web/stage.js', 'web/wire.js', 'web/board.js'].map(script).join('\n')}</body></html>`);
+${['web/element.js', 'web/lay.js', 'web/stage.js', 'web/plates.js', 'web/wire.js', 'web/board.js'].map(script).join('\n')}</body></html>`);
 /* the same board as a plugin for Obsidian: the page travels inside the script, so the three files in obsidian/ are all of it. They are kept in the repository, ready to be copied into a vault */
 await build({ entryPoints: ['src/obsidian.ts'], outfile: 'obsidian/main.js', bundle: true, platform: 'node', target: 'chrome120', format: 'cjs', external: ['obsidian', 'electron'], loader: { '.html': 'text' }, minify: false });
 /* VS Code's page for the extension can only load pictures from the web; this one has to work offline, so it goes without */

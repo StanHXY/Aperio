@@ -14,7 +14,7 @@ export type Place = { x?: number; y?: number; w?: number; h?: number };
 export type Snapshot = { src: string; places: Record<string, Place>; written: number; until: number };
 export type Edited = { ok: true } | { ok: false; text: string; note: string };
 
-/** Whoever writes looks at the result within this time. */
+/** Whoever writes looks at the result within this time; who has only written the names is still reading up on it, and that can take longer. */
 export const AT_WORK = 10 * 60_000;
 const missing = (e: unknown): boolean => ['ENOENT', 'ENOTDIR'].includes((e as NodeJS.ErrnoException).code ?? '');
 const pause = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
@@ -44,8 +44,8 @@ export class BoardNote {
   private written(st: Stats | undefined): number { const mine = own.get(this.file); return !st ? 0 : mine && mine.at === st.mtimeMs ? mine.written : st.mtimeMs; }
 
   async read(): Promise<Snapshot> {
-    const { src, st } = await this.text(), written = this.written(st), draft = split(src).items.some((q) => parse(q.src).rel.draft);
-    return { src, places: await this.places(), written, until: draft ? Infinity : written ? written + AT_WORK : 0 };
+    const { src, st } = await this.text(), written = this.written(st), all = split(src).items.map((q) => parse(q.src)), draft = all.some((f) => f.rel.draft), begun = !!all.length && all.every((f) => !f.kind && !f.text);
+    return { src, places: await this.places(), written, until: draft ? Infinity : written ? written + (begun ? 6 : 1) * AT_WORK : 0 };
   }
 
   private async places(): Promise<Record<string, Place>> {

@@ -26,10 +26,12 @@
     typeset.set(key, r); return r;
   }
   const formulas = (text, put) => text.replace(/\$\$([\s\S]+?)\$\$/g, (_, m) => put(math(m.trim(), true), m.trim())).replace(/\$([^\n$]+?)\$/g, (_, m) => put(math(m.trim(), false), m.trim()));
+  /* a line right under a table that has no cells is no row of it, but what the text goes on with */
+  const TABLE = /((?:^|\n)[^\n]*\|[^\n]*\n[ \t]*\|?[ \t]*:?-+:?[ \t]*\|[-:| \t]*(?:\n[^\n]*\|[^\n]*)*)\n(?=[^\n|]*[^\s|][^\n|]*(?:\n|$))/g;
   function md(src) {
-    const held = [], s = formulas(src, (q) => '\u0001' + (held.push(q) - 1) + '\u0001');
+    const held = [], s = formulas(src, (q) => '\u0001' + (held.push(q) - 1) + '\u0001').replace(TABLE, '$1\n\n');
     const tall = (t) => { const l = [...t.matchAll(/\u0001(\d+)\u0001/g)].map((q) => held[+q[1]]).filter((q) => q.up); return l.length ? ` style="--up:${Math.max(...l.map((q) => q.up)).toFixed(3)};--down:${Math.max(...l.map((q) => q.down)).toFixed(3)}"` : ''; };
-    return marked.parse(safe(s).replace(/\]\(#([^)\n]+)\)/g, (_, to) => `](#${to.split(',').map((n) => n.trim()).join(',').replace(/\s/g, '%20')})`)).replace(/<a href="#([^"]+)"[^>]*>([\s\S]*?)<\/a>([，。；：、！？）,.;:!?)]?)/g, (_, id, t, end) => { const w = `<span class="ref" data-ref="${id}"${tall(t)}>${t}</span>`; return end ? `<span class="hold">${w}${end}</span>` : w; }).replace(/href="(?!https:)[^"]*"/g, '').replace(/<a /g, '<a target="_blank" rel="noopener" ').replace(/<table>/g, '<div class="tb"><table>').replace(/<\/table>/g, '</table></div>').replace(/\u0001(\d+)\u0001([，。；：、！？）,.;:!?)]?)/g, (_, i, end) => { const h = held[+i].html; return end && !h.includes('katex-display') && h.split('class="base"').length < 3 ? `<span class="hold">${h}${end}</span>` : h + end; });   // no line begins with the mark that ends the one before
+    return marked.parse(safe(s).replace(/\]\(#([^)\n]+)\)/g, (_, to) => `](#${to.split(',').map((n) => n.trim()).join(',').replace(/\s/g, '%20')})`)).replace(/<a href="#([^"]+)"[^>]*>([\s\S]*?)<\/a>([，。；：、！？）,.;:!?)]?)/g, (_, id, t, end) => { const w = `<span class="ref" data-ref="${id}"${tall(t)}>${t}</span>`; return end && /\u0001$/.test(t) && t.replace(/\u0001\d+\u0001/g, '').length < 14 ? `<span class="hold">${w}${end}</span>` : w + end; }).replace(/href="(?!https:)[^"]*"/g, '').replace(/<a /g, '<a target="_blank" rel="noopener" ').replace(/<table>/g, '<div class="tb"><table>').replace(/<\/table>/g, '</table></div>').replace(/\u0001(\d+)\u0001([，。；：、！？）,.;:!?)]?)/g, (_, i, end) => { const h = held[+i].html; return end && !h.includes('katex-display') && h.split('class="base"').length < 3 ? `<span class="hold">${h}${end}</span>` : end && !h.includes('katex-display') && /(<\/span>){3}$/.test(h) ? h.slice(0, -21) + `<span class="end">${end}</span>` + h.slice(-21) : h + end; });   // no line begins with the mark that ends the one before
   }
 
   /* a name can hold a formula too; written again only when it changes, since names are set with every layout */
@@ -127,11 +129,12 @@
   }
   async function rehearse(e, shoot, now = () => E.get(e.id) === e) {
     if (!e.f.kind) return; const flat = e.f.kind === '2d'; if (!flat && !shoot) return;
-    const uid = e.id + '~shot' + ++shots, box = el('div', 'shot', root), fig = el('div', 'stage', box), ctl = el('div', 'sc-ctl', box), late = [], told = (m, room) => (room ? `inside "${room.name}": ${m}` : m), seen = [], lit = new Set(), light = () => { for (const n of REVELIO.shown(uid, [...e.parts].filter((n) => !lit.has(n)))) lit.add(n); }, snap = async (name, room) => { if (!shoot || seen.length >= 8) return; const png = await REVELIO.picture(uid); if (png && !seen.some((q) => q[0] === png)) seen.push([png, (room ? room.name + ': ' : '') + name]); }, mark = (l, room) => { for (const m of l) if (!e.marks.some((k) => k.startsWith(told(m, room)))) e.marks.push(told(m, room)); }; let turned = [], at = null; const learn = (n, room) => { const all = turned.map((k) => k.now()), k = n ? turned.findIndex((q) => q.n.contains(n)) : -1; for (const [p, says] of REVELIO.seen(uid, [...e.parts])) { if (!at.of.has(p)) at.of.set(p, []); at.of.get(p).push({ k, all, says, room: room && room.at.map((q) => q.name) }); } };
+    const uid = e.id + '~shot' + ++shots, box = el('div', 'shot', root), fig = el('div', 'stage', box), ctl = el('div', 'sc-ctl', box), late = [], told = (m, room) => (room ? `inside "${room.name}": ${m}` : m), seen = [], lit = new Set(), odd = new Set(), tint = { n: 0 }, light = () => { for (const n of REVELIO.shown(uid, [...e.parts].filter((n) => !lit.has(n)))) lit.add(n); hues(); }, hues = () => { if (e.f.rel.colors === 'own') return; for (const c of REVELIO.strange(uid)) odd.add(c); const [such, of] = REVELIO.tinted(uid); if (such.length > tint.n) Object.assign(tint, { n: such.length, of, such: such[0] }); }, snap = async (name, room) => { if (!shoot || seen.length >= 8) return; const png = await REVELIO.picture(uid); if (png && !seen.some((q) => q[0] === png)) seen.push([png, (room ? room.name + ': ' : '') + name]); }, mark = (l, room) => { for (const m of l) if (!e.marks.some((k) => k.startsWith(told(m, room)))) e.marks.push(told(m, room)); }; let turned = [], at = null; const learn = (n, room) => { const all = turned.map((k) => k.now()), k = n ? turned.findIndex((q) => q.n.contains(n)) : -1; for (const [p, says] of REVELIO.seen(uid, [...e.parts])) { if (!at.of.has(p)) at.of.set(p, []); at.of.get(p).push({ k, all, says, room: room && room.at.map((q) => q.name) }); } };
     try {
       await raise(e, { uid, box, fig, live: false, still: true, errs: e.trial || [], alive: () => true }); e.parts = REVELIO.parts(uid); e.written = REVELIO.written(uid); e.held = new Set(REVELIO.rooms(uid).map((r) => r.name));
       if (flat) { REVELIO.fit(uid); e.marks = REVELIO.faults(uid); light(); turned = knobs(ctl); at = { first: turned.map((k) => k.now()), of: new Map() }; learn(); }
-      if (shoot) { const png = await REVELIO.picture(uid); if (png) late.push([png]); }
+      else { e.marks = []; hues(); }
+      if (shoot) { const png = await REVELIO.picture(uid); if (png) late.push([png], [await REVELIO.picture(uid, true), 'bare'], [await REVELIO_PLATES.around(png), 'beside']); }
       if (flat) { REVELIO.fit(uid); for (const p of REVELIO.places(uid).slice(0, 8)) { REVELIO.stand(uid, p.at); light(); if (p.room) mark(REVELIO.faults(uid, p.room), p.room); const png = shoot && await REVELIO.picture(uid); if (png) late.push([png, p.name]); } REVELIO.stand(uid, null); }
       if (flat && REVELIO.fit(uid)) {
         const tried = (f, doing) => { hears = []; f(); mark([...new Set(hears)].map((m) => `${m} (${doing})`)); hears = null; }, rooms = REVELIO.rooms(uid);
@@ -148,6 +151,9 @@
         REVELIO.stand(uid, null); if (seen.length > 1) { const png = await REVELIO.together(seen); if (png) late.push([png, 'controls']); }
         e.frame = REVELIO.fit(uid);
       }
+      /* a coloured word here and there is fine; as a habit it takes the colour from the things */
+      if (tint.n > 2 && tint.n > tint.of / 4) e.marks.push(`${tint.n} of its ${tint.of} labels are coloured, such as "${tint.such}". Where so many are, colour no longer tells him which thing is meant: white and gray for the writing, and colour at most for the one or two he has to find first`);
+      if (odd.size) e.marks.unshift(`${odd.size > 1 ? `${odd.size} colours are` : 'a colour is'} not the board's, such as ${[...odd][0]}: it has CW.C.lilac, CW.C.orange and CW.C.blue, and what should be weaker is the same one with less opacity. Only where colour itself is the subject do others belong; then "colors: own" goes into the comment under the name`);
       e.dark = flat ? [...e.parts].filter((n) => !lit.has(n)) : []; e.ways = at;
     } catch (x) { console.warn('rehearsal of ' + e.id, x); } finally { REVELIO.close(uid); box.remove(); }
     if (now()) { store.faults(wrong(), true); for (const [png, name] of late) store.look(e.id, png, name); }   // the picture comes last: when it is there, everything about it has been said
@@ -236,8 +242,8 @@ if (e.edit) e.edit.latest(f.text); tell(e);
   /* ---- where things go: the main line runs down, a detour grows out to the right, parts of one whole stay close ---- */
   let frame = 0; const soon = () => { if (!frame) frame = requestAnimationFrame(() => { frame = 0; layout(); }); };
   /* a formula is seen whole: where the column is narrower than it, it is set smaller, and only a very long one still has to be scrolled */
-  const squeeze = (box) => { for (const d of box.querySelectorAll('.katex-display')) { const w = d.clientWidth; if (!w || d.fits === w) continue; d.style.fontSize = ''; d.fits = w; const k = w / d.scrollWidth; if (k < 1) d.style.fontSize = Math.max(.62, k * .99) * 100 + '%'; } };
-  document.fonts.addEventListener('loadingdone', () => { for (const d of world.querySelectorAll('.katex-display')) d.fits = 0; for (const e of E.values()) e.titled = null; soon(); });   // measured before its letters were there, it would seem narrower than it is
+  const squeeze = (box) => { for (const d of box.querySelectorAll('.katex-display, .tb')) { const w = d.clientWidth, t = d.classList.contains('tb') ? d.firstElementChild : d; if (!w || d.fits === w) continue; t.style.fontSize = ''; d.fits = w; const k = w / d.scrollWidth; if (k < 1) t.style.fontSize = t === d ? Math.max(.62, k * .99) * 100 + '%' : Math.max(.72, k * .97) * parseFloat(getComputedStyle(t).fontSize) + 'px'; } };
+  document.fonts.addEventListener('loadingdone', () => { for (const d of world.querySelectorAll('.katex-display, .tb')) d.fits = 0; for (const e of E.values()) e.titled = null; soon(); });   // measured before its letters were there, it would seem narrower than it is
   /* how far an element reaches: its picture and its words, wherever he put them, and above them all its title */
   function measure(e) {
     extent(e); const k = kOf(e), span = e.w - e.l, t = e.top.style, is = [e.hd.wrote, e.out.hidden ? '' : e.out.wrote, k, span].join('\n'), at = e.l + ' ' + e.t;
@@ -483,12 +489,14 @@ if (e.edit) e.edit.latest(f.text); tell(e);
   document.addEventListener('selectionchange', say);
 
   /* ---- one state of the note in, one state of the person out; how they travel is the wire's business ---- */
-  function reset(id) { gen.n++; line = Promise.resolve(); for (const k of [...E.keys()]) drop(k); board = { title: '', route: [], lead: '', twins: [] }; boardId = id; drafts.clear(); wanted.clear(); picked.clear(); view.touched = []; before = null; }
-  let latest = null;
+  function reset(id) { gen.n++; line = Promise.resolve(); for (const k of [...E.keys()]) drop(k); board = { title: '', route: [], lead: '', twins: [] }; boardId = id; drafts.clear(); wanted.clear(); picked.clear(); view.touched = []; before = null; shown = false; }
+  let latest = null, shown = false;
   function sync(s) {   // s: { id, path, src, places, cam, live, busy }
     atWork = !!s.busy;
     const opening = s.id !== boardId, bare = !opening && !E.size; if (opening) { reset(s.id); places = s.places || {}; } home = s.path; board = read(s.src); const { files } = board; rank = new Map(files.map(([id], i) => [id, i])); const have = new Set(files.map((x) => x[0])); for (const k of [...E.keys()]) if (!have.has(k)) drop(k); for (const k of [...drafts.keys()]) if (!have.has(k)) drafts.delete(k); latest = s;
-    const p = take(files, s.live, s.busy); layout(); if (opening) { if (s.cam) { Object.assign(cam, s.cam); paint(); } else requestAnimationFrame(() => start(0)); } else if (bare && E.size) requestAnimationFrame(() => start(0)); return p.then(soon);
+    const p = take(files, s.live, s.busy); layout(); if (opening) { if (s.cam) { Object.assign(cam, s.cam); paint(); } else requestAnimationFrame(() => start(0)); } else if (bare && E.size) requestAnimationFrame(() => start(0));
+    if (!atWork) shown = false; else if (!shown) { shown = true; void p.then(REVELIO_PLATES.sheets).then((all) => { for (const [name, png] of all) if (atWork) store.look(name, png); }); }   // what the agent sees the style of the board by, there as long as it is at work
+    return p.then(soon);
   }
   new ResizeObserver(() => { fitWords(); layout(); }).observe(root); fitWords(); paint();
   /* a link led him to one element */

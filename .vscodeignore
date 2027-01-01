@@ -12,5 +12,6 @@ obsidian/**
 shots/**
 assets/readme/**
 lab/**
+style/**
 README.md
 .gitignore

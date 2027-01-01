@@ -260,21 +260,21 @@ const REVELIO = (() => {
         try { draw(); } finally { [host, g, S.ctl] = was; S.g = g; r.show(); }
         rec.parts.set(r.name, () => [...seen, frame]);
       },
-      /* a connection that carries something: a quiet line with its head, and light that keeps running along it the way it goes. Nothing travels across the picture, and it never begins anew */
+      /* a connection: a line with its head, that stands still, in its colour if it has one. on(true): something passes now, and light keeps running along it the way it goes; on(false): nothing does, and it steps back. Nothing travels across the picture, and it never begins anew */
       flow(pts, o = {}) {
         const G = CW.el('g', { fill: 'none', 'stroke-linejoin': 'round', 'data-flow': o.name || '' }, o.in || g), way = CW.el('path', { 'data-way': '', stroke: hex(o.track || 'gray'), 'stroke-width': 1.4, 'stroke-opacity': .5 }, G), head = CW.el('path', { fill: hex(o.track || 'gray'), 'fill-opacity': .8, d: 'M0,0L-8,-3.6L-8,3.6z' }, G),
           light = CW.el('g', { 'data-light': '', 'stroke-linecap': 'round', stroke: hex(o.color || 'lilac'), opacity: 0 }, G), beams = [[7, .16, 30], [2.4, .5, 30], [2.4, 1, 12]].map(([w, a, l]) => ({ l, p: CW.el('path', { 'stroke-width': w, 'stroke-opacity': a }, light) })), hand = CW.el('path', { stroke: '#000', 'stroke-opacity': 0, 'stroke-width': 18, 'pointer-events': 'stroke' }, G);
-        let on = false, looping = false; const room = host;
+        let on = null, looping = false, asked = false; const room = host, show = () => { const own = asked || (on === null && o.color), c = hex(own ? o.color || 'lilac' : o.track || 'gray'); way.setAttribute('stroke', c); way.setAttribute('stroke-opacity', asked ? 1 : own ? .85 : .5); head.setAttribute('fill', c); };
         const put = (p) => {   // corners are rounded, as far as the way to the next one allows
           let d = `M${p[0]}`; for (let i = 1; i < p.length - 1; i++) { const [a, b, c] = [p[i - 1], p[i], p[i + 1]], u = Math.hypot(a[0] - b[0], a[1] - b[1]) || 1, w = Math.hypot(c[0] - b[0], c[1] - b[1]) || 1, r = Math.min(10, u / 2, w / 2); d += `L${b[0] + (a[0] - b[0]) * r / u},${b[1] + (a[1] - b[1]) * r / u}Q${b}  ${b[0] + (c[0] - b[0]) * r / w},${b[1] + (c[1] - b[1]) * r / w}`; }
           const e = p[p.length - 1], f = p[p.length - 2]; d += `L${e}`; way.setAttribute('d', d); for (const b of beams) b.p.setAttribute('d', d); hand.setAttribute('d', d); head.setAttribute('transform', `translate(${e}) rotate(${Math.atan2(e[1] - f[1], e[0] - f[0]) * 180 / Math.PI})`); 
         };
         /* the light has a bright front and a tail; the clock is the picture's own, so two lines that meet run in step */
         put(pts); const EACH = 104, at = (t) => { for (const { l, p } of beams) { p.setAttribute('stroke-dasharray', `${l} ${EACH - l}`); p.setAttribute('stroke-dashoffset', l - (t * 62) % EACH); } };
-        const H = { obj: G, light, set(p) { put(p); return H; }, ask(v) { way.setAttribute('stroke-opacity', v ? 1 : .5); way.setAttribute('stroke', v ? hex(o.color || 'lilac') : hex(o.track || 'gray')); return H; }, color(c) { o.color = c; light.setAttribute('stroke', hex(c)); return H; }, run: () => Promise.resolve(),
-          on(v = true) { on = !!v; const lit = on && !S.still && !instant(); light.setAttribute('opacity', on && (lit || S.still) ? .8 : 0); if (on && S.still) at(1.2);   // at rest it shows its colour all the same
+        const H = { obj: G, light, set(p) { put(p); return H; }, ask(v) { asked = !!v; show(); return H; }, color(c) { o.color = c; light.setAttribute('stroke', hex(c)); show(); return H; }, run: () => Promise.resolve(),
+          on(v = true) { on = !!v; show(); const lit = on && !S.still && !instant(); light.setAttribute('opacity', on && (lit || S.still) ? .8 : 0); if (on && S.still) at(1.2);   // at rest it shows its colour all the same
              if (lit && !looping) { looping = true; at(performance.now() / 1000); st.loop(() => at(performance.now() / 1000), 0, () => on && rec.on && (!room || room.here) && api.near(svgOf())); } else if (lit) st.wake(); return H; } };
-        return H.on(true);
+        show(); return H;
       },
       /* things and what they come out of; the board finds the places, writes the names and lays the connections */
       /* a name for something drawn, by which the words can point at it; what `lay` places has one already */
@@ -334,18 +334,18 @@ const REVELIO = (() => {
   /* a png of a scene as it stands, a little wider than its frame so that what is cut off shows too */
   const LOOK = ['fill', 'fill-opacity', 'stroke', 'stroke-width', 'stroke-dasharray', 'opacity', 'visibility', 'font-family', 'font-size', 'font-weight', 'font-style', 'letter-spacing', 'text-anchor', 'dominant-baseline', 'image-rendering'];
   const sheet = (w, h, W) => { const c = document.createElement('canvas'); c.width = W; c.height = Math.round(W * h / w); const g = c.getContext('2d'); g.fillStyle = BG; g.fillRect(0, 0, c.width, c.height); return [c, g]; };
-  api.picture = async (uid) => {
+  api.picture = async (uid, bare) => {   // bare: without anything written in it
     const sc = scenes[uid]; if (!sc) return null;
     if (sc.svg) {
       const svg = sc.svg, copy = svg.cloneNode(true), styled = 'text, tspan, [data-flow], [class], [style], [fill*="var("], [stroke*="var("]', b = svg.viewBox.baseVal, m = 14, w = b.width + 2 * m, h = b.height + 2 * m;
-      const from = svg.querySelectorAll(styled), to = copy.querySelectorAll(styled); from.forEach((n, i) => { const s = getComputedStyle(n); for (const k of LOOK) { const v = s.getPropertyValue(k); if (v && k !== 'visibility') to[i].style.setProperty(k, v); } });
+      const from = svg.querySelectorAll(styled), to = copy.querySelectorAll(styled); from.forEach((n, i) => { const s = getComputedStyle(n); for (const k of LOOK) { const v = s.getPropertyValue(k); if (v && k !== 'visibility') to[i].style.setProperty(k, v); } }); if (bare) for (const n of copy.querySelectorAll('text, foreignObject')) n.remove();
       const [c, g] = sheet(w, h, Math.round(Math.min(2000, Math.max(1200, w * 1.55)))); copy.removeAttribute('class'); copy.removeAttribute('style'); for (const [k, v] of Object.entries({ xmlns: CW.NS, viewBox: `${b.x - m} ${b.y - m} ${w} ${h}`, width: c.width, height: c.height })) copy.setAttribute(k, v);
       const img = new Image(); await new Promise((ok, no) => { img.onload = ok; img.onerror = () => no(new Error('svg')); img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(new XMLSerializer().serializeToString(copy)); });
       g.drawImage(img, 0, 0); return c.toDataURL('image/png');
     }
     const st = sc.st, w = st.host.clientWidth, h = st.host.clientHeight; if (!w || !h) return null; st.apply(); st.draw(performance.now(), true);
     const W = 1400, [c, g] = sheet(w, h, W), k = W / w; g.drawImage(st.canvas, 0, 0, c.width, c.height); g.textAlign = 'center'; g.textBaseline = 'middle'; g.shadowColor = BG; g.shadowBlur = 6 * k;
-    for (const l of st.labels) { const at = /translate\(([-\d.]+)px, ?([-\d.]+)px\)$/.exec(l.el.style.transform); if (!at || l.el.style.display === 'none' || l.el.style.visibility === 'hidden') continue;
+    if (!bare) for (const l of st.labels) { const at = /translate\(([-\d.]+)px, ?([-\d.]+)px\)$/.exec(l.el.style.transform); if (!at || l.el.style.display === 'none' || l.el.style.visibility === 'hidden') continue;
       const s = getComputedStyle(l.el), math = l.el.querySelectorAll('.katex-mathml'); math.forEach((n) => n.remove()); g.font = `${parseFloat(s.fontSize) * k}px ${s.fontFamily}`; g.fillStyle = s.color; g.fillText(l.el.textContent, at[1] * k, at[2] * k); }
     return c.toDataURL('image/png');
   };
@@ -411,6 +411,22 @@ const REVELIO = (() => {
   };
   /* the frame of a scene: measured here, or known from before */
   api.fit = (uid, known) => { const sc = scenes[uid]; if (!sc || !sc.s2) return null; sc.s2.fit(known); return sc.s2.asked ? null : sc.s2.drawn; };
+  /* colours that are not the board's: neither one of its own nor one between two of them, or between one and the ground */
+  const pen = document.createElement('canvas').getContext('2d', { willReadFrequently: true }), judged = new Map(), rgb = (c) => { pen.clearRect(0, 0, 1, 1); pen.fillStyle = '#000'; pen.fillStyle = c; pen.fillRect(0, 0, 1, 1); return [...pen.getImageData(0, 0, 1, 1).data].slice(0, 3); };
+  const foreign = (c) => {
+    if (judged.has(c)) return judged.get(c); const solid = String(c).replace(/^(rgb|hsl)a?\(([^)]*)\)$/, (_, f, l) => `${f}(${l.split(/[,/]/).slice(0, 3).join()})`), q = rgb(solid), hues = ['lilac', 'orange', 'blue'].map((k) => rgb(C[k])), all = [...hues, rgb(BG)];
+    const off = (a, b) => { const d = b.map((v, i) => v - a[i]), t = Math.max(0, Math.min(1, d.reduce((n, v, i) => n + v * (q[i] - a[i]), 0) / (d.reduce((n, v) => n + v * v, 0) || 1))); return Math.hypot(...a.map((v, i) => v + d[i] * t - q[i])); }, is = Math.max(...q) - Math.min(...q) > 24 && !hues.some((a) => all.some((b) => off(a, b) < 6)); judged.set(c, is); return is;
+  };
+  api.strange = (uid) => {
+    const sc = scenes[uid], out = new Set(); if (!sc) return out; const see = (c) => { if (c && !/^(none|transparent|currentcolor|inherit|url|context|var)/i.test(c) && foreign(c)) out.add(c); };
+    if (sc.svg) { for (const n of sc.svg.querySelectorAll('[fill], [stroke], [style], stop')) for (const k of ['fill', 'stroke', 'stop-color']) see(n.style.getPropertyValue(k) || n.getAttribute(k)); return out; }
+    const c = new T.Color(); sc.st.world.traverse((o) => { const m = o.material, v = o.instanceColor || (m && m.vertexColors && o.geometry.attributes.color); if (v) for (let i = 0, k = Math.max(1, Math.floor(v.count / 200)); i < v.count; i += k) see('#' + c.setRGB(v.getX(i), v.getY(i), v.getZ(i)).getHexString()); else if (m) for (const q of [m].flat()) if (q.color) see('#' + q.color.getHexString()); }); return out;
+  };
+  /* the labels in it that are coloured, and how many there are, each name once: two things told apart by colour all through a picture are two; a bare number is none, it may wear what its block wears */
+  api.tinted = (uid) => {
+    const sc = scenes[uid]; if (!sc) return [[], 0]; const top = sc.svg || (sc.st && sc.st.layer), there = (n) => { for (; n && n !== top; n = n.parentNode) { const c = getComputedStyle(n); if (c.display === 'none' || +c.opacity < .02) return false; } return true; }, all = sc.svg ? [...sc.svg.querySelectorAll('text, foreignObject > *')] : sc.st ? sc.st.labels.map((l) => l.el) : [], words = all.filter((n) => /[^\d\s.,+−-]/.test(n.textContent) && there(n));
+    const hue = (n) => { const s = getComputedStyle(n), q = rgb(n.tagName === 'text' ? s.fill : s.color); return Math.max(...q) - Math.min(...q) > 48; }; const names = (l) => [...new Set(l.map((n) => n.textContent.trim().replace(/\s+/g, ' ').slice(0, 40)))]; return [names(words.filter(hue)), names(words).length];
+  };
   /* what is plainly wrong with a drawing at rest, whatever it shows: words on words, a line through words or through a block, words too small for the window he sees it in */
   api.faults = (uid, room = null) => {   // of the whole, or of what is inside a place, seen from there: each is one picture, judged at its own size
     const sc = scenes[uid]; if (!sc || !sc.s2) return []; const svg = room ? room.frame : sc.svg, base = svg.getCTM(); if (!base) return []; const back = base.inverse(), whole = sc.s2.drawn || { w: 860, h: 480 }, F = room ? room.view(whole) : whole, out = [];
