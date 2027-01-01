@@ -66,8 +66,8 @@ Download the `.vsix` from [Releases](https://github.com/StanHXY/revelio/releases
 <summary>Or in Obsidian, on a computer</summary>
 <br>
 
-1. On [GitHub](https://github.com/StanHXY/revelio), choose **Code → Download ZIP** and unpack it. The folder `obsidian/` in it is the whole plugin: `main.js`, `manifest.json` and `styles.css`.
-2. Copy these three files into `<your vault>/.obsidian/plugins/revelio/`. In Obsidian, the folder icon under **Settings → Community plugins** opens `plugins`.
+1. Download `revelio-obsidian-….zip` from [Releases](https://github.com/StanHXY/revelio/releases/latest) and unpack it. The folder `revelio/` in it is the whole plugin.
+2. Put this folder into `<your vault>/.obsidian/plugins/`. In Obsidian, the folder icon under **Settings → Community plugins** opens `plugins`.
 3. Restart Obsidian. Under **Settings → Community plugins**, allow community plugins if you haven't yet, and turn on **Revelio**.
 
 </details>
@@ -75,7 +75,7 @@ Download the `.vsix` from [Releases](https://github.com/StanHXY/revelio/releases
 **2. Give your agent the skill**
 
 ```
-curl -fsSL --create-dirs -o ~/.claude/skills/revelio/SKILL.md https://raw.githubusercontent.com/StanHXY/revelio/main/assets/SKILL.md
+curl -fsSL --create-dirs -o ~/.claude/skills/revelio/SKILL.md https://github.com/StanHXY/revelio/releases/latest/download/SKILL.md
 ```
 
 This is for Claude Code. For Codex, write `~/.agents/skills/revelio/SKILL.md` instead.
@@ -183,6 +183,8 @@ It writes that folder into `~/.revelio`, a text file with one line that you can 
 | `test/` | Tests. `e2e.cjs`, `obsidian.cjs` and `browser.cjs` walk through everything in a real VS Code, a real Obsidian and Obsidian in a browser, and need `playwright` and the programs |
 
 `npm install && npm run package` checks types, runs the tests and builds the `.vsix` and the plugin for Obsidian in `obsidian/`. Its `main.js` is made from `src/` and `web/`: don't edit it, commit it.
+
+A release makes itself: once a new version in `package.json` is on main, with its part in `CHANGELOG.md`, [`release.yml`](.github/workflows/release.yml) builds and tests it and puts out the extension, the plugin and the skill.
 
 </details>
 

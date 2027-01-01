@@ -1,0 +1,36 @@
+# Builds and tests what is on main. A version in package.json that isn't out yet becomes a release, with all its parts.
+name: Release
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: release
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      # no token stays behind in the checkout, where a package being installed could take it
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: npm run package
+      - name: The plugin in the repository is the one its sources make
+        run: git diff --exit-code --stat -- obsidian
+      - name: Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          v=$(node -p "require('./package.json').version")
+          test "$v" = "$(node -p "require('./obsidian/manifest.json').version")"
+          if gh api "repos/$GITHUB_REPOSITORY/releases" --paginate --jq '.[].tag_name' | grep -qxF "v$v"; then echo "$v is out already"; exit 0; fi
+          mkdir -p out/revelio && cp obsidian/* out/revelio/
+          (cd out && zip -qr "revelio-obsidian-$v.zip" revelio)
+          awk -v h="## $v" '$0 == h { on = 1; next } /^## / { on = 0 } on' CHANGELOG.md > out/notes.md
+          grep -q . out/notes.md || { echo "CHANGELOG.md says nothing about $v"; exit 1; }
+          gh release create "v$v" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Revelio $v" --notes-file out/notes.md "revelio-$v.vsix" "out/revelio-obsidian-$v.zip" assets/SKILL.md
