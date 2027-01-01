@@ -10,6 +10,7 @@ concurrency: release
 jobs:
   release:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       # no token stays behind in the checkout, where a package being installed could take it
       - uses: actions/checkout@v6

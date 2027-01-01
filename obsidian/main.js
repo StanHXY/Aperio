@@ -424,15 +424,17 @@ html, body { height: 100%; margin: 0; } body { padding: 0; overflow: hidden; bac
 /* a picture and its words both stand free on the board. --fig is the picture's own width */
 .el { --k: 1; --fig: 860px; --half: calc(var(--fig) + 48px); position: absolute; left: 0; top: 0; width: max(900px, var(--half)); box-sizing: border-box; display: flex; flex-direction: column; }
 .pic { position: relative; flex: none; width: var(--half); } .pane { position: relative; border-radius: 16px; overflow: hidden; } .pic:has(> .pane > .stage[hidden]) { display: none; }
-/* the one frame: around the picture or around a box of its words, whichever he took hold of. It is all that shows what is chosen; the ground stays as it is. Where it can be made another size it has a small bar to take it by */
-.pane::before, .say > .grip::before { content: ''; position: absolute; inset: 0; z-index: 1; padding: 1.25px; border-radius: inherit; background: radial-gradient(62% 90% at 50% 0, rgba(246,245,250,.85), rgba(236,235,242,.26) 62%, rgba(236,235,242,.14)); -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); opacity: 0; transition: opacity .3s var(--ease); pointer-events: none; }
-.pic.sel > .pane::before, .say.sel > .grip::before { opacity: 1; }
-.grip i::after { content: ''; position: absolute; z-index: 2; border-radius: 2px; background: #dcdbe2; opacity: 0; transition: opacity .3s var(--ease); } .say.sel > .grip i::after { opacity: 1; } .grip :is([data-g=e], [data-g=w])::after { top: calc(50% - 13px); width: 3px; height: 26px; } .grip [data-g=e]::after { right: -1px; } .grip [data-g=w]::after { left: -1px; } .grip [data-g=s]::after { left: calc(50% - 13px); bottom: -1px; width: 26px; height: 3px; }
+/* what he chose has nothing put around it. Its point on the way is lit, here and in the small tree, and where he likes it so the others step back; the one he points at comes forward again */
+#links .ring, #rail .ring { fill: none; stroke: #c9c0ff; opacity: 0; transition: opacity .5s var(--ease); } #links .ring { r: calc(8px / var(--z, 1)); stroke-width: calc(1.1px / var(--z, 1)); paint-order: normal; } #links .ring.on, #rail .ring.on { opacity: 1; }
+#links .dot { transition: fill .5s var(--ease); } #links .dot.on { fill: #fff; } #links .only:not(.on) { opacity: 0; }
+.el { transition: opacity .7s var(--ease); } .apart .el:not(.on) { opacity: .3; } .apart .el:not(.on):hover { opacity: 1; transition: opacity .35s var(--ease) .12s; }
+/* a box of words he took hold of has small bars, where it can be made another size */
+.grip i::after { content: ''; position: absolute; z-index: 2; border-radius: 2px; background: rgba(236,235,242,.5); opacity: 0; transition: opacity .3s var(--ease); } .say.sel > .grip i::after { opacity: 1; } .grip :is([data-g=e], [data-g=w])::after { top: calc(50% - 13px); width: 3px; height: 26px; } .grip [data-g=e]::after { right: -1px; } .grip [data-g=w]::after { left: -1px; } .grip [data-g=s]::after { left: calc(50% - 13px); bottom: -1px; width: 26px; height: 3px; }
 /* the title of an element: there is one, and it has one place, beside its point on the way. Seen from further off it keeps the size at which it can be read (--s), and grows around the middle of its last line, so the point and the title never part */
 .title { --s: max(1, calc(.5 / (var(--k) * var(--z, 1)))); position: absolute; width: max-content; max-width: max(calc(var(--span, 640px) / var(--s)), calc(170px / (var(--s) * var(--z, 1)))); padding: 0 0 calc(12px * var(--k)); transform-origin: 0 calc(100% - 30.75px * var(--k)); transform: translateX(max(0px, calc(13px / var(--z, 1) - 28px))) scale(var(--s)); }
 .el h2 { margin: 0; font-size: calc(30px * var(--k)); line-height: 1.25; font-weight: 600; letter-spacing: -.024em; text-wrap: balance; cursor: default; } #w.far .el h2 { cursor: pointer; }
 /* what it is called for the agent: under the picture, and on a box of words when the pointer is there */
-.addr { position: absolute; right: 6px; top: calc(100% + 9px); padding: 0; border: 0; background: none; font: 12px/1.4 var(--mono); color: rgba(238,240,248,.36); white-space: nowrap; cursor: pointer; zoom: var(--k); transition: color .15s, opacity .15s; } .addr:hover, .el.on .addr { color: var(--ink-2); } .addr.done { color: var(--accent) !important; }
+.addr { position: absolute; right: 6px; top: calc(100% + 9px); padding: 0; border: 0; background: none; font: 12px/1.4 var(--mono); color: rgba(238,240,248,.36); white-space: nowrap; cursor: pointer; zoom: var(--k); transition: color .15s, opacity .15s; } .addr:hover { color: var(--ink-2); } .el.on .addr { color: var(--ink); } .addr.done { color: var(--accent) !important; }
 .say > .addr { z-index: 2; background: var(--ground); padding: 0 6px; right: 4px; top: auto; bottom: calc(100% + 7px); font-size: 10.5px; opacity: 0; pointer-events: none; } .say:hover > .addr, .say.sel > .addr, .say > .addr:focus-visible, .say > .addr.done { opacity: 1; pointer-events: auto; } .slim .say > .addr { right: auto; left: 4px; } #w.far .addr { visibility: hidden; }
 .stage { position: relative; width: 100%; aspect-ratio: 860 / 480; overflow: hidden; } .stage > * { transition: opacity .3s; } .stage.blank > * { opacity: 0; }
 .stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; } .stage:has(.sc-svg) { box-sizing: content-box; width: calc(100% - 48px); padding: 24px; } .sc-svg { display: block; width: 100%; height: 100%; overflow: visible; touch-action: none; }
@@ -480,6 +482,8 @@ html, body { height: 100%; margin: 0; } body { padding: 0; overflow: hidden; bac
 #brush { position: absolute; border: 1px solid rgba(179,166,255,.6); border-radius: 3px; background: rgba(179,166,255,.07); pointer-events: none; }
 .chrome { position: absolute; z-index: 4; } .br { display: flex; gap: 6px; } .tl { left: 14px; top: 12px; } .br { right: 14px; bottom: 12px; } .framed .br { bottom: 38px; }
 .chrome button { display: block; font: 500 12.5px/1 var(--font); font-variant-numeric: tabular-nums; color: var(--ink-2); background: #161617; box-shadow: inset 0 0 0 1px var(--hair); border: 0; border-radius: 999px; padding: 8px 13px; cursor: pointer; text-align: left; } .chrome button:hover, .chrome button.on { color: var(--ink); }
+/* the two ways to show what he chose. It is there while something is chosen */
+#choice { padding: 8px 11px; opacity: 0; visibility: hidden; transition: opacity .4s var(--ease), visibility .4s; } .chosen #choice { opacity: 1; visibility: visible; } #choice svg { display: block; fill: currentColor; } #choice .by { opacity: .32; } #choice .ring { fill: none; stroke: currentColor; stroke-width: 1; opacity: 0; } #choice[data-is=point] .ring { opacity: 1; } #choice[data-is=point] .by { opacity: 0; } #choice circle { transition: opacity .3s; }
 #list { margin-top: 6px; padding: 5px; border-radius: 12px; background: #161617; box-shadow: inset 0 0 0 1px var(--hair); } #list button { width: 100%; background: none; box-shadow: none; }
 :focus-visible { outline: 2px solid var(--accent) !important; outline-offset: 3px !important; }
 @media (prefers-reduced-motion: reduce) { .fresh { animation: none; } .stage > *, .el, .pane { transition: none; } }
@@ -526,7 +530,7 @@ html, body { height: 100%; margin: 0; } body { padding: 0; overflow: hidden; bac
 </style></head><body>
 <main id="w"><div id="world"><svg id="links" aria-hidden="true"></svg><h1 id="head"></h1></div><div id="brush" hidden></div>
 <nav class="chrome" id="rail" aria-label="steps"></nav>
-<div class="chrome br"><button type="button" id="zoom" aria-label="zoom">100%</button></div>
+<div class="chrome br"><button type="button" id="choice"><svg viewBox="0 0 22 12" width="22" height="12" aria-hidden="true"><circle class="by" cx="3.5" cy="6" r="1.9"/><circle class="by" cx="18.5" cy="6" r="1.9"/><circle cx="11" cy="6" r="2.1"/><circle class="ring" cx="11" cy="6" r="5"/></svg></button><button type="button" id="zoom" aria-label="zoom">100%</button></div>
 <div class="tip" id="tip" role="status"></div></main>
 <script>/* concept-widget base.js \u2014 shared helpers. Copy this file into the widget folder (don't retype it) and load it before the
    widget's own script (a script tag with src="base.js"), then  const { el, showTip, ... } = CW; CW.init();
@@ -2208,6 +2212,7 @@ window.REVELIO_WIRE = (() => {
     if (m.type === 'sync') void board.sync({ ...m, cam: m.cam || (kept.id === m.id ? kept.cam : null) });
     else if (m.type === 'say') { sent = ''; board.say(); }
     else if (m.type === 'go') board.goTo(m.id);
+    else if (m.type === 'choice') board.choose(m.choice);
     else if (m.type === 'edited' && asks.has(m.ask)) { asks.get(m.ask)(m.result); asks.delete(m.ask); } });
   /* keys the board has no use for belong to the program around it, which hears nothing of what is pressed in a frame */
   if (framed) { document.documentElement.classList.add('framed'); addEventListener('pointerdown', () => host.postMessage({ type: 'touch' }), true); addEventListener('keydown', (e) => { if (e.metaKey || e.ctrlKey || /^F\\d+$/.test(e.key)) setTimeout(() => { if (!e.defaultPrevented) host.postMessage({ type: 'key', key: e.key, code: e.code, ctrlKey: e.ctrlKey, metaKey: e.metaKey, altKey: e.altKey, shiftKey: e.shiftKey }); }); }); }
@@ -2216,7 +2221,7 @@ window.REVELIO_WIRE = (() => {
     report(seen) { const s = JSON.stringify(seen); if (s !== sent) { sent = s; send({ type: 'seen', seen }); } },
     /* what is wrong with this board's drawings belongs to the board, whether he is looking at it or not; after every check it is written again, so its time tells that it holds */
     faults(all, checked) { const s = JSON.stringify(all); if (checked || s !== told) { told = s; send({ type: 'faults', all }); } },
-    keep(id, cam) { host.setState({ id, cam }); }, move: (id, at) => send({ type: 'move', id, at }), remove: (ids) => send({ type: 'remove', ids }), copy: (text) => send({ type: 'copy', text }), look: (id, png, place) => send({ type: 'look', id, png, place }),
+    keep(id, cam) { host.setState({ id, cam }); }, move: (id, at) => send({ type: 'move', id, at }), remove: (ids) => send({ type: 'remove', ids }), copy: (text) => send({ type: 'copy', text }), choose: (choice) => send({ type: 'choice', choice }), look: (id, png, place) => send({ type: 'look', id, png, place }),
     edit: (id, base, text) => new Promise((done) => { asks.set(++n, done); send({ type: 'edit', ask: n, id, base, text }); }),
   };
 })();
@@ -2452,7 +2457,7 @@ if (e.edit) e.edit.latest(f.text); tell(e);
     const g = gen.n, fresh = [], ready = files.filter(([id, src]) => { const f = parse(src); if (!f.rel.draft || wanted.has(id)) { drafts.delete(id); return true; } const d = drafts.get(id); if (!d || d.src !== src) { const n = { id, src, f, trial: [], marks: [], errs: [] }; drafts.set(id, n); fresh.push(n); } return false; });
     for (const d of fresh) line = line.then(async () => { if (g === gen.n && drafts.get(d.id) === d) { await rehearse(d, true, () => drafts.get(d.id) === d); say(); } });
     const todo = ready.map(([id, src]) => put(id, src, live)).filter(Boolean), also = [...E.values()].filter((e) => !todo.includes(e) && lineage(e).some((x) => todo.includes(x)));
-    if (live && todo.length && E.size > todo.length && !inView(todo[0])) flyTo(todo[0].id);
+    if (live && todo.length && E.size > todo.length) { if (inView(todo[0])) led = todo[0].id; else flyTo(todo[0].id); }
     line = line.then(async () => { for (const e of [...todo, ...also]) { if (g !== gen.n) return; e.frame = null; await rehearse(e, live); }
       for (const e of [...todo, ...also]) { if (g !== gen.n) return; await draw(e, live && todo.includes(e)).catch((x) => e.errs.push(String(x.message || x))); } say(); });
     const seen = line; if (look && !live) line = line.then(async () => { for (const e of todo) { if (g !== gen.n) return; if (E.get(e.id) === e) await rehearse(e, true); } });   // he does not wait for them
@@ -2521,8 +2526,8 @@ if (e.edit) e.edit.latest(f.text); tell(e);
     const group = (e) => { let w; while ((w = order.filter((o) => o.f.rel.with === e.id && o !== e).pop())) e = w; return e; }, prev = (e) => { const l = order.filter((o) => o.f.rel.with === e.f.rel.with && o !== e && order.indexOf(o) < order.indexOf(e)).pop(); return l || E.get(e.f.rel.with); };
     order.forEach((e, i) => { const r = e.f.rel, off = E.get(r.off), a = E.get(r.after), w = E.get(r.with), from = off && off !== e ? off : a && a !== e ? group(a) : w && w !== e ? prev(e) : null, d = !from ? null : from === off ? across(off, e, i) : down(from, e); if (d) ways.push([from, e]); if (d) lines += Array.isArray(d) ? \`<path class="side" d="\${d[0]}" style="stroke:\${d[1]}"/>\` : \`<path class="\${e.c ? 'side' : ''}" d="\${d}"/>\`; });
     if (last && stubs.length) { const p = at.get(last); lines += \`<path class="ahead" d="M\${num(p.x)} \${num(p.y)}V\${num(stubs[stubs.length - 1].mid)}"/>\`; }
-    const dots = [...at].map(([e, q]) => \`<circle class="\${e.c ? 'side' : ''}" cx="\${num(q.x)}" cy="\${num(q.y)}"/>\`).join('') + (last ? stubs.map((s) => \`<circle class="ahead" cx="\${num(at.get(last).x)}" cy="\${num(s.mid)}"/>\`).join('') : '');
-    links.innerHTML = (fades && \`<defs>\${fades}</defs>\`) + lines + (order.length + stubs.length > 1 ? dots : '');
+    const only = order.length + stubs.length < 2 ? ' only' : '', dots = [...at].map(([e, q]) => ['ring', 'dot'].map((k) => \`<circle class="\${k}\${e.c ? ' side' : ''}\${only}\${picked.has(e.id) ? ' on' : ''}" data-of="\${CW.esc(e.id)}" cx="\${num(q.x)}" cy="\${num(q.y)}"/>\`).join('')).join('') + (last ? stubs.map((s) => \`<circle class="ahead" cx="\${num(at.get(last).x)}" cy="\${num(s.mid)}"/>\`).join('') : '');
+    links.innerHTML = (fades && \`<defs>\${fades}</defs>\`) + lines + dots;
   }
 
   /* ---- how one thing led to another. The steps he was promised run straight down; what a question brought up grows out of the element, the place or the part it was asked about, as deep as he goes ---- */
@@ -2549,12 +2554,12 @@ if (e.edit) e.edit.latest(f.text); tell(e);
     const was = JSON.stringify(l); steps = l; if (was !== rail.dataset.is) {
       rail.dataset.is = was; const ROW = 22, gap = Math.min(12, 34 / Math.max(1, ...l.map((s) => s.lane))), x = (i) => 9 + l[i].lane * gap, y = (i) => ROW * (i + .5);
       const tie = (s, i) => { const u = s.up, k = Math.min(7, gap); return u === null ? '' : \`<path class="\${s.ahead ? 'ahead' : ''}" d="\${s.lane === l[u].lane ? \`M\${x(u)} \${y(u) + 6}V\${y(i) - 6}\` : \`M\${x(u)} \${y(u) + 6}V\${y(i) - k}Q\${x(u)} \${y(i)} \${x(u) + k} \${y(i)}H\${x(i) - 5}\`}"/>\`; };
-      rail.innerHTML = \`<svg width="60" height="\${ROW * l.length}" aria-hidden="true">\${l.map(tie).join('')}\${l.map((s, i) => \`<circle class="\${s.ahead ? 'ahead' : s.room ? 'in' : ''}" cx="\${x(i)}" cy="\${y(i)}" r="\${s.room ? 2.2 : 2.6}"/>\`).join('')}</svg>\`;
+      rail.innerHTML = \`<svg width="60" height="\${ROW * l.length}" aria-hidden="true">\${l.map(tie).join('')}\${l.map((s, i) => (s.ahead || s.room ? '' : \`<circle class="ring\${picked.has(s.id) ? ' on' : ''}" data-of="\${CW.esc(s.id)}" cx="\${x(i)}" cy="\${y(i)}" r="5.6"/>\`)).join('')}\${l.map((s, i) => \`<circle class="dot \${s.ahead ? 'ahead' : s.room ? 'in' : ''}" cx="\${x(i)}" cy="\${y(i)}" r="\${s.room ? 2.2 : 2.6}"/>\`).join('')}</svg>\`;
       l.forEach((s, i) => { const b = el('button', s.ahead ? 'ahead' : '', rail); b.type = 'button'; b.disabled = !!s.ahead; b.style.paddingLeft = x(i) + 14 + 'px'; write(el('span', '', b), s.title); b.setAttribute('aria-label', bare(s.title)); b.onclick = () => { b.blur(); go(s.id, s.room); }; });
     }
     rail.hidden = l.length < 2; stand();
   }
-  const stand = () => { const id = looking()[0], e = id && E.get(id), room = e && e.rooms.find((r) => steps.some((s) => s.id === id && s.room === r)) || null, dots = rail.querySelectorAll('circle'); rail.querySelectorAll('button').forEach((b, i) => { const on = steps[i].id === id && steps[i].room === room && !steps[i].ahead; for (const n of [b, dots[i]]) n.classList.toggle('here', on); if (on) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current'); }); };
+  const stand = () => { const id = looking()[0], e = id && E.get(id), room = e && e.rooms.find((r) => steps.some((s) => s.id === id && s.room === r)) || null, dots = rail.querySelectorAll('.dot'); rail.querySelectorAll('button').forEach((b, i) => { const on = steps[i].id === id && steps[i].room === room && !steps[i].ahead; for (const n of [b, dots[i]]) n.classList.toggle('here', on); if (on) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current'); }); light(); };
 
   /* where he has not placed the words himself, they stand beside the picture if the window has room for both, else under it */
   function fitWords() {
@@ -2581,7 +2586,7 @@ if (e.edit) e.edit.latest(f.text); tell(e);
   function show(id, ms, title = false) {
     const e = E.get(id); if (!e) return; const b = bounds([e]), over = title ? head.offsetHeight : 0, p = pad(); b.y -= over;
     const tall = e.f.kind ? reach(e) - e.t + over : 0, z = Math.min(1.15, tall ? Math.max(.52, (root.clientHeight - 2 * p) / tall) : 9);
-    fly(frameOf(b, p, z, true), ms); aim = { id, title, was: extents(e) };
+    led = id; fly(frameOf(b, p, z, true), ms); aim = { id, title, was: extents(e) };
   }
   const flyTo = (id, ms) => show(id, ms);
   const flyAll = () => { aim = null; const L = [...E.values()]; if (L.length) { const b = bounds(L); b.y -= 130; b.h += 130 + stubs.length * 74; fly(frameOf(b, 48, 1)); } };
@@ -2621,10 +2626,19 @@ if (e.edit) e.edit.latest(f.text); tell(e);
   }
 
   /* ---- hands: wheel pans, pinch zooms, space drags the canvas, an element moves by any part that isn't itself a control ---- */
-  /* one frame, on what he took hold of: the picture, or one box of its words. It says what is chosen, and it is what he moves and sizes it by */
-  const frames = () => { const slim = root.classList.contains('slim'); for (const e of E.values()) { const on = picked.has(e.id), n = !on ? null : pictured(e) && (slim || !e.says[e.hold]) ? -1 : e.says[e.hold] ? e.hold : 0; e.pic.classList.toggle('sel', n === -1); e.says.forEach((q, i) => q.box.classList.toggle('sel', n === i)); } };
+  /* how it is shown what he chose. Its point on the way is lit; and the others step back, as long as it is in view and the board has not led him on to another one since. The rest of his program keeps which of the two he likes */
+  let choice = 'apart', led = null; const how = $('#choice');
+  const there = (e) => { const x = cam.x + e.x * cam.z, y = cam.y + e.y * cam.z; return x < root.clientWidth - 40 && y < root.clientHeight - 40 && x + e.w * cam.z > 40 && y + e.h * cam.z > 40; };
+  function light() {
+    const l = [...picked].map((id) => E.get(id)).filter(Boolean); root.classList.toggle('chosen', l.length > 0); root.classList.toggle('apart', choice === 'apart' && (!led || picked.has(led)) && l.some(there));
+    for (const n of root.querySelectorAll('circle[data-of]')) n.classList.toggle('on', picked.has(n.dataset.of));
+  }
+  function choose(c) { choice = c === 'point' ? c : 'apart'; how.dataset.is = choice; how.title = choice === 'point' ? 'Selected: its point is lit' : 'Selected: the others step back'; how.setAttribute('aria-label', how.title); light(); }
+  how.onclick = () => { how.blur(); choose(choice === 'point' ? 'apart' : 'point'); store.choose(choice); };
+  /* what he took hold of: the picture, or one box of its words */
+  const frames = () => { const slim = root.classList.contains('slim'); for (const e of E.values()) { const on = picked.has(e.id), n = !on ? null : pictured(e) && (slim || !e.says[e.hold]) ? -1 : e.says[e.hold] ? e.hold : 0; e.pic.classList.toggle('sel', n === -1); e.says.forEach((q, i) => q.box.classList.toggle('sel', n === i)); } light(); };
   const picked = new Set(); let space = false, act = null; const ptr = new Map(); let pinch = null;
-  function select(ids, add, hold = -1) { if (!add) picked.clear(); for (const i of ids) if (E.has(i)) E.get(i).hold = hold; for (const i of ids) add && picked.has(i) ? picked.delete(i) : picked.add(i); for (const e of E.values()) { e.box.classList.toggle('on', picked.has(e.id)); } frames(); say(); }
+  function select(ids, add, hold = -1) { led = null; if (!add) picked.clear(); for (const i of ids) if (E.has(i)) E.get(i).hold = hold; for (const i of ids) add && picked.has(i) ? picked.delete(i) : picked.add(i); for (const e of E.values()) { e.box.classList.toggle('on', picked.has(e.id)); } frames(); say(); }
   root.addEventListener('wheel', (e) => { if (e.target.closest('textarea')) return; const cut = e.target.closest('.body.short'); if (cut && !e.ctrlKey && !e.metaKey && Math.abs(e.deltaY) > Math.abs(e.deltaX) && (e.deltaY < 0 ? cut.scrollTop > 0 : cut.scrollTop < cut.scrollHeight - cut.clientHeight - 1)) return;   // a box he made shorter than its words
     e.preventDefault(); before = null; const u = e.deltaMode ? 18 : 1; if (e.ctrlKey || e.metaKey) zoomAt(e.clientX, e.clientY, Math.exp(-Math.max(-60, Math.min(60, e.deltaY * u)) * .01)); else { stop(); cam.x -= e.deltaX * u; cam.y -= e.deltaY * u; paint(); } }, { passive: false });
   const typing = (t) => t && t.matches && t.matches('input:not([type=range]), textarea, [contenteditable=true]');
@@ -2712,10 +2726,10 @@ if (e.edit) e.edit.latest(f.text); tell(e);
   document.addEventListener('selectionchange', say);
 
   /* ---- one state of the note in, one state of the person out; how they travel is the wire's business ---- */
-  function reset(id) { gen.n++; line = Promise.resolve(); for (const k of [...E.keys()]) drop(k); board = { title: '', route: [], lead: '', twins: [] }; boardId = id; drafts.clear(); wanted.clear(); picked.clear(); view.touched = []; before = null; shown = false; }
+  function reset(id) { gen.n++; line = Promise.resolve(); for (const k of [...E.keys()]) drop(k); board = { title: '', route: [], lead: '', twins: [] }; boardId = id; drafts.clear(); wanted.clear(); picked.clear(); led = null; view.touched = []; before = null; shown = false; }
   let latest = null, shown = false;
   function sync(s) {   // s: { id, path, src, places, cam, live, busy }
-    atWork = !!s.busy;
+    atWork = !!s.busy; if (s.choice) choose(s.choice);
     const opening = s.id !== boardId, bare = !opening && !E.size; if (opening) { reset(s.id); places = s.places || {}; } home = s.path; board = read(s.src); const { files } = board; rank = new Map(files.map(([id], i) => [id, i])); const have = new Set(files.map((x) => x[0])); for (const k of [...E.keys()]) if (!have.has(k)) drop(k); for (const k of [...drafts.keys()]) if (!have.has(k)) drafts.delete(k); latest = s;
     const p = take(files, s.live, s.busy); layout(); if (opening) { if (s.cam) { Object.assign(cam, s.cam); paint(); } else requestAnimationFrame(() => start(0)); } else if (bare && E.size) requestAnimationFrame(() => start(0));
     if (!atWork) shown = false; else if (!shown) { shown = true; void p.then(REVELIO_PLATES.sheets).then((all) => { for (const [name, png] of all) if (atWork) store.look(name, png); }); }   // what the agent sees the style of the board by, there as long as it is at work
@@ -2724,7 +2738,7 @@ if (e.edit) e.edit.latest(f.text); tell(e);
   new ResizeObserver(() => { fitWords(); layout(); }).observe(root); fitWords(); paint();
   /* a link led him to one element */
   const goTo = (id) => { if (E.has(id)) void line.then(() => requestAnimationFrame(() => { if (E.has(id)) go(id, null); })); };
-  window.REVELIO_BOARD = { sync, say, goTo, layout, E, cam, view, select, flyAll, flyTo, way, looking, errors: () => faults() };
+  window.REVELIO_BOARD = { sync, say, goTo, choose, layout, E, cam, view, select, flyAll, flyTo, way, looking, errors: () => faults() };
   store.connect(window.REVELIO_BOARD);
 })();
 </script></body></html>`;
@@ -2921,10 +2935,12 @@ async function replaceFile(target, content) {
 }
 
 // src/host.ts
+var choiceOf = (v) => v === "point" ? v : "apart";
 var FOR_AGENT = /* @__PURE__ */ new Set(["seen", "faults", "look"]);
 var open = /* @__PURE__ */ new Set();
 var telling = Promise.resolve();
 var tidyAll = () => Promise.all([...open].map((b) => b.tidy(true)));
+var choiceChanged = () => open.forEach((b) => b.showChoice());
 var BoardHost = class {
   constructor(file, shell) {
     this.shell = shell;
@@ -2950,6 +2966,9 @@ var BoardHost = class {
   /** He came back to this board: what the agent reads has to be about this one again. */
   say() {
     if (this.ready && !this.closed) this.shell.post({ type: "say" });
+  }
+  showChoice() {
+    if (this.ready && !this.closed) this.shell.post({ type: "choice", choice: this.shell.choice() });
   }
   /** Shows him one element: a link led to it. */
   go(id) {
@@ -3029,6 +3048,9 @@ var BoardHost = class {
         case "copy":
           await shell.copy(m.text);
           break;
+        case "choice":
+          await shell.choose(choiceOf(m.choice));
+          break;
       }
     } catch (e) {
       shell.complain(e);
@@ -3053,7 +3075,7 @@ var BoardHost = class {
         if (this.busy) {
           if (s.until < Infinity) this.later(s.until - Date.now());
         } else if (this.shell.agent) await this.note.forgetLooks();
-        await this.shell.post({ type: "sync", id: this.shell.id, path: this.shell.path, src: s.src, places: s.places, busy: this.busy, live: !first || this.busy && Date.now() - s.written < 2e4 });
+        await this.shell.post({ type: "sync", id: this.shell.id, path: this.shell.path, src: s.src, places: s.places, busy: this.busy, choice: this.shell.choice(), live: !first || this.busy && Date.now() - s.written < 2e4 });
         this.goThere();
       } while (this.again);
     } catch (e) {
@@ -3206,9 +3228,18 @@ var say = (e) => {
 var warn = (e) => console.warn("Revelio", e);
 var asText = /* @__PURE__ */ new WeakSet();
 var RevelioPlugin = class extends import_obsidian.Plugin {
+  choice = choiceOf(void 0);
   onload() {
-    const { vault, workspace } = this.app;
-    this.registerView(VIEW, (leaf) => new BoardView(leaf));
+    const { vault, workspace } = this.app, taste = { choice: () => this.choice, choose: async (choice) => {
+      this.choice = choice;
+      choiceChanged();
+      await this.saveData({ selection: choice });
+    } };
+    this.loadData().then((kept) => {
+      this.choice = choiceOf(kept?.selection);
+      choiceChanged();
+    }).catch(warn);
+    this.registerView(VIEW, (leaf) => new BoardView(leaf, taste));
     this.registerView(OLD, (leaf) => new OldBoardView(leaf));
     this.registerExtensions(OLD_ENDS.map((e) => e.slice(1)), OLD);
     this.register(boardsAreBoards());
@@ -3252,11 +3283,9 @@ function boardsAreBoards() {
   };
 }
 var BoardView = class _BoardView extends import_obsidian.FileView {
-  icon = "presentation";
-  board;
-  cam;
-  constructor(leaf) {
+  constructor(leaf, taste) {
     super(leaf);
+    this.taste = taste;
     this.navigation = true;
     this.registerEvent(this.app.workspace.on("active-leaf-change", (now) => {
       if (now === this.leaf) this.board?.host.say();
@@ -3264,6 +3293,9 @@ var BoardView = class _BoardView extends import_obsidian.FileView {
     this.register(this.contentEl.onWindowMigrated(() => this.board?.listen()));
     this.addAction("file-text", "Open as text", () => this.openText());
   }
+  icon = "presentation";
+  board;
+  cam;
   getViewType() {
     return VIEW;
   }
@@ -3321,7 +3353,7 @@ var BoardView = class _BoardView extends import_obsidian.FileView {
     this.board?.dispose();
     this.board = void 0;
     if (!file) return;
-    this.board = new Board(this.app, this.contentEl, file, this.cam, {
+    this.board = new Board(this.app, this.contentEl, file, this.cam, this.taste, {
       kept: (cam) => {
         this.cam = cam;
         this.app.workspace.requestSaveLayout();
@@ -3333,7 +3365,7 @@ var BoardView = class _BoardView extends import_obsidian.FileView {
   }
 };
 var Board = class {
-  constructor(app, at, file, cam, tell) {
+  constructor(app, at, file, cam, taste, tell) {
     this.app = app;
     this.at = at;
     this.cam = cam;
@@ -3347,6 +3379,7 @@ var Board = class {
       post: (m) => frame.contentWindow?.postMessage({ ...m, cam: this.cam }, "*"),
       shown: () => frame.checkVisibility({ opacityProperty: true }),
       copy: (text) => navigator.clipboard.writeText(text),
+      ...taste,
       complain: say,
       note: warn,
       ask: (question, detail, yes) => new Ask(app, question, detail, yes).answer(),

@@ -96,6 +96,7 @@ In Codex, write `$revelio` instead of `/revelio`. The board opens by itself. Onc
 | **Zoom** | Pinch, or <kbd>⌘</kbd> + scroll |
 | **See everything** | <kbd>⇧</kbd> <kbd>1</kbd>, or click the percentage |
 | **Go into a part** | Click it. Click again, or use the path at the top, to come back |
+| **Choose a figure** | Click it. The others step back; with the button beside the percentage only its point is lit |
 | **Ask about one figure** | Click the `@…` under it to copy its address, then paste it to your agent |
 | **Ask about one sentence** | Select it and say "this". Your agent reads what you selected |
 | **Edit the words** | Double-click them. Click elsewhere to save, <kbd>Esc</kbd> to cancel |

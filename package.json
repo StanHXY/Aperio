@@ -2,7 +2,7 @@
   "name": "revelio",
   "displayName": "Revelio",
   "description": "Understand it by seeing it. Ask Claude Code or Codex about anything and watch it drawn, step by step. Fully offline.",
-  "version": "0.9.10",
+  "version": "0.9.11",
   "publisher": "stan",
   "private": true,
   "license": "MIT",
@@ -74,6 +74,19 @@
           "type": "boolean",
           "default": true,
           "description": "Open a board as soon as an agent creates it."
+        },
+        "revelio.selection": {
+          "type": "string",
+          "enum": [
+            "apart",
+            "point"
+          ],
+          "enumDescriptions": [
+            "The other elements step back.",
+            "Only its point on the line is lit."
+          ],
+          "default": "apart",
+          "description": "How a board shows which element is selected."
         }
       }
     },
@@ -87,7 +100,7 @@
   },
   "scripts": {
     "build": "tsc --noEmit && node build.mjs",
-    "test": "node --test test/*.test.cjs",
+    "test": "node --test --test-timeout=60000 test/*.test.cjs",
     "package": "npm run build && npm test && vsce package --readme-path dist/README.md --no-dependencies"
   },
   "devDependencies": {

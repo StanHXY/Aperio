@@ -229,7 +229,7 @@ if (e.edit) e.edit.latest(f.text); tell(e);
     const g = gen.n, fresh = [], ready = files.filter(([id, src]) => { const f = parse(src); if (!f.rel.draft || wanted.has(id)) { drafts.delete(id); return true; } const d = drafts.get(id); if (!d || d.src !== src) { const n = { id, src, f, trial: [], marks: [], errs: [] }; drafts.set(id, n); fresh.push(n); } return false; });
     for (const d of fresh) line = line.then(async () => { if (g === gen.n && drafts.get(d.id) === d) { await rehearse(d, true, () => drafts.get(d.id) === d); say(); } });
     const todo = ready.map(([id, src]) => put(id, src, live)).filter(Boolean), also = [...E.values()].filter((e) => !todo.includes(e) && lineage(e).some((x) => todo.includes(x)));
-    if (live && todo.length && E.size > todo.length && !inView(todo[0])) flyTo(todo[0].id);
+    if (live && todo.length && E.size > todo.length) { if (inView(todo[0])) led = todo[0].id; else flyTo(todo[0].id); }
     line = line.then(async () => { for (const e of [...todo, ...also]) { if (g !== gen.n) return; e.frame = null; await rehearse(e, live); }
       for (const e of [...todo, ...also]) { if (g !== gen.n) return; await draw(e, live && todo.includes(e)).catch((x) => e.errs.push(String(x.message || x))); } say(); });
     const seen = line; if (look && !live) line = line.then(async () => { for (const e of todo) { if (g !== gen.n) return; if (E.get(e.id) === e) await rehearse(e, true); } });   // he does not wait for them
@@ -298,8 +298,8 @@ if (e.edit) e.edit.latest(f.text); tell(e);
     const group = (e) => { let w; while ((w = order.filter((o) => o.f.rel.with === e.id && o !== e).pop())) e = w; return e; }, prev = (e) => { const l = order.filter((o) => o.f.rel.with === e.f.rel.with && o !== e && order.indexOf(o) < order.indexOf(e)).pop(); return l || E.get(e.f.rel.with); };
     order.forEach((e, i) => { const r = e.f.rel, off = E.get(r.off), a = E.get(r.after), w = E.get(r.with), from = off && off !== e ? off : a && a !== e ? group(a) : w && w !== e ? prev(e) : null, d = !from ? null : from === off ? across(off, e, i) : down(from, e); if (d) ways.push([from, e]); if (d) lines += Array.isArray(d) ? `<path class="side" d="${d[0]}" style="stroke:${d[1]}"/>` : `<path class="${e.c ? 'side' : ''}" d="${d}"/>`; });
     if (last && stubs.length) { const p = at.get(last); lines += `<path class="ahead" d="M${num(p.x)} ${num(p.y)}V${num(stubs[stubs.length - 1].mid)}"/>`; }
-    const dots = [...at].map(([e, q]) => `<circle class="${e.c ? 'side' : ''}" cx="${num(q.x)}" cy="${num(q.y)}"/>`).join('') + (last ? stubs.map((s) => `<circle class="ahead" cx="${num(at.get(last).x)}" cy="${num(s.mid)}"/>`).join('') : '');
-    links.innerHTML = (fades && `<defs>${fades}</defs>`) + lines + (order.length + stubs.length > 1 ? dots : '');
+    const only = order.length + stubs.length < 2 ? ' only' : '', dots = [...at].map(([e, q]) => ['ring', 'dot'].map((k) => `<circle class="${k}${e.c ? ' side' : ''}${only}${picked.has(e.id) ? ' on' : ''}" data-of="${CW.esc(e.id)}" cx="${num(q.x)}" cy="${num(q.y)}"/>`).join('')).join('') + (last ? stubs.map((s) => `<circle class="ahead" cx="${num(at.get(last).x)}" cy="${num(s.mid)}"/>`).join('') : '');
+    links.innerHTML = (fades && `<defs>${fades}</defs>`) + lines + dots;
   }
 
   /* ---- how one thing led to another. The steps he was promised run straight down; what a question brought up grows out of the element, the place or the part it was asked about, as deep as he goes ---- */
@@ -326,12 +326,12 @@ if (e.edit) e.edit.latest(f.text); tell(e);
     const was = JSON.stringify(l); steps = l; if (was !== rail.dataset.is) {
       rail.dataset.is = was; const ROW = 22, gap = Math.min(12, 34 / Math.max(1, ...l.map((s) => s.lane))), x = (i) => 9 + l[i].lane * gap, y = (i) => ROW * (i + .5);
       const tie = (s, i) => { const u = s.up, k = Math.min(7, gap); return u === null ? '' : `<path class="${s.ahead ? 'ahead' : ''}" d="${s.lane === l[u].lane ? `M${x(u)} ${y(u) + 6}V${y(i) - 6}` : `M${x(u)} ${y(u) + 6}V${y(i) - k}Q${x(u)} ${y(i)} ${x(u) + k} ${y(i)}H${x(i) - 5}`}"/>`; };
-      rail.innerHTML = `<svg width="60" height="${ROW * l.length}" aria-hidden="true">${l.map(tie).join('')}${l.map((s, i) => `<circle class="${s.ahead ? 'ahead' : s.room ? 'in' : ''}" cx="${x(i)}" cy="${y(i)}" r="${s.room ? 2.2 : 2.6}"/>`).join('')}</svg>`;
+      rail.innerHTML = `<svg width="60" height="${ROW * l.length}" aria-hidden="true">${l.map(tie).join('')}${l.map((s, i) => (s.ahead || s.room ? '' : `<circle class="ring${picked.has(s.id) ? ' on' : ''}" data-of="${CW.esc(s.id)}" cx="${x(i)}" cy="${y(i)}" r="5.6"/>`)).join('')}${l.map((s, i) => `<circle class="dot ${s.ahead ? 'ahead' : s.room ? 'in' : ''}" cx="${x(i)}" cy="${y(i)}" r="${s.room ? 2.2 : 2.6}"/>`).join('')}</svg>`;
       l.forEach((s, i) => { const b = el('button', s.ahead ? 'ahead' : '', rail); b.type = 'button'; b.disabled = !!s.ahead; b.style.paddingLeft = x(i) + 14 + 'px'; write(el('span', '', b), s.title); b.setAttribute('aria-label', bare(s.title)); b.onclick = () => { b.blur(); go(s.id, s.room); }; });
     }
     rail.hidden = l.length < 2; stand();
   }
-  const stand = () => { const id = looking()[0], e = id && E.get(id), room = e && e.rooms.find((r) => steps.some((s) => s.id === id && s.room === r)) || null, dots = rail.querySelectorAll('circle'); rail.querySelectorAll('button').forEach((b, i) => { const on = steps[i].id === id && steps[i].room === room && !steps[i].ahead; for (const n of [b, dots[i]]) n.classList.toggle('here', on); if (on) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current'); }); };
+  const stand = () => { const id = looking()[0], e = id && E.get(id), room = e && e.rooms.find((r) => steps.some((s) => s.id === id && s.room === r)) || null, dots = rail.querySelectorAll('.dot'); rail.querySelectorAll('button').forEach((b, i) => { const on = steps[i].id === id && steps[i].room === room && !steps[i].ahead; for (const n of [b, dots[i]]) n.classList.toggle('here', on); if (on) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current'); }); light(); };
 
   /* where he has not placed the words himself, they stand beside the picture if the window has room for both, else under it */
   function fitWords() {
@@ -358,7 +358,7 @@ if (e.edit) e.edit.latest(f.text); tell(e);
   function show(id, ms, title = false) {
     const e = E.get(id); if (!e) return; const b = bounds([e]), over = title ? head.offsetHeight : 0, p = pad(); b.y -= over;
     const tall = e.f.kind ? reach(e) - e.t + over : 0, z = Math.min(1.15, tall ? Math.max(.52, (root.clientHeight - 2 * p) / tall) : 9);
-    fly(frameOf(b, p, z, true), ms); aim = { id, title, was: extents(e) };
+    led = id; fly(frameOf(b, p, z, true), ms); aim = { id, title, was: extents(e) };
   }
   const flyTo = (id, ms) => show(id, ms);
   const flyAll = () => { aim = null; const L = [...E.values()]; if (L.length) { const b = bounds(L); b.y -= 130; b.h += 130 + stubs.length * 74; fly(frameOf(b, 48, 1)); } };
@@ -398,10 +398,19 @@ if (e.edit) e.edit.latest(f.text); tell(e);
   }
 
   /* ---- hands: wheel pans, pinch zooms, space drags the canvas, an element moves by any part that isn't itself a control ---- */
-  /* one frame, on what he took hold of: the picture, or one box of its words. It says what is chosen, and it is what he moves and sizes it by */
-  const frames = () => { const slim = root.classList.contains('slim'); for (const e of E.values()) { const on = picked.has(e.id), n = !on ? null : pictured(e) && (slim || !e.says[e.hold]) ? -1 : e.says[e.hold] ? e.hold : 0; e.pic.classList.toggle('sel', n === -1); e.says.forEach((q, i) => q.box.classList.toggle('sel', n === i)); } };
+  /* how it is shown what he chose. Its point on the way is lit; and the others step back, as long as it is in view and the board has not led him on to another one since. The rest of his program keeps which of the two he likes */
+  let choice = 'apart', led = null; const how = $('#choice');
+  const there = (e) => { const x = cam.x + e.x * cam.z, y = cam.y + e.y * cam.z; return x < root.clientWidth - 40 && y < root.clientHeight - 40 && x + e.w * cam.z > 40 && y + e.h * cam.z > 40; };
+  function light() {
+    const l = [...picked].map((id) => E.get(id)).filter(Boolean); root.classList.toggle('chosen', l.length > 0); root.classList.toggle('apart', choice === 'apart' && (!led || picked.has(led)) && l.some(there));
+    for (const n of root.querySelectorAll('circle[data-of]')) n.classList.toggle('on', picked.has(n.dataset.of));
+  }
+  function choose(c) { choice = c === 'point' ? c : 'apart'; how.dataset.is = choice; how.title = choice === 'point' ? 'Selected: its point is lit' : 'Selected: the others step back'; how.setAttribute('aria-label', how.title); light(); }
+  how.onclick = () => { how.blur(); choose(choice === 'point' ? 'apart' : 'point'); store.choose(choice); };
+  /* what he took hold of: the picture, or one box of its words */
+  const frames = () => { const slim = root.classList.contains('slim'); for (const e of E.values()) { const on = picked.has(e.id), n = !on ? null : pictured(e) && (slim || !e.says[e.hold]) ? -1 : e.says[e.hold] ? e.hold : 0; e.pic.classList.toggle('sel', n === -1); e.says.forEach((q, i) => q.box.classList.toggle('sel', n === i)); } light(); };
   const picked = new Set(); let space = false, act = null; const ptr = new Map(); let pinch = null;
-  function select(ids, add, hold = -1) { if (!add) picked.clear(); for (const i of ids) if (E.has(i)) E.get(i).hold = hold; for (const i of ids) add && picked.has(i) ? picked.delete(i) : picked.add(i); for (const e of E.values()) { e.box.classList.toggle('on', picked.has(e.id)); } frames(); say(); }
+  function select(ids, add, hold = -1) { led = null; if (!add) picked.clear(); for (const i of ids) if (E.has(i)) E.get(i).hold = hold; for (const i of ids) add && picked.has(i) ? picked.delete(i) : picked.add(i); for (const e of E.values()) { e.box.classList.toggle('on', picked.has(e.id)); } frames(); say(); }
   root.addEventListener('wheel', (e) => { if (e.target.closest('textarea')) return; const cut = e.target.closest('.body.short'); if (cut && !e.ctrlKey && !e.metaKey && Math.abs(e.deltaY) > Math.abs(e.deltaX) && (e.deltaY < 0 ? cut.scrollTop > 0 : cut.scrollTop < cut.scrollHeight - cut.clientHeight - 1)) return;   // a box he made shorter than its words
     e.preventDefault(); before = null; const u = e.deltaMode ? 18 : 1; if (e.ctrlKey || e.metaKey) zoomAt(e.clientX, e.clientY, Math.exp(-Math.max(-60, Math.min(60, e.deltaY * u)) * .01)); else { stop(); cam.x -= e.deltaX * u; cam.y -= e.deltaY * u; paint(); } }, { passive: false });
   const typing = (t) => t && t.matches && t.matches('input:not([type=range]), textarea, [contenteditable=true]');
@@ -489,10 +498,10 @@ if (e.edit) e.edit.latest(f.text); tell(e);
   document.addEventListener('selectionchange', say);
 
   /* ---- one state of the note in, one state of the person out; how they travel is the wire's business ---- */
-  function reset(id) { gen.n++; line = Promise.resolve(); for (const k of [...E.keys()]) drop(k); board = { title: '', route: [], lead: '', twins: [] }; boardId = id; drafts.clear(); wanted.clear(); picked.clear(); view.touched = []; before = null; shown = false; }
+  function reset(id) { gen.n++; line = Promise.resolve(); for (const k of [...E.keys()]) drop(k); board = { title: '', route: [], lead: '', twins: [] }; boardId = id; drafts.clear(); wanted.clear(); picked.clear(); led = null; view.touched = []; before = null; shown = false; }
   let latest = null, shown = false;
   function sync(s) {   // s: { id, path, src, places, cam, live, busy }
-    atWork = !!s.busy;
+    atWork = !!s.busy; if (s.choice) choose(s.choice);
     const opening = s.id !== boardId, bare = !opening && !E.size; if (opening) { reset(s.id); places = s.places || {}; } home = s.path; board = read(s.src); const { files } = board; rank = new Map(files.map(([id], i) => [id, i])); const have = new Set(files.map((x) => x[0])); for (const k of [...E.keys()]) if (!have.has(k)) drop(k); for (const k of [...drafts.keys()]) if (!have.has(k)) drafts.delete(k); latest = s;
     const p = take(files, s.live, s.busy); layout(); if (opening) { if (s.cam) { Object.assign(cam, s.cam); paint(); } else requestAnimationFrame(() => start(0)); } else if (bare && E.size) requestAnimationFrame(() => start(0));
     if (!atWork) shown = false; else if (!shown) { shown = true; void p.then(REVELIO_PLATES.sheets).then((all) => { for (const [name, png] of all) if (atWork) store.look(name, png); }); }   // what the agent sees the style of the board by, there as long as it is at work
@@ -501,6 +510,6 @@ if (e.edit) e.edit.latest(f.text); tell(e);
   new ResizeObserver(() => { fitWords(); layout(); }).observe(root); fitWords(); paint();
   /* a link led him to one element */
   const goTo = (id) => { if (E.has(id)) void line.then(() => requestAnimationFrame(() => { if (E.has(id)) go(id, null); })); };
-  window.REVELIO_BOARD = { sync, say, goTo, layout, E, cam, view, select, flyAll, flyTo, way, looking, errors: () => faults() };
+  window.REVELIO_BOARD = { sync, say, goTo, choose, layout, E, cam, view, select, flyAll, flyTo, way, looking, errors: () => faults() };
   store.connect(window.REVELIO_BOARD);
 })();
