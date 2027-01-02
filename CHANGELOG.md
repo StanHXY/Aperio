@@ -2,6 +2,21 @@
 
 Earlier versions are described under [Releases](https://github.com/StanHXY/revelio/releases).
 
+## 0.9.13
+
+**Two clicks open a figure, two more close it.** One click only selects it on the board. On words two clicks edit, as before, and on a figure's edge they undo where you dragged it.
+
+**An open figure is all there is.** While you read one, only that one is on the screen.
+
+- Scroll to zoom in and out where the pointer is, and drag to move it. You can't scroll past it to the next one while the words stay behind, and it never gets smaller than whole
+- Dragging moves your view of it, not its place on the board. In 0.9.12 it moved the figure; a double click on a figure's edge puts such a one back
+- <kbd>⇧</kbd> <kbd>1</kbd>, or a click on the percentage, shows it whole again, and a figure in space as it first stood
+- On the board itself, two fingers still move and pinching zooms
+
+**A word can be held.** Click a word that means a part of the figure, and both stay lit. The word is marked in light lilac, a little stronger while it is held. The figure goes on working meanwhile: its controls, what it says when you point at it, moving and zooming. Point at another word to look at that one for a moment; click it to hold it instead. Click the same word again, click an empty spot, or press <kbd>Esc</kbd>, to let go. With nothing held, <kbd>Esc</kbd> leads back to the board.
+
+**Smoother.** Opening a figure, closing it and going on to the next one take the browser about half as long as before, without the long frames in between.
+
 ## 0.9.12
 
 **Click an element to read it.** Its picture fills the window and its words stand beside it. They stay there while you move and zoom the picture, and what they name still lights up in it. Click again, or press <kbd>Esc</kbd>, and the board is as you left it.

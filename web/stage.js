@@ -60,7 +60,6 @@ const REVELIO = (() => {
     canvas.addEventListener('pointerdown', (e) => { if (st.flat) return; st.camRun = (st.camRun || 0) + 1; st.held = true; drag = { x: e.clientX, y: e.clientY, yaw: st.view.yaw, pitch: st.view.pitch }; canvas.setPointerCapture(e.pointerId); CW.hideTip(); });
     canvas.addEventListener('pointermove', (e) => { if (drag) { st.view.yaw = drag.yaw - (e.clientX - drag.x) * .008; st.view.pitch = Math.max(-1.45, Math.min(1.45, drag.pitch + (e.clientY - drag.y) * .006)); apply(); } else hover(e); });
     const up = () => { drag = null; }; canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up); canvas.addEventListener('pointerleave', () => CW.hideTip());
-    canvas.addEventListener('dblclick', () => { st.held = false; if (st.home) st.goto(st.home, 500); });
     canvas.addEventListener('click', (e) => { const hit = pick(e); if (hit) { e.taken = true; hit.on.click(hit); st.dirty = true; } });
     st.hits = [];
     const ray = new T.Raycaster(); ray.params.Points.threshold = .08;
@@ -235,7 +234,7 @@ const REVELIO = (() => {
     st.place = (p) => {
       if (!st.places.length) {
         host.appendChild(way);
-        svg.addEventListener('click', (e) => { if (e.taken || e.detail > 1) return; const p = meant(e); if (p === undefined) return; e.taken = true; st.go(p); touched(sc, p ? p.name : 'Whole'); });
+        svg.addEventListener('click', (e) => { clearTimeout(st.due); if (e.taken || e.detail > 1) return; const p = meant(e); if (p === undefined) return; e.taken = true; const from = [st.here, st.came]; st.due = setTimeout(() => { st.before = { from, t: performance.now() }; st.go(p); touched(sc, p ? p.name : 'Whole'); }, 190); });   // it may be the first of two, which mean the picture as a whole
         svg.addEventListener('dblclick', (e) => { if (under(e) || st.here) e.stopPropagation(); });
       }
       st.places.push(p); return p;
@@ -413,13 +412,20 @@ const REVELIO = (() => {
     /* "query of the new token, head 1", "… head 2": what they all begin with, as far as it is a phrase */
     let n = 0; while (w.every((q) => n < q.length && q[n] === w[0][n])) n++; const same = w[0].slice(0, n), cut = Math.max(...[...same.matchAll(/[,;:(]| of | for | \$/g)].map((m) => m.index), 0); return cut > 4 && (same.slice(0, cut).match(/\$/g) || []).length % 2 === 0 ? same.slice(0, cut) : null;
   };
-  /* let some parts stand out: everything else steps back; none brings it all back, and so do parts of which nothing is to be seen just now */
-  api.point = (uid, names) => {
-    const sc = scenes[uid]; if (!sc || !sc.svg) return; const { all, keep } = together(sc, names.filter((n) => partsOf(sc).has(n))), plain = (n) => { n.classList.remove('unit'); n.style.removeProperty('--own'); }, before = sc.units || [];
-    clearTimeout(sc.calm); if (!keep || !all.some((n, i) => keep[i] && shows(n, sc.svg))) { for (const n of before) n.classList.remove('away'); sc.calm = setTimeout(() => { before.forEach(plain); sc.units = null; }, 240); return; }
+  /* let some parts stand out: everything else steps back; none brings it all back, and so do parts of which nothing is to be seen just now. The picture goes on living meanwhile: what a control, an answer to the pointer or its own course changes in it is followed */
+  const LIVES = { subtree: true, childList: true, characterData: true, attributeFilter: ['opacity', 'style', 'display', 'visibility', 'transform', 'd', 'x', 'y', 'x1', 'y1', 'x2', 'y2', 'cx', 'cy', 'r', 'width', 'height', 'points'] };
+  const own = (n) => { const v = String(n.getAttribute('opacity') ?? 1); if (n.style.getPropertyValue('--own') !== v) n.style.setProperty('--own', v); };
+  function aim(sc) {
+    const names = sc.pointed.filter((n) => partsOf(sc).has(n)), { all, keep } = together(sc, names), plain = (n) => { n.classList.remove('unit'); n.style.removeProperty('--own'); }, before = sc.units || [];
+    clearTimeout(sc.calm); if (!keep || !all.some((n, i) => keep[i] && shows(n, sc.svg))) { for (const n of before) n.classList.remove('away'); sc.calm = setTimeout(() => { before.forEach(plain); sc.units = null; if (sc.eyes) sc.eyes.takeRecords(); }, 240); return; }
     const now = new Set(all); for (const n of before) if (!now.has(n)) { n.classList.remove('away'); plain(n); } sc.units = all;
-    all.forEach((n, i) => { n.style.setProperty('--own', n.getAttribute('opacity') ?? 1); n.classList.add('unit'); n.classList.toggle('away', !keep[i]); });
-  };
+    all.forEach((n, i) => { own(n); n.classList.add('unit'); n.classList.toggle('away', !keep[i]); });
+  }
+  function watch(sc) {
+    if (sc.eyes) return; let due = 0, cost = 0; const again = () => { due = 0; if (sc.eyes && sc.svg.isConnected) { const t = performance.now(); aim(sc); cost = performance.now() - t; sc.eyes.takeRecords(); } };
+    sc.eyes = new MutationObserver((l) => { let other = false; for (const m of l) { if (m.attributeName === 'opacity' && m.target.classList.contains('unit')) own(m.target); if (m.type !== 'attributes' || !m.target.closest('[data-flow]') || /^(opacity|display|visibility)$/.test(m.attributeName)) other = true; } sc.eyes.takeRecords(); if (other && !due) due = setTimeout(again, Math.max(40, cost * 6)); }); sc.eyes.observe(sc.sheet, LIVES);
+  }
+  api.point = (uid, names) => { const sc = scenes[uid]; if (!sc || !sc.svg) return; sc.pointed = names; aim(sc); if (names.length) watch(sc); else if (sc.eyes) { sc.eyes.disconnect(); sc.eyes = null; } if (sc.eyes) sc.eyes.takeRecords(); };
   /* which of these parts are under the pointer: the smallest thing first, and whatever other name it has; then what a connection leads to, then the place */
   const sizeOf = (l) => { let a = 1e9, b = 1e9, c = -1e9, d = -1e9; for (const n of l) { const q = n.getBoundingClientRect(); if (!q.width && !q.height) continue; a = Math.min(a, q.left); b = Math.min(b, q.top); c = Math.max(c, q.right); d = Math.max(d, q.bottom); } return Math.max(0, c - a) * Math.max(0, d - b); };
   api.under = (uid, e, among) => {
@@ -496,6 +502,9 @@ const REVELIO = (() => {
   api.stand = (uid, p) => scenes[uid].s2.go(p, 0);
   /* where he stands, in names from the outside in, and going back there in another drawing of the same thing; `into` leads into what is inside a place by its name */
   api.path = (uid) => { const st = scenes[uid] && scenes[uid].s2, l = []; for (let p = st && st.here; p; p = st.above(p)) l.unshift(p.name); return l; };
+  /* the click before was the first of two: what it did in the picture is taken back */
+  api.undo = (uid) => { const st = scenes[uid] && scenes[uid].s2, b = st && st.before; if (!st) return; clearTimeout(st.due); st.before = null; if (b && performance.now() - b.t < 600) { st.go(b.from[0], 300); st.came = b.from[1]; } };
+  api.home = (uid) => { const st = scenes[uid] && scenes[uid].st; if (st && st.home && st.held) { st.held = false; st.goto(st.home, 500); } };   // a picture in space as it was first seen
   api.back = (uid, names, ms = 0) => { const st = scenes[uid] && scenes[uid].s2; if (!st) return; if (!names) { if (st.here) st.go(null, ms); return; } for (const n of names) { const p = st.places.find((p) => p.name === n && (!st.here || st.within(p, st.here))); if (!p) return; st.go(p, ms); } };
   api.into = (uid, name) => { const st = scenes[uid] && scenes[uid].s2, r = st && st.rooms.find((r) => r.name === name); if (!r) return; const l = []; for (let q = r; q; q = q.host) l.unshift(q.at.includes(st.here) ? st.here : q.at[0]); for (const [i, p] of l.entries()) st.go(p, i < l.length - 1 ? 0 : 900); };
   api.rooms = (uid) => { const sc = scenes[uid]; return sc && sc.s2 ? sc.s2.rooms : []; };

@@ -510,15 +510,15 @@ html, body { height: 100%; margin: 0; } body { padding: 0; overflow: hidden; bac
 /* words written on a thing belong to it: the pointer meets the thing. Words that answer for themselves say so (S.tip, S.on) */
 .sc-svg text { pointer-events: none; } .sc-svg text.asks { pointer-events: auto; }
 /* a word that points at a part of the picture */
-.ref { color: var(--ink); cursor: default; padding: .1em .2em .06em; margin: 0 -.2em; border-radius: 4px; background: linear-gradient(var(--stem), var(--stem)) .2em 100% / calc(100% - .4em) 1px no-repeat; transition: background-color .16s; } .ref.on { background-color: rgba(255,255,255,.14); background-size: 0 0; } .ref.later { cursor: pointer; } .seg button.lead { color: var(--ink); } .seg button.lead::before { content: ''; position: absolute; inset: 0; border-radius: inherit; background: rgba(255,255,255,.075); } input.lead { background: radial-gradient(circle at calc(7px + (100% - 14px) * var(--to)) 50%, rgba(255,255,255,.42) 6px, transparent 7px); } .hold, .ref .katex { white-space: nowrap; }
+.ref { color: var(--ink); cursor: default; padding: .1em .2em .06em; margin: 0 -.2em; border-radius: 4px; background: linear-gradient(var(--stem), var(--stem)) .2em 100% / calc(100% - .4em) 1px no-repeat; transition: background-color .16s; } .ref.on { background-color: rgba(179,166,255,.26); background-size: 0 0; } .ref:is(.live, .later) { cursor: pointer; } .ref.held { background-color: rgba(179,166,255,.44); background-image: linear-gradient(#c9c0ff, #c9c0ff); background-size: calc(100% - .4em) 1px; } .seg button.lead { color: var(--ink); } .seg button.lead::before { content: ''; position: absolute; inset: 0; border-radius: inherit; background: rgba(255,255,255,.075); } input.lead { background: radial-gradient(circle at calc(7px + (100% - 14px) * var(--to)) 50%, rgba(255,255,255,.42) 6px, transparent 7px); } .hold, .ref .katex { white-space: nowrap; }
 /* a formula in it can be taller than the line: --up and --down are how far it reaches from the line, in its own size */
 .say .ref[style] { padding-top: max(.1em, calc(var(--up) * 1.06em - .83em)); padding-bottom: max(.06em, calc(var(--down) * 1.06em - .14em)); }
 /* a piece of a formula that points at a part: what lights up is exactly as large as the piece. .903 and .272 are how far a letter of the formula's face reaches */
 .katex:has(.ref) { isolation: isolate; } .say .katex .ref { position: relative; padding: 0; margin: 0; background: none; } .katex:has(.ref), .katex:has(.ref) * { pointer-events: none; } .say .katex .ref::before { pointer-events: auto; }   /* the empty boxes a formula is set with lie over its other pieces, so only what lights up answers */
-.say .katex .ref::before { content: ''; position: absolute; z-index: -1; inset: calc((.903 - var(--up)) * 1em - .1em) -.083em calc((.272 - var(--down)) * 1em - .1em); border-radius: .24em; transition: background-color .16s; } .say .katex .ref.on::before { background-color: rgba(255,255,255,.14); }
+.say .katex .ref::before { content: ''; position: absolute; z-index: -1; inset: calc((.903 - var(--up)) * 1em - .1em) -.083em calc((.272 - var(--down)) * 1em - .1em); border-radius: .24em; transition: background-color .16s; } .say .katex .ref.on::before { background-color: rgba(179,166,255,.26); } .say .katex .ref.held::before { background-color: rgba(179,166,255,.44); box-shadow: inset 0 -1px #c9c0ff; }
 /* what is inside of a place says and does nothing until he stands there */
 .inside text, .inside [data-flow] { transition: opacity .3s; } .inside.far text, .inside.far [data-flow] { opacity: 0; } .inside.far, .inside.far * { pointer-events: none !important; } .inside.far .alive, .shot .inside * { animation: none; } .shot .inside * { transition: none; }
-.sc-svg .unit { transition: opacity .16s; } .sc-svg .away { opacity: calc(var(--own, 1) * .24); }
+.sc-svg .unit { transition: opacity .16s; } .sc-svg .away { opacity: calc(var(--own, 1) * .24); } .stage:hover > .sc-svg .away { opacity: calc(var(--own, 1) * .5); }   /* what he turns to in the picture can be read */
 /* how one thing led to another, at the edge of the window: the promised steps straight down, what his questions brought up growing out of them. The one he is at is the bright one. Coming near, they have names */
 #rail { left: 0; top: 50%; transform: translateY(-50%); max-height: 84%; padding: 10px 8px 10px 8px; border-radius: 0 14px 14px 0; overflow: hidden auto; scrollbar-width: none; transition: background .2s, box-shadow .2s; } #rail:hover, #rail:focus-within { background: rgba(15,15,16,.94); box-shadow: 0 0 0 1px var(--hair); } .slim #rail { display: none; }
 #rail svg { position: absolute; left: 8px; top: 10px; pointer-events: none; overflow: visible; } #rail path { fill: none; stroke: rgba(238,240,248,.24); stroke-width: 1; } #rail path.ahead { stroke: rgba(238,240,248,.12); }
@@ -536,9 +536,9 @@ html, body { height: 100%; margin: 0; } body { padding: 0; overflow: hidden; bac
 #read > * { position: relative; pointer-events: auto; } #read header { padding: 44px var(--near) 8px var(--far); } #read h2 { margin: 0; font-size: 24px; line-height: 1.28; font-weight: 600; letter-spacing: -.022em; text-wrap: balance; }
 #read .col { flex: 1; min-height: 0; overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: none; touch-action: pan-y; padding: 14px var(--near) 0 var(--far); mask: linear-gradient(transparent, #000 30px, #000 calc(100% - 96px), transparent); } #read .col::-webkit-scrollbar { display: none; }
 #read .words { padding: 12px 0 0; gap: 30px; } #read .say { position: relative !important; left: 0 !important; top: 0 !important; width: 100% !important; } #read .body { height: auto !important; overflow: visible; } #read :is(.grip, .say > .addr) { display: none; } #read .sec { display: block; } #read .sec > h3 { margin-bottom: 8px; } #read .tx { max-width: none; } #read :is(.katex-display, .tb) { touch-action: pan-x pan-y; }
-#w:not(.afar) .el.lent > .title { opacity: 0; pointer-events: none; } .el > .title { transition: opacity .4s var(--ease); }
-/* the words of the others step back meanwhile: the ones he reads have one place, and the board is for the pictures */
-.el > .words { transition: opacity .6s var(--ease); } .reading .el:not(.lent) > .words { opacity: .22; } .reading .el:not(.lent) > .words:hover { opacity: 1; } .reading:not(.far) .el:not(.lent) > .title { opacity: .4; } .reading .el:not(.lent):hover > .title { opacity: 1; }
+.el > .title { transition: opacity .4s var(--ease); } .el.lent > .title { opacity: 0; pointer-events: none; }
+/* an open element is all there is: the board around it goes out, with the way and the others */
+#links, #head, .stub { transition: opacity .5s var(--ease), visibility .5s; } .el { transition: opacity .7s var(--ease), visibility .7s; } .reading :is(#links, #head, .stub, .el:not(.scene)) { opacity: 0; visibility: hidden; pointer-events: none; } #w.reading .scene { opacity: 1; } .reading .scene .stage { cursor: grab; } .reading #choice { display: none; }
 /* their edge, toward the picture */
 #read .edge { position: absolute; right: -9px; top: 0; bottom: 0; width: 18px; cursor: ew-resize; touch-action: none; } #read .edge::after { content: ''; position: absolute; left: 8px; top: calc(50% - 17px); width: 3px; height: 34px; border-radius: 2px; background: rgba(236,235,242,.5); opacity: 0; transition: opacity .3s var(--ease); } #read .edge:is(:hover, .held)::after { opacity: 1; } .low #read .edge { display: none; }
 /* how far he is, at the side away from the picture */
@@ -1462,7 +1462,6 @@ const REVELIO = (() => {
     canvas.addEventListener('pointerdown', (e) => { if (st.flat) return; st.camRun = (st.camRun || 0) + 1; st.held = true; drag = { x: e.clientX, y: e.clientY, yaw: st.view.yaw, pitch: st.view.pitch }; canvas.setPointerCapture(e.pointerId); CW.hideTip(); });
     canvas.addEventListener('pointermove', (e) => { if (drag) { st.view.yaw = drag.yaw - (e.clientX - drag.x) * .008; st.view.pitch = Math.max(-1.45, Math.min(1.45, drag.pitch + (e.clientY - drag.y) * .006)); apply(); } else hover(e); });
     const up = () => { drag = null; }; canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up); canvas.addEventListener('pointerleave', () => CW.hideTip());
-    canvas.addEventListener('dblclick', () => { st.held = false; if (st.home) st.goto(st.home, 500); });
     canvas.addEventListener('click', (e) => { const hit = pick(e); if (hit) { e.taken = true; hit.on.click(hit); st.dirty = true; } });
     st.hits = [];
     const ray = new T.Raycaster(); ray.params.Points.threshold = .08;
@@ -1637,7 +1636,7 @@ const REVELIO = (() => {
     st.place = (p) => {
       if (!st.places.length) {
         host.appendChild(way);
-        svg.addEventListener('click', (e) => { if (e.taken || e.detail > 1) return; const p = meant(e); if (p === undefined) return; e.taken = true; st.go(p); touched(sc, p ? p.name : 'Whole'); });
+        svg.addEventListener('click', (e) => { clearTimeout(st.due); if (e.taken || e.detail > 1) return; const p = meant(e); if (p === undefined) return; e.taken = true; const from = [st.here, st.came]; st.due = setTimeout(() => { st.before = { from, t: performance.now() }; st.go(p); touched(sc, p ? p.name : 'Whole'); }, 190); });   // it may be the first of two, which mean the picture as a whole
         svg.addEventListener('dblclick', (e) => { if (under(e) || st.here) e.stopPropagation(); });
       }
       st.places.push(p); return p;
@@ -1815,13 +1814,20 @@ const REVELIO = (() => {
     /* "query of the new token, head 1", "\u2026 head 2": what they all begin with, as far as it is a phrase */
     let n = 0; while (w.every((q) => n < q.length && q[n] === w[0][n])) n++; const same = w[0].slice(0, n), cut = Math.max(...[...same.matchAll(/[,;:(]| of | for | \\$/g)].map((m) => m.index), 0); return cut > 4 && (same.slice(0, cut).match(/\\$/g) || []).length % 2 === 0 ? same.slice(0, cut) : null;
   };
-  /* let some parts stand out: everything else steps back; none brings it all back, and so do parts of which nothing is to be seen just now */
-  api.point = (uid, names) => {
-    const sc = scenes[uid]; if (!sc || !sc.svg) return; const { all, keep } = together(sc, names.filter((n) => partsOf(sc).has(n))), plain = (n) => { n.classList.remove('unit'); n.style.removeProperty('--own'); }, before = sc.units || [];
-    clearTimeout(sc.calm); if (!keep || !all.some((n, i) => keep[i] && shows(n, sc.svg))) { for (const n of before) n.classList.remove('away'); sc.calm = setTimeout(() => { before.forEach(plain); sc.units = null; }, 240); return; }
+  /* let some parts stand out: everything else steps back; none brings it all back, and so do parts of which nothing is to be seen just now. The picture goes on living meanwhile: what a control, an answer to the pointer or its own course changes in it is followed */
+  const LIVES = { subtree: true, childList: true, characterData: true, attributeFilter: ['opacity', 'style', 'display', 'visibility', 'transform', 'd', 'x', 'y', 'x1', 'y1', 'x2', 'y2', 'cx', 'cy', 'r', 'width', 'height', 'points'] };
+  const own = (n) => { const v = String(n.getAttribute('opacity') ?? 1); if (n.style.getPropertyValue('--own') !== v) n.style.setProperty('--own', v); };
+  function aim(sc) {
+    const names = sc.pointed.filter((n) => partsOf(sc).has(n)), { all, keep } = together(sc, names), plain = (n) => { n.classList.remove('unit'); n.style.removeProperty('--own'); }, before = sc.units || [];
+    clearTimeout(sc.calm); if (!keep || !all.some((n, i) => keep[i] && shows(n, sc.svg))) { for (const n of before) n.classList.remove('away'); sc.calm = setTimeout(() => { before.forEach(plain); sc.units = null; if (sc.eyes) sc.eyes.takeRecords(); }, 240); return; }
     const now = new Set(all); for (const n of before) if (!now.has(n)) { n.classList.remove('away'); plain(n); } sc.units = all;
-    all.forEach((n, i) => { n.style.setProperty('--own', n.getAttribute('opacity') ?? 1); n.classList.add('unit'); n.classList.toggle('away', !keep[i]); });
-  };
+    all.forEach((n, i) => { own(n); n.classList.add('unit'); n.classList.toggle('away', !keep[i]); });
+  }
+  function watch(sc) {
+    if (sc.eyes) return; let due = 0, cost = 0; const again = () => { due = 0; if (sc.eyes && sc.svg.isConnected) { const t = performance.now(); aim(sc); cost = performance.now() - t; sc.eyes.takeRecords(); } };
+    sc.eyes = new MutationObserver((l) => { let other = false; for (const m of l) { if (m.attributeName === 'opacity' && m.target.classList.contains('unit')) own(m.target); if (m.type !== 'attributes' || !m.target.closest('[data-flow]') || /^(opacity|display|visibility)$/.test(m.attributeName)) other = true; } sc.eyes.takeRecords(); if (other && !due) due = setTimeout(again, Math.max(40, cost * 6)); }); sc.eyes.observe(sc.sheet, LIVES);
+  }
+  api.point = (uid, names) => { const sc = scenes[uid]; if (!sc || !sc.svg) return; sc.pointed = names; aim(sc); if (names.length) watch(sc); else if (sc.eyes) { sc.eyes.disconnect(); sc.eyes = null; } if (sc.eyes) sc.eyes.takeRecords(); };
   /* which of these parts are under the pointer: the smallest thing first, and whatever other name it has; then what a connection leads to, then the place */
   const sizeOf = (l) => { let a = 1e9, b = 1e9, c = -1e9, d = -1e9; for (const n of l) { const q = n.getBoundingClientRect(); if (!q.width && !q.height) continue; a = Math.min(a, q.left); b = Math.min(b, q.top); c = Math.max(c, q.right); d = Math.max(d, q.bottom); } return Math.max(0, c - a) * Math.max(0, d - b); };
   api.under = (uid, e, among) => {
@@ -1898,6 +1904,9 @@ const REVELIO = (() => {
   api.stand = (uid, p) => scenes[uid].s2.go(p, 0);
   /* where he stands, in names from the outside in, and going back there in another drawing of the same thing; \`into\` leads into what is inside a place by its name */
   api.path = (uid) => { const st = scenes[uid] && scenes[uid].s2, l = []; for (let p = st && st.here; p; p = st.above(p)) l.unshift(p.name); return l; };
+  /* the click before was the first of two: what it did in the picture is taken back */
+  api.undo = (uid) => { const st = scenes[uid] && scenes[uid].s2, b = st && st.before; if (!st) return; clearTimeout(st.due); st.before = null; if (b && performance.now() - b.t < 600) { st.go(b.from[0], 300); st.came = b.from[1]; } };
+  api.home = (uid) => { const st = scenes[uid] && scenes[uid].st; if (st && st.home && st.held) { st.held = false; st.goto(st.home, 500); } };   // a picture in space as it was first seen
   api.back = (uid, names, ms = 0) => { const st = scenes[uid] && scenes[uid].s2; if (!st) return; if (!names) { if (st.here) st.go(null, ms); return; } for (const n of names) { const p = st.places.find((p) => p.name === n && (!st.here || st.within(p, st.here))); if (!p) return; st.go(p, ms); } };
   api.into = (uid, name) => { const st = scenes[uid] && scenes[uid].s2, r = st && st.rooms.find((r) => r.name === name); if (!r) return; const l = []; for (let q = r; q; q = q.host) l.unshift(q.at.includes(st.here) ? st.here : q.at[0]); for (const [i, p] of l.entries()) st.go(p, i < l.length - 1 ? 0 : 900); };
   api.rooms = (uid) => { const sc = scenes[uid]; return sc && sc.s2 ? sc.s2.rooms : []; };
@@ -2375,7 +2384,7 @@ window.REVELIO_WIRE = (() => {
   const SLOW = 700;   // ms of work before a figure is there
   const rest = (ms) => new Promise((f) => setTimeout(f, ms));
   const lineage = (e) => { const L = []; for (let x = e, n = 0; x && n < 20; n++) { L.unshift(x); x = x.f.rel.from ? E.get(x.f.rel.from) || drafts.get(x.f.rel.from) : null; } return L; };
-  async function draw(e, live) { e.drawing = (e.drawing || 0) + 1; try { await sketch(e, live); } finally { e.drawing--; } }
+  async function draw(e, live) { e.drawing = (e.drawing || 0) + 1; try { await sketch(e, live); } finally { e.drawing--; if (owed && e === scene) refit(); } }
   /* run a figure's code, and that of the figures it continues, in a stage. still: no motion, straight to where everything ends up */
   async function raise(e, { uid, box, fig, live, still, errs, alive, frame }) {
     box.dataset.id = uid; if (e.f.kind === '2d') { const v = document.createElementNS(CW.NS, 'svg'); v.setAttribute('class', 'sc-svg'); v.setAttribute('viewBox', '0 0 860 480'); fig.appendChild(v); }
@@ -2401,7 +2410,7 @@ window.REVELIO_WIRE = (() => {
   async function sketch(e, live) {
     const stood = e.uid ? REVELIO.path(e.uid) : [], had = e.insides; if (e.rooms.length) { e.rooms = []; tell(e); }
     const run = (e.run = (e.run || 0) + 1); if (e.uid) REVELIO.close(e.uid); e.errs = []; e.fig.innerHTML = ''; e.ctl.innerHTML = ''; e.fig.hidden = !e.f.kind; e.fig.className = 'stage'; e.fig.removeAttribute('style'); if (!e.f.kind) return;
-    e.uid = e.id + '~' + run; const alive = () => e.run === run; await raise(e, { uid: e.uid, box: e.box, fig: e.fig, live, still: false, errs: e.errs, alive, frame: e.frame }); if (!alive()) return; e.parts = REVELIO.parts(e.uid); e.written = REVELIO.written(e.uid); e.insides = new Set(REVELIO.rooms(e.uid).map((r) => r.name));
+    e.uid = e.id + '~' + run; const alive = () => e.run === run; await raise(e, { uid: e.uid, box: e.box, fig: e.fig, live, still: false, errs: e.errs, alive, frame: e.frame }); if (!alive()) return; e.parts = REVELIO.parts(e.uid); e.written = REVELIO.written(e.uid); e.insides = new Set(REVELIO.rooms(e.uid).map((r) => r.name)); e.shine(null);
     /* made anew, it shows him the place where he stood; and a step that was added inside of it is where he goes next */
     REVELIO.back(e.uid, stood); const next = live && had && [...e.insides].find((n) => !had.has(n)); if (next) { if (!inView(e)) flyTo(e.id); REVELIO.into(e.uid, next); } soon();
     CW.init && !sketch.once && (sketch.once = CW.init() || true);
@@ -2470,18 +2479,29 @@ window.REVELIO_WIRE = (() => {
     b.onclick = () => { store.copy(address(of())); b.textContent = 'Copied'; b.classList.add('done'); clearTimeout(t); t = setTimeout(() => { b.classList.remove('done'); write(); }, 1100); }; write(); return write;
   }
   const passage = (e, n) => { const p = e.f && partFor(e); return e.f && !pictured(e) && e.says.length < 2 ? e.id : e.id + (p ? '@' + p : '') + '/' + (n + 1); };
+  let pinned = null; const release = () => { const e = pinned; if (e) e.pin(null); return !!e; };   // the element of which he holds a word; there is one at a time
   function make(id) {
     const box = el('section', 'el', world), pic = el('div', 'pic', box); el('div', 'grip', pic); const pane = el('div', 'pane', pic), fig = el('div', 'stage', pane), ctl = el('div', 'sc-ctl', pane), words = el('div', 'words', box), top = el('header', 'title', box), out = el('button', 'origin', top), hd = el('h2', '', top);
     const e = { id, box, hd, fig, ctl, words, src: null, f: null, x: 0, y: 0, w: 0, h: 0, at: places[id] || null, errs: [], rooms: [], insides: null, top, out, says: [] }; out.type = 'button'; out.hidden = true; box.dataset.el = id; signed(pic, () => id); hd.onclick = () => { if (kOf(e) * cam.z < .5) flyTo(id); };   // seen from afar it is the way in
-    /* words and picture point at each other. From a word all the parts it names stand out, and the word again wherever it means the same; from a part, every word that speaks of it, alone or among others */
-    const refs = () => [...words.querySelectorAll('.ref')], NONE = []; let at = ''; const go = (names, word) => { const is = (word ? '>' : '') + names.join(); if (is === at) return; at = is; for (const n of refs()) { const own = namesOf(n.dataset.ref); n.classList.toggle('on', word ? own.join() === names.join() && names.length > 0 : own.some((k) => names.includes(k))); } if (word || !names.length) { if (e.uid && (word || e.lit)) REVELIO.point(e.uid, names); e.lit = !!word && names.length > 0; } };
+    /* words and picture point at each other. From a word all the parts it names stand out, and the word again wherever it means the same; from a part, every word that speaks of it, alone or among others. A word that is clicked is held: it stays so, whatever he does with the picture, until he lets go of it */
+    const refs = () => [...words.querySelectorAll('.ref')], NONE = [], same = (a, b) => !!a && !!b && a.join() === b.join(); let at = '', held = null, shown = '', off = null;
+    const shine = (names) => { const l = names || held || NONE, is = l.length ? e.uid + '>' + l.join() : ''; if (is === shown) return; shown = is; if (e.uid) REVELIO.point(e.uid, l); };
+    const go = (names, word) => { const is = (word ? '>' : '') + names.join(); if (is === at) return; at = is; for (const n of refs()) { const own = namesOf(n.dataset.ref); n.classList.toggle('on', word ? names.length > 0 && same(own, names) : own.some((k) => names.includes(k))); } shine(word && names.length ? names : null); };
+    const mark = () => { const l = refs(), own = l.map((n) => namesOf(n.dataset.ref)); if (held && !own.some((q) => same(q, held))) { held = null; if (pinned === e) pinned = null; } l.forEach((n, i) => n.classList.toggle('held', same(own[i], held))); shine(null); };
+    const dim = () => { off = refs().find((n) => n.matches(':hover')) || null; go(NONE); lead(null); hush(); };   // as if the pointer were not there: what he let go of is seen to be off
+    e.shine = shine; e.relit = mark; e.dim = dim; e.pin = (names) => { held = names; if (names && pinned && pinned !== e) pinned.pin(null); pinned = names ? e : pinned === e ? null : pinned; mark(); if (!names) dim(); };
     let asked = null, soon = 0; const hush = () => { clearTimeout(soon); if (asked && asked.told) CW.hideTip(); asked = null; };
     /* and what the picture says of that part is said at the word, when he stays on it */
     const ask = (n, k) => { if (n === (asked && asked.n)) return; hush(); if (!n || !e.uid || k.buttons) return; const names = namesOf(n.dataset.ref), me = asked = { n }, p = { clientX: k.clientX, clientY: k.clientY }; if (names.length === 1) soon = setTimeout(() => { const q = asked === me && n.isConnected && REVELIO.says(e.uid, names[0]); if (q && !n.textContent.toLowerCase().includes(q.toLowerCase())) { me.told = true; CW.showTip(p, { what: q, outside: n, within: words }); } }, 320); };
     /* what it names may be there only in another position of a control: that position lights up, and a click on the word goes there */
     let led = null; const lead = (n) => { const w = n && way(e, n); if (led) { led.classList.remove('lead'); led = null; } if (n) n.classList.toggle('later', !!w); if (!w) return; led = w.knob.at(w.v); if (w.knob.of) led.style.setProperty('--to', w.knob.of(w.v)); led.classList.add('lead'); };
-    words.addEventListener('pointerover', (k) => { const n = k.target.closest('.ref'); go(n ? namesOf(n.dataset.ref) : NONE, !!n); lead(k.buttons ? null : n); ask(n, k); }); words.addEventListener('pointerleave', () => { go(NONE); lead(null); hush(); }); words.addEventListener('pointerdown', hush);
-    words.addEventListener('click', async (k) => { const n = k.target.closest('.ref'), names = n && namesOf(n.dataset.ref), w = n && !String(getSelection()) && way(e, n); if (!w) return; const uid = e.uid, there = () => uid !== e.uid || (REVELIO.shown(uid, names).length && !way(e, n)); CW.soft(() => w.knob.put(w.v)); lead(null); await rest(260); if (!there()) { CW.soft(w.all); await rest(260); } if (uid !== e.uid) return; at = ''; if (n.matches(':hover')) go(names, true); });
+    const parted = (n) => { const l = namesOf(n.dataset.ref); return e.uid && e.parts && l.some((k) => e.parts.has(k)) ? l : null; };   // there is something to hold
+    words.addEventListener('pointerover', (k) => { const n = k.target.closest('.ref'); if (n && n === off) return; off = null; if (n) n.classList.toggle('live', !!parted(n)); go(n ? namesOf(n.dataset.ref) : NONE, !!n); lead(k.buttons ? null : n); ask(n, k); }); words.addEventListener('pointerleave', () => { off = null; go(NONE); lead(null); hush(); }); words.addEventListener('pointerdown', hush);
+    words.addEventListener('click', async (k) => {
+      const n = k.target.closest('.ref'), names = n && parted(n); if (!names || k.detail > 2 || (String(getSelection()) && k.detail < 2)) return; const w = way(e, n);
+      if (!w) return e.pin(same(held, names) ? null : names);
+      const uid = e.uid, there = () => uid !== e.uid || (REVELIO.shown(uid, names).length && !way(e, n)); e.pin(names); CW.soft(() => w.knob.put(w.v)); lead(null); await rest(260); if (!there()) { CW.soft(w.all); await rest(260); } if (uid !== e.uid) return; at = ''; if (n.matches(':hover')) go(names, true);
+    });
     fig.addEventListener('pointermove', (k) => { const l = refs(); if (l.length && e.uid && !k.buttons) go(REVELIO.under(e.uid, k, new Set(l.flatMap((n) => namesOf(n.dataset.ref))))); }); fig.addEventListener('pointerleave', () => go(NONE));
     e.pic = pic; e.pane = pane; E.set(id, e); size.observe(box); size.observe(ctl); return e;
   }
@@ -2499,7 +2519,7 @@ window.REVELIO_WIRE = (() => {
     const l = boxesOf(said(e, partFor(e))); write(e.hd, e.f.title || e.id); if (e.edit) return;
     while (e.says.length > l.length) { const q = e.says.pop(); size.unobserve(q.box); q.box.remove(); }
     while (e.says.length < l.length) { const box = el('div', 'say', e.words), grip = el('div', 'grip', box), body = el('div', 'body', box); for (const g of ['e', 'w', 's', 'se', 'sw']) el('i', '', grip).dataset.g = g; box.dataset.n = e.says.length; const n = e.says.length; e.says.push({ box, body, text: el('div', 'text', body), sign: signed(box, () => passage(e, n)) }); size.observe(box); }
-    l.forEach((t, n) => { set(e.says[n].text, t); e.says[n].sign(); arrange(e, n); }); e.box.classList.toggle('worded', e.says.some((q) => q.text.querySelector('.tx')));   // said here, for its words may be lent
+    l.forEach((t, n) => { set(e.says[n].text, t); e.says[n].sign(); arrange(e, n); }); e.relit(); e.box.classList.toggle('worded', e.says.some((q) => q.text.querySelector('.tx')));   // said here, for its words may be lent
   }
   /* where he put a box of words and how large he made it, measured from its picture; a box he never touched has no entry */
   const spot = (e, n) => places[e.id + '#' + n] || null, pictured = (e) => !!e.f.kind;
@@ -2536,7 +2556,7 @@ if (e.edit) e.edit.latest(f.text); tell(e);
     const seen = line; if (look && !live) line = line.then(async () => { for (const e of todo) { if (g !== gen.n) return; if (E.get(e.id) === e) await rehearse(e, true); } });   // he does not wait for them
     return seen;
   }
-  function drop(id) { const e = E.get(id); if (!e) return; if (e === beside) leave(); if (e.uid) REVELIO.close(e.uid); size.unobserve(e.box); size.unobserve(e.ctl); e.box.remove(); E.delete(id); picked.delete(id); layout(); }
+  function drop(id) { const e = E.get(id); if (!e) return; if (e === pinned) release(); if (e === beside || e === scene) leave(); if (e.uid) REVELIO.close(e.uid); size.unobserve(e.box); size.unobserve(e.ctl); e.box.remove(); E.delete(id); picked.delete(id); layout(); }
 
   const kOf = (e) => parseFloat(getComputedStyle(e.box).getPropertyValue('--k')) || 1;   // how much larger than usual its picture is, and with it its words
 
@@ -2609,7 +2629,7 @@ if (e.edit) e.edit.latest(f.text); tell(e);
   function origin(e) {
     const p = E.get(e.f.rel.off), { room, part } = (p && e.f.spot) || {}; e.out.hidden = !p || p === e; if (e.out.hidden) return;
     const word = part && linksIn(p.f.text).find(([t, l]) => t && l.includes(part)), came = [named(p.id, room || null), word ? word[0].replace(/[*\`]/g, '') : ''].filter(Boolean).join(' \u203A '); write(e.out, came);
-    const light = (v) => { if (p.uid && (!v || (part && p.parts && p.parts.has(part)))) REVELIO.point(p.uid, v ? [part] : []); };
+    const light = (v) => { if (!v || (part && p.parts && p.parts.has(part))) p.shine(v ? [part] : null); };
     e.out.onpointerenter = () => light(true); e.out.onpointerleave = () => light(false);
     e.out.onclick = () => { e.out.blur(); light(false); go(p.id, room || null); clearTimeout(p.lit); p.lit = setTimeout(() => { light(true); p.lit = setTimeout(() => light(false), 1800); }, room ? 950 : 700); };   // once he is there
   }
@@ -2668,22 +2688,28 @@ if (e.edit) e.edit.latest(f.text); tell(e);
   taken(bar, (k) => { const was = column.scrollTop, by = roll(); return [(m) => { column.scrollTop = was + (m.clientY - k.clientY) * by; }]; });
   function turn(key) { const page = column.clientHeight * .85, by = { ArrowDown: 90, ArrowUp: -90, PageDown: page, PageUp: -page, Home: -1e7, End: 1e7 }[key]; if (!by) return false; column.scrollBy({ top: by, behavior: quiet ? 'auto' : 'smooth' }); return true; }
   const lines = new ResizeObserver(() => roll()); lines.observe(column);
-  const framed = (e) => { const v = eye(), p = Math.min(36, v.w * .035), b = pictured(e) ? { x: e.x, y: e.y, w: e.pw, h: reach(e) } : { x: e.x, y: e.y, w: e.w, h: 1 }; return frameOf(b, p, 1.6); };
+  /* whose picture is seen while he reads: that of the element, or, beside words without one, the picture before it. The view stays with it: its middle is always somewhere on the picture, and it is never smaller than whole */
+  let scene = null; const inked = (e) => ({ x: e.x, y: e.y, w: e.pw, h: reach(e) });
+  function within(c, q = inked(scene)) { const v = eye(), x = v.x + v.w / 2, y = v.h / 2, in_ = (v, a, b) => Math.max(a, Math.min(b, v)); return { z: c.z, x: x - in_((x - c.x) / c.z, q.x, q.x + q.w) * c.z, y: y - in_((y - c.y) / c.z, q.y, q.y + q.h) * c.z }; }
+  const framed = (e) => { const v = eye(), p = Math.min(36, v.w * .035), b = pictured(e) ? inked(e) : { x: e.x, y: e.y, w: e.w, h: 1 }; return frameOf(b, p, 1.6); };
   function follow() {   // its name, and where the way goes on
     if (beside && !readable(beside)) leave(); opener.hidden = ![...E.values()].some((e) => pictured(e) && readable(e)); opener.classList.toggle('on', !!beside); root.classList.toggle('reading', !!beside); roll(); if (!beside) return; write(name, beside.f.title || beside.id); const e = order.slice(order.indexOf(beside) + 1).find(readable); next.hidden = !e; if (e) { write(next.firstChild, e.f.title || e.id); next.onclick = () => { next.blur(); flyTo(e.id, 900); }; }
   }
-  function lay(e) { if (beside === e) return; const was = beside; aim = null; if (was) { if (was.edit) document.activeElement.blur(); back(was); } beside = e; away(e); panel.dataset.el = e.id; if (picked.size !== 1 || !picked.has(e.id)) select([e.id]); column.scrollTop = 0; layout(); if (was && !quiet) { for (const n of [name, e.words, next]) n.animate([{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }], { duration: 420, easing: 'cubic-bezier(.22,.7,.2,1)' }); } stand(); say(); keep(); }
+  let stays = false;   // it stood there before
+  const earlier = (e) => { const l = order.filter(pictured), i = order.indexOf(e); return l.filter((q) => order.indexOf(q) < i).pop() || l[0] || null; };
+  function see(e) { stays = !!e && scene === e; if (scene) scene.box.classList.remove('scene'); scene = e; if (e) e.box.classList.add('scene'); }
+  function lay(e) { if (beside === e) return; const was = beside; aim = null; if (was) { if (was.edit) document.activeElement.blur(); was.dim(); back(was); } beside = e; if (pinned !== e) release(); away(e); panel.dataset.el = e.id; see(pictured(e) ? e : scene || earlier(e)); if (picked.size !== 1 || !picked.has(e.id)) select([e.id]); column.scrollTop = 0; layout(); if (was && !quiet) { for (const n of [name, e.words, next]) n.animate([{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }], { duration: 420, easing: 'cubic-bezier(.22,.7,.2,1)' }); } stand(); say(); keep(); }
   let came = null, turned = 0;   // what he saw when he opened it, and when he last went in or out
   const calm = { duration: 620, easing: 'cubic-bezier(.22,.7,.2,1)' };
-  function open(e) {
-    came = { id: e.id, cam: { ...cam } }; turned = performance.now(); const at = lineAt(e, 0), r = e.words.getBoundingClientRect(), z = cam.z * kOf(e), seen = at && z > .4 && r.right > 0 && r.left < root.clientWidth && r.top < root.clientHeight; panel.hidden = false; lay(e);
+  function open(e, from = cam) {
+    came = { id: e.id, cam: { ...from } }; turned = performance.now(); const at = lineAt(e, 0), r = e.words.getBoundingClientRect(), z = cam.z * kOf(e), seen = at && z > .4 && r.right > 0 && r.left < root.clientWidth && r.top < root.clientHeight; panel.hidden = false; lay(e);
     const below = root.dataset.words === 'below', top = column.getBoundingClientRect().top; if (seen && at.n !== e.words.querySelector(LINES)) hold(below ? { n: at.n, y: null } : { n: at.n, y: at.y + Math.max(0, top - Math.max(0, at.y)) });
     if (!quiet) { const to = e.words.getBoundingClientRect(), y = seen ? at.n.getBoundingClientRect().top : 0, origin = { transformOrigin: \`0 \${y - to.top}px\` };
       e.words.animate(seen && !below ? [{ ...origin, transform: \`translate(\${r.left + parseFloat(getComputedStyle(e.words).paddingLeft) - to.left}px,\${at.y - y}px) scale(\${z})\` }, { ...origin, transform: 'none' }] : [{ opacity: 0, transform: below ? 'translateY(24px)' : \`translateX(\${root.dataset.words === 'left' ? -24 : 24}px)\` }, { opacity: 1, transform: 'none' }], calm);
       for (const q of [name, next]) q.animate([{ opacity: 0 }, { opacity: 1 }], calm); panel.animate([{ '--veil': 0 }, { '--veil': 1 }], calm); }
     flyTo(e.id, 760);
   }
-  function leave() { const e = beside; if (!e) return null; if (e.edit) document.activeElement.blur(); back(e); beside = came = null; panel.hidden = true; delete panel.dataset.el; return e; }
+  function leave() { const e = beside; if (!e) return null; if (e.edit) document.activeElement.blur(); e.dim(); back(e); beside = came = null; release(); see(null); panel.hidden = true; delete panel.dataset.el; return e; }
   function shut() {   // back to the board as he saw it before. Has he gone on to another one that was not to be seen then, it stands where the first one stood
     const was = came, e = leave(), first = was && E.get(was.id); aim = null; select([]); layout(); turned = performance.now();
     if (!was) show(e.id, 700); else { const to = { ...was.cam }; if (first && first !== e && !there(e, to)) { to.x += (first.x - e.x) * to.z; to.y += (first.y - e.y) * to.z; } fly(to, 700); }
@@ -2691,7 +2717,7 @@ if (e.edit) e.edit.latest(f.text); tell(e);
   }
   opener.onclick = () => { opener.blur(); if (beside) return shut(); const one = picked.size === 1 && E.get([...picked][0]), l = looking().map((id) => E.get(id)).filter(readable), e = readable(one) ? one : l.find(pictured) || l[0] || order.find(readable); if (e) open(e); };
   /* their edge can be taken, and a double click gives it back its place. If the board itself had brought the picture into view it does so again for the room that is left; else what he had in the middle stays in the middle */
-  const held = () => { const v = eye(); return { look: !!aim && aim.id === beside.id, x: v.x + v.w / 2, y: v.h / 2 }; }, settleIn = (was, ms) => { if (was.look) return flyTo(beside.id, ms); const v = eye(); fly({ x: cam.x + v.x + v.w / 2 - was.x, y: cam.y + v.h / 2 - was.y, z: cam.z }, ms); };
+  const held = () => { const v = eye(); return { look: !!aim && aim.id === beside.id, x: v.x + v.w / 2, y: v.h / 2 }; }, settleIn = (was, ms) => { if (was.look) return flyTo(beside.id, ms); const v = eye(), c = { x: cam.x + v.x + v.w / 2 - was.x, y: cam.y + v.h / 2 - was.y, z: cam.z }; fly(scene ? within(c) : c, ms); };
   taken(edge, (k) => {
     const at = here(), at0 = root.dataset.words, tall = at0 === 'below', sum = tall ? panel.offsetHeight + k.clientY : at0 === 'left' ? panel.offsetWidth - k.clientX : panel.offsetWidth + k.clientX, was = held(); let moved = false;
     return [(m) => { const d = tall ? m.clientY - k.clientY : m.clientX - k.clientX; if (!moved && Math.abs(d) < 3) return; moved = true; sizes[tall ? 'tall' : 'wide'] = tall ? sum - m.clientY : at0 === 'left' ? sum + m.clientX : sum - m.clientX; lodge(); squeeze(beside.words); hold(at); }, () => { if (!moved || !beside) return; layout(); hold(at); if (was.look) settleIn(was, 420); else stand(); keep(); }];
@@ -2706,14 +2732,15 @@ if (e.edit) e.edit.latest(f.text); tell(e);
   /* ---- camera ---- */
   const cam = { x: 0, y: 0, z: 1 }; let flight = 0, settle = 0, before = null; const Z0 = .06, Z1 = 8;
   const quiet = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const moving = () => { if (!world.style.willChange) world.style.willChange = 'transform'; };   // while it moves it is moved as one picture, and drawn sharp again where it comes to rest
   function paint() {
-    world.style.transform = \`translate(\${cam.x}px,\${cam.y}px) scale(\${cam.z})\`; pct.textContent = Math.round(cam.z * 100) + '%'; root.style.setProperty('--z', cam.z);
-    root.classList.toggle('far', cam.z < .5); root.classList.toggle('afar', cam.z < .3);
-    clearTimeout(settle); settle = setTimeout(() => { REVELIO.moved(); keep(); say(); stand(); }, 160);
+    world.style.transform = \`translate(\${cam.x}px,\${cam.y}px) scale(\${cam.z})\`; pct.textContent = Math.round(cam.z * 100) + '%'; for (const n of [links, head, ...stubs, ...[...E.values()].map((e) => e.top)]) if (n.z !== cam.z) { n.z = cam.z; n.style.setProperty('--z', cam.z); }   // only to the few that keep their size on the screen: on the root it would be worked out anew for every line of every picture
+    root.classList.toggle('far', cam.z < .5);
+    clearTimeout(settle); settle = setTimeout(() => { world.style.willChange = ''; REVELIO.moved(); keep(); say(); stand(); }, 160);
   }
   let aim = null;   // what the board itself brought into view, until he takes the camera
   const stop = () => { flight++; aim = null; };
-  function fly(to, ms = 650) { const me = ++flight, a = { ...cam }, t0 = performance.now(); if (quiet) ms = 0; const step = (now) => { if (me !== flight) return; const p = ms ? Math.min(1, Math.max(0, now - t0) / ms) : 1, k = 1 - Math.pow(1 - p, 3), z = Math.exp(Math.log(a.z) + (Math.log(to.z) - Math.log(a.z)) * k), u = Math.abs(to.z - a.z) < 1e-4 ? k : (z - a.z) / (to.z - a.z); const wx = (q) => (root.clientWidth / 2 - q.x) / q.z, wy = (q) => (root.clientHeight / 2 - q.y) / q.z; cam.z = z; const cx = wx(a) + (wx(to) - wx(a)) * k, cy = wy(a) + (wy(to) - wy(a)) * k; cam.x = root.clientWidth / 2 - cx * z; cam.y = root.clientHeight / 2 - cy * z; if (p >= 1) Object.assign(cam, to); paint(); if (p < 1) requestAnimationFrame(step); }; step(t0); }
+  function fly(to, ms = 650) { const me = ++flight, a = { ...cam }, t0 = performance.now(); if (quiet) ms = 0; if (ms) moving(); const step = (now) => { if (me !== flight) return; const p = ms ? Math.min(1, Math.max(0, now - t0) / ms) : 1, k = 1 - Math.pow(1 - p, 3), z = Math.exp(Math.log(a.z) + (Math.log(to.z) - Math.log(a.z)) * k), u = Math.abs(to.z - a.z) < 1e-4 ? k : (z - a.z) / (to.z - a.z); const wx = (q) => (root.clientWidth / 2 - q.x) / q.z, wy = (q) => (root.clientHeight / 2 - q.y) / q.z; cam.z = z; const cx = wx(a) + (wx(to) - wx(a)) * k, cy = wy(a) + (wy(to) - wy(a)) * k; cam.x = root.clientWidth / 2 - cx * z; cam.y = root.clientHeight / 2 - cy * z; if (p >= 1) Object.assign(cam, to); paint(); if (p < 1) requestAnimationFrame(step); }; step(t0); }
   const bounds = (L) => { const x = Math.min(...L.map((e) => e.x + e.l - LANE - 6)), y = Math.min(...L.map((e) => e.y + e.t)); return { x, y, w: Math.max(...L.map((e) => e.x + e.w)) - x, h: Math.max(...L.map((e) => e.y + e.h)) - y }; };
   /* the part of the window in which the board is seen: all of it, or what the words beside it leave */
   const eye = () => { const w = root.clientWidth, h = root.clientHeight, at = root.dataset.words, side = beside ? panel.offsetWidth : 0; return !beside ? { x: 0, w, h } : at === 'below' ? { x: 0, w, h: h - panel.offsetHeight } : { x: at === 'left' ? side : 0, w: w - side, h }; };
@@ -2722,21 +2749,28 @@ if (e.edit) e.edit.latest(f.text); tell(e);
   /* an element is brought into view so that all of its picture and its controls are seen; only the words may run on below */
   const reach = (e) => Math.round(((e.ctl.offsetHeight ? e.ctl : e.fig).getBoundingClientRect().bottom - e.box.getBoundingClientRect().top) / cam.z), extents = (e) => e.w + 'x' + e.h + 'x' + (e.f.kind ? reach(e) : 0);
   const goal = (e, over = 0) => {
-    if (e === beside) return pictured(e) ? framed(e) : { ...cam };   // beside words without a picture the board stays as it is
+    if (e === beside) return !scene || (stays && !pictured(e)) ? { ...cam } : framed(scene);   // words without a picture leave him with the one he saw
     const b = bounds([e]), p = pad(); b.y -= over; const tall = e.f.kind ? reach(e) - e.t + over : 0; return frameOf(b, p, Math.min(1.15, tall ? Math.max(.52, (eye().h - 2 * p) / tall) : 9), true);
   };
   function show(id, ms, title = false) {
-    const e = E.get(id); if (!e) return; if (beside && e !== beside && readable(e)) lay(e);
+    const e = E.get(id); if (!e) return; if (beside && e !== beside) { if (readable(e)) lay(e); else { leave(); select([]); layout(); } }   // a picture without words is seen on the board
     led = id; fly(goal(e, title ? head.offsetHeight : 0), ms); aim = { id, title, was: extents(e) };
   }
   const flyTo = (id, ms) => show(id, ms);
-  const flyAll = () => { aim = null; const L = [...E.values()]; if (L.length) { const b = bounds(L); b.y -= 130; b.h += 130 + stubs.length * 74; fly(frameOf(b, 48, 1)); } };
+  const whole = () => { REVELIO.home(scene.uid); fly(framed(scene), 420); aim = { id: beside.id, title: false, was: extents(beside) }; };
+  const flyAll = () => { if (scene) return whole(); aim = null; const L = [...E.values()]; if (L.length) { const b = bounds(L); b.y -= 130; b.h += 130 + stubs.length * 74; fly(frameOf(b, 48, 1)); } };
   const start = (ms) => { const e = order[0]; if (e) return show(e.id, ms, true); const h = head.offsetHeight; fly(frameOf({ x: 0, y: -h, w: 900, h: 1 }, pad(), 1.15, true), ms); };
   const inView = (e) => { const v = eye(), a = cam.y + e.y * cam.z, x = cam.x + e.x * cam.z - v.x; return cam.z > .5 && a > -40 && a < v.h * .5 && x > -60 && x < v.w * .5; };
-  const zoomAt = (px, py, f) => { stop(); const z = Math.min(Z1, Math.max(Z0, cam.z * f)); cam.x = px - (px - cam.x) * z / cam.z; cam.y = py - (py - cam.y) * z / cam.z; cam.z = z; paint(); };
+  const zoomAt = (px, py, f) => {
+    moving(); if (scene) {   // the smaller it gets, the nearer it comes to the middle, until it stands there whole
+      const q = inked(scene), whole = framed(scene), z = Math.min(Z1, Math.max(whole.z, cam.z * f)), k = z < cam.z ? Math.max(0, z - whole.z) / Math.max(1e-6, cam.z - whole.z) : 1, v = eye(), mid = (c) => [(v.x + v.w / 2 - c.x) / c.z, (v.h / 2 - c.y) / c.z], to = { z, x: px - (px - cam.x) * z / cam.z, y: py - (py - cam.y) * z / cam.z }, [a, b] = mid(to), [m, n] = mid(whole); stop();
+      Object.assign(cam, within({ z, x: v.x + v.w / 2 - (m + (a - m) * k) * z, y: v.h / 2 - (n + (b - n) * k) * z }, q)); return paint();
+    }
+    stop(); const z = Math.min(Z1, Math.max(Z0, cam.z * f)); cam.x = px - (px - cam.x) * z / cam.z; cam.y = py - (py - cam.y) * z / cam.z; cam.z = z; paint();
+  };
   REVELIO.zoom = () => cam.z;
   REVELIO.near = (n) => { const b = n.getBoundingClientRect(); return b.bottom > -80 && b.top < innerHeight + 80 && b.right > -80 && b.left < innerWidth + 80; };
-  pct.onclick = () => { if (before) { fly(before); before = null; } else { const b = { ...cam }; flyAll(); before = b; } };
+  pct.onclick = () => { if (scene) return whole(); if (before) { fly(before); before = null; } else { const b = { ...cam }; flyAll(); before = b; } };
   const keep = () => { if (boardId) store.keep(boardId, { ...cam, ...(beside && { read: beside.id }), ...(sizes.wide && { wide: sizes.wide }), ...(sizes.tall && { tall: sizes.tall }) }); };
 
   /* the browser scrolls a clipped box to keep the caret in sight; here that has to be the camera's move */
@@ -2780,16 +2814,17 @@ if (e.edit) e.edit.latest(f.text); tell(e);
   /* what he took hold of: the picture, or one box of its words */
   const frames = () => { const slim = root.classList.contains('slim'); for (const e of E.values()) { const on = picked.has(e.id), n = !on ? null : pictured(e) && (slim || !e.says[e.hold]) ? -1 : e.says[e.hold] ? e.hold : 0; e.pic.classList.toggle('sel', n === -1); e.says.forEach((q, i) => q.box.classList.toggle('sel', n === i)); } light(); };
   const picked = new Set(); let space = false, act = null; const ptr = new Map(); let pinch = null;
-  function select(ids, add, hold = -1) { led = null; if (!add) picked.clear(); for (const i of ids) if (E.has(i)) E.get(i).hold = hold; for (const i of ids) add && picked.has(i) ? picked.delete(i) : picked.add(i); for (const e of E.values()) { e.box.classList.toggle('on', picked.has(e.id)); } frames(); say(); const one = ids.length === 1 && !add && E.get(ids[0]); if (beside && one && one !== beside && readable(one)) lay(one); }
+  function select(ids, add, hold = -1) { led = null; if (!add) picked.clear(); for (const i of ids) if (E.has(i)) E.get(i).hold = hold; for (const i of ids) add && picked.has(i) ? picked.delete(i) : picked.add(i); for (const e of E.values()) { e.box.classList.toggle('on', picked.has(e.id)); } frames(); say(); const one = ids.length === 1 && !add && E.get(ids[0]); if (beside && one && one !== beside && readable(one)) flyTo(one.id); }
   root.addEventListener('wheel', (e) => { if (e.target.closest('textarea')) return; if (panel.contains(e.target) || e.target === bar) { if (!e.ctrlKey && !e.metaKey) { if (!column.contains(e.target)) column.scrollTop += e.deltaY * (e.deltaMode ? 18 : 1); return; } e.preventDefault(); const v = eye(); zoomAt(v.x + v.w / 2, v.h / 2, Math.exp(-Math.max(-60, Math.min(60, e.deltaY)) * .01)); return; } const cut = e.target.closest('.body.short'); if (cut && !e.ctrlKey && !e.metaKey && Math.abs(e.deltaY) > Math.abs(e.deltaX) && (e.deltaY < 0 ? cut.scrollTop > 0 : cut.scrollTop < cut.scrollHeight - cut.clientHeight - 1)) return;   // a box he made shorter than its words
-    e.preventDefault(); before = null; const u = e.deltaMode ? 18 : 1; if (e.ctrlKey || e.metaKey) zoomAt(e.clientX, e.clientY, Math.exp(-Math.max(-60, Math.min(60, e.deltaY * u)) * .01)); else { stop(); cam.x -= e.deltaX * u; cam.y -= e.deltaY * u; paint(); } }, { passive: false });
+    e.preventDefault(); before = null; const u = e.deltaMode ? 18 : 1; if (scene && !e.ctrlKey && !e.metaKey) return zoomAt(e.clientX, e.clientY, Math.exp(-Math.max(-60, Math.min(60, e.deltaY * u)) * .0032));   // an open picture is all there is: there is nowhere to go, only nearer
+    if (e.ctrlKey || e.metaKey) zoomAt(e.clientX, e.clientY, Math.exp(-Math.max(-60, Math.min(60, e.deltaY * u)) * .01)); else { stop(); moving(); cam.x -= e.deltaX * u; cam.y -= e.deltaY * u; paint(); } }, { passive: false });
   const typing = (t) => t && t.matches && t.matches('input:not([type=range]), textarea, [contenteditable=true]');
   addEventListener('keydown', (e) => {
     if (typing(e.target)) return;
     if (e.code === 'Space') { if (e.target.matches && e.target.matches('button:focus-visible')) return; e.preventDefault(); if (!space) { space = true; root.classList.add('pan'); } return; }
     if (beside && !e.metaKey && !e.ctrlKey && !e.altKey && !(e.target.matches && e.target.matches('input')) && turn(e.key)) return e.preventDefault();
-    if (e.key === 'Escape') { if (beside) shut(); else select([]); } if ((e.key === 'Backspace' || e.key === 'Delete') && picked.size) store.remove([...picked]);
-    if (e.shiftKey && e.code === 'Digit1') flyAll(); else if (e.shiftKey && e.code === 'Digit2' && picked.size) fly(frameOf(bounds([...picked].map((i) => E.get(i))), pad(), 1.6)); else if (e.shiftKey && e.code === 'Digit0') { const v = eye(); zoomAt(v.x + v.w / 2, v.h / 2, 1 / cam.z); }
+    if (e.key === 'Escape' && !release()) { if (beside) shut(); else select([]); } if ((e.key === 'Backspace' || e.key === 'Delete') && picked.size) store.remove([...picked]);
+    if (e.shiftKey && e.code === 'Digit1') flyAll(); else if (e.shiftKey && e.code === 'Digit2' && picked.size) scene ? whole() : fly(frameOf(bounds([...picked].map((i) => E.get(i))), pad(), 1.6)); else if (e.shiftKey && e.code === 'Digit0') { const v = eye(); zoomAt(v.x + v.w / 2, v.h / 2, 1 / cam.z); }
   });
   addEventListener('keyup', (e) => { if (e.code === 'Space') { space = false; root.classList.remove('pan'); } }); addEventListener('blur', () => { space = false; root.classList.remove('pan'); });
   addEventListener('copy', (e) => { if (typing(e.target)) return; const t = picked.size && !String(getSelection()) ? [...picked].map(address).join(' ') : ''; if (t) { e.clipboardData.setData('text/plain', t); e.preventDefault(); } });
@@ -2799,18 +2834,19 @@ if (e.edit) e.edit.latest(f.text); tell(e);
     if (e.target.closest('.chrome')) return; ptr.set(e.pointerId, [e.clientX, e.clientY]);
     if (ptr.size === 2) { stop(); before = null; pinch = two(); act = null; return; }
     if (space || e.button === 1) { e.preventDefault(); e.stopPropagation(); stop(); before = null; act = { k: 'pan', x: e.clientX, y: e.clientY, cx: cam.x, cy: cam.y }; root.setPointerCapture(e.pointerId); root.classList.add('grab'); return; }
-    if (e.button) return; const on = elOf(e.target), t = e.target;
+    if (e.button) return; const on = elOf(e.target), t = e.target; if (beside) { if (!t.closest('.sc-ctl-step > *, a, button, input, textarea, .handle') && !(e.pointerType !== 'touch' && on && on.f.kind === '3d' && t.closest('.stage'))) act = { k: 'pan', soft: true, x: e.clientX, y: e.clientY, cx: cam.x, cy: cam.y }; return; }   // an open picture is moved under the eye, not on the board
     if (on) { const own = t.closest('.sc-ctl, a, button, .handle, textarea') || (t.closest('.stage') && on.f.kind === '3d'), text = t.closest('.text'), say = !own && t.closest('.say'), n = say && !root.classList.contains('slim') ? +say.dataset.n : -1, g = t.dataset.g || 'move', touch = e.pointerType === 'touch' && !(t.closest('.sc-ctl input, .handle, textarea') || (own && on.f.kind === '3d' && t.closest('.stage'))) && !(n >= 0 && !text && picked.has(on.id) && on.hold === n);   // a finger moves the board wherever it is put down, but for what is itself made to be dragged, and the frame of a box he chose before
       if (!touch && n >= 0 && !text && t.closest('.grip') && (g !== 'move' || pictured(on) || n)) { act = { k: 'box', on, n, g, x: e.clientX, y: e.clientY }; return; } const held = t.closest('.say') ? +t.closest('.say').dataset.n : -1; act = (own || text) && !touch ? { k: 'click', on, held, x: e.clientX, y: e.clientY } : { k: 'move', on, held, x: e.clientX, y: e.clientY, touch }; return; }
     if (e.pointerType === 'touch') { stop(); act = { k: 'pan', bare: true, x: e.clientX, y: e.clientY, cx: cam.x, cy: cam.y }; return; }
     act = { k: 'brush', x: e.clientX, y: e.clientY, add: e.shiftKey };
   }, true);
   root.addEventListener('pointermove', (e) => {
+    if (act && !e.buttons && e.pointerType === 'mouse' && e.isTrusted) { act = null; ptr.delete(e.pointerId); root.classList.remove('grab'); }   // let go of outside of the window before it had moved
     if (ptr.has(e.pointerId)) ptr.set(e.pointerId, [e.clientX, e.clientY]);
     if (pinch && ptr.size === 2) { const now = two(); cam.x += now.x - pinch.x; cam.y += now.y - pinch.y; zoomAt(now.x, now.y, now.d / pinch.d); pinch = now; return; }
     if (!act) return; const dx = e.clientX - act.x, dy = e.clientY - act.y;
     if (act.k === 'move' && act.touch) { if (Math.hypot(dx, dy) > 6) stop(), before = null, act = { k: 'pan', x: e.clientX, y: e.clientY, cx: cam.x, cy: cam.y }; return; }
-    if (act.k === 'pan') { cam.x = act.cx + dx; cam.y = act.cy + dy; paint(); return; }
+    if (act.k === 'pan') { if (act.soft) { if (Math.hypot(dx, dy) < 4) return; act.soft = false; stop(); before = null; root.setPointerCapture(e.pointerId); root.classList.add('grab'); CW.hideTip(); } moving(); const c = { z: cam.z, x: act.cx + dx, y: act.cy + dy }; Object.assign(cam, scene ? within(c) : c); paint(); return; }
     if (!act.moved && Math.hypot(dx, dy) < 4) return;
     if (act.k === 'box') {   // by its edge a box is moved, by its sides and its lower edge it is made another size
       const { on, n, g } = act, q = on.says[n]; if (!act.moved) { act.moved = true; stop(); root.setPointerCapture(e.pointerId); CW.hideTip(); select([on.id], false, n); root.style.cursor = g === 'move' ? 'grabbing' : getComputedStyle(e.target).cursor; act.was = { ...spot(on, n) }; act.from = { x: q.box.offsetLeft, y: q.box.offsetTop, w: q.box.offsetWidth, h: q.box.offsetHeight }; }
@@ -2823,21 +2859,27 @@ if (e.edit) e.edit.latest(f.text); tell(e);
   let eat = false; const up = (e) => {
     ptr.delete(e.pointerId); const held = pinch && ptr.size === 1 && [...ptr.values()][0]; if (ptr.size < 2) pinch = null; root.classList.remove('grab'); root.style.cursor = ''; const a = act; act = held ? { k: 'pan', x: held[0], y: held[1], cx: cam.x, cy: cam.y } : null; brush.hidden = true; if (a && a.k === 'box' && a.moved) { eat = true; setTimeout(() => { eat = false; }, 0); keepSpot(a.on, a.n, places[a.on.id + '#' + a.n]); layout(); return; } if (!a || e.type === 'pointercancel') return;
     if (a.k === 'move' && a.moved) { eat = true; setTimeout(() => { eat = false; }, 0); for (const [q] of a.all) store.move(q.id, q.at); return; }
-    if (a.k === 'pan') { if (a.bare && cam.x === a.cx && cam.y === a.cy) select([]); return; }
+    if (a.k === 'pan') { if (a.soft === false) { eat = true; setTimeout(() => { eat = false; }, 0); } if (a.bare && cam.x === a.cx && cam.y === a.cy) select([]); return; }
     if (a.k === 'brush') { if (a.moved) select(a.hit, a.add); else if (!a.add) select([]); return; }
     if (a.on && !(a.k === 'click' && String(getSelection()))) select([a.on.id], e.shiftKey, a.k === 'box' ? a.n : a.held);
   };
   root.addEventListener('pointerup', up); root.addEventListener('pointercancel', up); root.addEventListener('click', (e) => { if (eat) { e.stopPropagation(); e.preventDefault(); } }, true);
-  /* a click opens an element, its picture as large as it can be and its words beside it; the next one leads back to the board. What is there to be clicked keeps its click: controls, links, and in an open picture its places and whatever answers; on the board the first click is for the element as a whole */
-  let down = null, soon_ = 0; const own = 'button, a, input, textarea, .handle, .sc-ctl-step > *, .ref, .stub, #head', asks = (n) => n.closest('.stage') && getComputedStyle(n).cursor === 'pointer', inside = (e) => e.uid && REVELIO.path(e.uid).length > 0;
-  root.addEventListener('pointerdown', (e) => { clearTimeout(soon_); down = { x: e.clientX, y: e.clientY, beside, marked: !!String(getSelection()) }; }, true);
-  const plain = (e) => down && !e.button && e.detail < 2 && !e.shiftKey && !e.metaKey && !e.ctrlKey && !e.altKey && !down.marked && !String(getSelection()) && Math.hypot(e.clientX - down.x, e.clientY - down.y) < 5 && !e.target.closest('.chrome') && !e.target.closest(own);
+  /* two clicks open an element, its picture as large as it can be and its words beside it; the next two lead back to the board. One click chooses on the board; in an open picture it goes into a place, and of a word he holds it lets go. Controls, links and whatever answers in the picture keep their clicks, and two on words edit them */
+  let down = null, first = null; const own = 'button, a, input, textarea, .handle, .sc-ctl-step > *, .ref, .stub, #head', asks = (n) => n.closest('.stage') && getComputedStyle(n).cursor === 'pointer', inside = (e) => e.uid && REVELIO.path(e.uid).length > 0, opens = (e) => !!e && readable(e) && order.some(pictured);
+  root.addEventListener('pointerdown', (e) => { down = { x: e.clientX, y: e.clientY, touch: e.pointerType === 'touch', marked: !!String(getSelection()) }; }, true);
+  const clean = (e, but = null) => down && !e.button && !e.shiftKey && !e.metaKey && !e.ctrlKey && !e.altKey && !down.marked && !String(getSelection()) && Math.hypot(e.clientX - down.x, e.clientY - down.y) < 4 && [null, but].includes(e.target.closest('.chrome')) && !e.target.closest(own);
+  /* a mouse says itself which click is the second; of taps not every browser does */
+  const second = (e) => !!first && (down && down.touch ? e.timeStamp - first.t < 420 && Math.hypot(e.clientX - first.x, e.clientY - first.y) < 28 : e.detail > 0 && !(e.detail % 2));
   root.addEventListener('click', (e) => {
-    const q = plain(e) && elOf(e.target); if (!q || q === down.beside || !readable(q) || asks(e.target) || inside(q)) return; e.stopPropagation(); const go = () => { if (E.get(q.id) === q && !q.edit) { if (beside) flyTo(q.id, 900); else open(q); } };
-    if (e.target.closest('.tx, .grip')) soon_ = setTimeout(go, 280); else go();   // it may be the first half of a double click, which edits the words or gives a box back its place
+    const q = elOf(e.target), two = second(e), was = first; first = two ? null : { t: e.timeStamp, x: e.clientX, y: e.clientY, q, cam: { ...cam } }; if (!clean(e, panel) || asks(e.target)) return;
+    if (two) {
+      const edge = e.target.closest('.grip'), moved = edge && q && (edge.parentNode === q.pic ? q.at : spot(q, +edge.parentNode.dataset.n)); if (panel.contains(e.target) || e.target.closest('.tx') || was.q !== q) return;
+      if (beside ? !q || q === beside || q === scene : opens(q) && !q.edit && !moved) { e.stopImmediatePropagation(); if (q && q.uid) REVELIO.undo(q.uid); if (beside) shut(); else open(q, was.cam); } return;
+    }
+    if (pinned && (!q || q === pinned)) { release(); return e.stopImmediatePropagation(); }   // before anything else
+    if (!beside && opens(q) && !inside(q) && e.target.closest('.stage')) e.stopPropagation();   // on the board a click is for the element as a whole
   }, true);
-  root.addEventListener('click', (e) => { const q = elOf(e.target); if (beside && beside === (down && down.beside) && plain(e) && !e.taken && !asks(e.target) && (!q || q === beside)) shut(); });
-  world.addEventListener('dblclick', (e) => { clearTimeout(soon_); if (performance.now() - turned < 600) return; const q = elOf(e.target); if (q && e.target.closest('.tx') && !e.target.closest('a, textarea')) { getSelection().removeAllRanges(); return edit(q, +e.target.closest('.say').dataset.n); } const g = q && e.target.closest('.grip'); if (g && g.parentNode === q.pic) { q.at = null; delete places[q.id]; store.move(q.id, null); layout(); return; } if (g) { const n = +g.parentNode.dataset.n; keepSpot(q, n, null); arrange(q, n); layout(); return; } if (q && !e.target.closest('.sc-ctl, .tx') && !(e.target.closest('.stage') && q.f.kind === '3d')) flyTo(q.id); });
+  world.addEventListener('dblclick', (e) => { if (beside || performance.now() - turned < 600) return; const q = elOf(e.target); if (q && e.target.closest('.tx') && !e.target.closest('a, textarea')) { getSelection().removeAllRanges(); return edit(q, +e.target.closest('.say').dataset.n); } const g = q && e.target.closest('.grip'); if (g && g.parentNode === q.pic) { q.at = null; delete places[q.id]; store.move(q.id, null); layout(); return; } if (g) { const n = +g.parentNode.dataset.n; keepSpot(q, n, null); arrange(q, n); layout(); return; } if (q && !opens(q) && !asks(e.target) && !e.target.closest('.sc-ctl, .tx') && !(e.target.closest('.stage') && q.f.kind === '3d')) flyTo(q.id); });
   head.addEventListener('click', () => select([...E.keys()]));
 
   panel.addEventListener('dblclick', (e) => { const say = e.target.closest('.say'); if (say && e.target.closest('.tx') && !e.target.closest('a, textarea')) { getSelection().removeAllRanges(); edit(beside, +say.dataset.n); } });
@@ -2869,7 +2911,7 @@ if (e.edit) e.edit.latest(f.text); tell(e);
   const wrong = () => { const all = drawn(), add = (id, x) => { all[id] = [...(all[id] || []), x]; }; if (atWork) for (const [id, x] of raw()) add(id, x); return all; };
   const faults = () => Object.entries(wrong()).flatMap(([id, l]) => l.map((x) => address(id) + ': ' + x));
   /* where he is: the element that is most completely in view, or that fills the view; of two equally so, the upper one */
-  const looking = () => { const { x: vx, w: vw, h: vh } = eye(), read = beside ? [beside.id] : []; return [...read, ...[...E.values()].filter((e) => e !== beside).map((e) => { const t = cam.y + e.y * cam.z, l = cam.x + e.x * cam.z - vx, w = e.w * cam.z, h = e.h * cam.z, a = Math.max(0, Math.min(t + h, vh) - Math.max(t, 0)) * Math.max(0, Math.min(l + w, vw) - Math.max(l, 0)); return { id: e.id, a, y: t, k: Math.round(10 * Math.max(a / (w * h || 1), a / (vw * vh || 1))) }; }).filter((x) => x.a > 6e3).sort((p, q) => q.k - p.k || p.y - q.y).map((x) => x.id)].slice(0, 4); };
+  const looking = () => { if (beside) return [beside.id]; const { x: vx, w: vw, h: vh } = eye(); return [...E.values()].map((e) => { const t = cam.y + e.y * cam.z, l = cam.x + e.x * cam.z - vx, w = e.w * cam.z, h = e.h * cam.z, a = Math.max(0, Math.min(t + h, vh) - Math.max(t, 0)) * Math.max(0, Math.min(l + w, vw) - Math.max(l, 0)); return { id: e.id, a, y: t, k: Math.round(10 * Math.max(a / (w * h || 1), a / (vw * vh || 1))) }; }).filter((x) => x.a > 6e3).sort((p, q) => q.k - p.k || p.y - q.y).map((x) => x.id).slice(0, 4); };
   const say = () => { clearTimeout(timer); timer = setTimeout(() => { if (!boardId) return; const q = String(getSelection()), n = q && getSelection().anchorNode, on = n && elOf(n.nodeType === 1 ? n : n.parentElement);
     store.report({ looking: looking().map((id) => { const at = E.get(id).uid ? REVELIO.path(E.get(id).uid) : []; return address(id) + (at.length ? ' @ ' + at.join(' \u203A ') : ''); }), selected: [...picked].map(address), quote: on ? { in: address(passage(on, +((n.nodeType === 1 ? n : n.parentElement).closest('.say')?.dataset.n ?? 0))), text: q.slice(0, 400) } : null, touched: view.touched }); store.faults(wrong()); }, 400); };
   function touch(id, what) { if (!what) return; const k = id + ': ' + what.split('=')[0], last = view.touched[view.touched.length - 1]; if (last === id + ': ' + what || (last && what.includes('=') && last.startsWith(k + '='))) view.touched.pop(); view.touched.push(id + ': ' + what); view.touched = view.touched.slice(-6); say(); }
@@ -2889,7 +2931,9 @@ if (e.edit) e.edit.latest(f.text); tell(e);
     if (!atWork) shown = false; else if (!shown) { shown = true; void p.then(REVELIO_PLATES.sheets).then((all) => { for (const [name, png] of all) if (atWork) store.look(name, png); }); }   // what the agent sees the style of the board by, there as long as it is at work
     return p.then(soon);
   }
-  new ResizeObserver(() => { fitWords(); layout(); }).observe(root); fitWords(); paint();
+  /* an open picture stays in its window when that changes: measured once it is drawn, for before it has no size */
+  let room = '', owed = false; const refit = () => { owed = !!scene && (!scene.uid || scene.drawing > 0); if (!scene || owed) return; const all = framed(scene); fly(aim || cam.z < all.z ? all : within({ ...cam }), 0); };
+  new ResizeObserver(() => { const was = room; room = root.clientWidth + 'x' + root.clientHeight; fitWords(); layout(); if (was && was !== room && !/^0x|x0$/.test(was) && !/^0x|x0$/.test(room)) refit(); }).observe(root); fitWords(); paint();
   /* a link led him to one element */
   const goTo = (id) => { if (E.has(id)) void line.then(() => requestAnimationFrame(() => { if (E.has(id)) go(id, null); })); };
   window.REVELIO_BOARD = { sync, say, goTo, like, layout, E, cam, view, select, flyAll, flyTo, way, looking, errors: () => faults() };

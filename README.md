@@ -20,7 +20,7 @@ Ask in Claude Code or Codex. The answer is drawn beside your code, in figures yo
 
 ### Read it with the thing in your hands
 
-Click a figure and it fills the window, with its words beside it. Point at a word and the part it means lights up; move, zoom and turn the figure, and the words stay where they are.
+Double-click a figure and it fills the window, with its words beside it. Point at a word and the part it means lights up; click the word and it stays lit while you work the figure. Drag and scroll move and zoom this one figure, and the words stay where they are.
 
 <!-- web only -->
 <p align="center"><img src="assets/readme/lock.webp" alt="How a key opens a lock: the words stand still while the key goes in, turns, and draws the bolt" width="100%"></p>
@@ -107,9 +107,10 @@ In Codex, write `$revelio` instead of `/revelio`. The board opens by itself. Onc
 | **Move around** | Two-finger scroll, or hold Space and drag |
 | **Zoom** | Pinch, or <kbd>⌘</kbd> + scroll |
 | **See everything** | <kbd>⇧</kbd> <kbd>1</kbd>, or click the percentage |
-| **Read one figure** | Click it. It fills the window, with its words at the left, at the right or below, as you choose. Click again, or press <kbd>Esc</kbd>, to come back |
+| **Read one figure** | Double-click it. It fills the window, with its words at the left, at the right or below, as you choose. Drag to move it, scroll to zoom in where the pointer is. Double-click again, or press <kbd>Esc</kbd>, to come back |
+| **Hold a part** | Click its word. It stays lit, and the figure goes on working. Click the word again, click an empty spot, or press <kbd>Esc</kbd>, to let go |
 | **Go into a part** | Click it in the open figure. Click again, or use the path at the top, to come back |
-| **Choose without opening** | <kbd>⇧</kbd> and click, or drag a frame around several |
+| **Choose** | Click, with <kbd>⇧</kbd> for more than one, or drag a frame around several |
 | **Ask about one figure** | Click the `@…` under it to copy its address, then paste it to your agent |
 | **Ask about one sentence** | Select it and say "this". Your agent reads what you selected |
 | **Edit the words** | Double-click them. Click elsewhere to save, <kbd>Esc</kbd> to cancel |
