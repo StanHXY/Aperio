@@ -1,7 +1,7 @@
 import * as path from 'node:path';
 import * as vscode from 'vscode';
 import { short } from './home.js';
-import { BoardHost, choiceOf, type FromBoard } from './host.js';
+import { BoardHost, tasteOf, type FromBoard, type Taste } from './host.js';
 import { watchDisk } from './watch.js';
 
 /** A board in a tab of VS Code. It is a view of the note on disk, where the agent writes: VS Code holds no copy of its own, which could be older than the note, and whose undo would take back what the agent did. */
@@ -19,10 +19,11 @@ export class BoardEditor implements vscode.CustomReadonlyEditorProvider {
   async resolveCustomEditor({ uri }: vscode.CustomDocument, panel: vscode.WebviewPanel): Promise<void> {
     const file = uri.fsPath, own = vscode.workspace.getWorkspaceFolder(uri); let closed = false;
     const fail = (e: unknown) => { this.log.error(e as Error); if (!closed) void vscode.window.showErrorMessage(`Revelio: ${e instanceof Error ? e.message : String(e)}`); };
+    const taste = (): Taste => { const c = vscode.workspace.getConfiguration('revelio'); return tasteOf({ selection: c.get('selection'), words: c.get('words') }); };
     const host = new BoardHost(file, {
       id: uri.toString(), path: own ? vscode.workspace.asRelativePath(uri, false).split(path.sep).join('/') : short(file),
       post: (m) => panel.webview.postMessage(m), shown: () => panel.visible, copy: (text) => vscode.env.clipboard.writeText(text),
-      choice: () => choiceOf(vscode.workspace.getConfiguration('revelio').get('selection')), choose: (choice) => vscode.workspace.getConfiguration('revelio').update('selection', choice, vscode.ConfigurationTarget.Global), note: (e) => this.log.warn(String(e)), complain: fail,
+      taste, keepTaste: async (now) => { const was = taste(); for (const k of Object.keys(now) as (keyof Taste)[]) if (now[k] !== was[k]) await vscode.workspace.getConfiguration('revelio').update(k, now[k], vscode.ConfigurationTarget.Global); }, note: (e) => this.log.warn(String(e)), complain: fail,
       agent: true, watch: (changed) => watchDisk(file, changed, (e) => this.log.warn(String(e))),
       ask: async (question, detail, yes) => await vscode.window.showWarningMessage(question, { modal: true, detail }, yes) === yes,
       done: (what, undo) => { const back = 'Undo'; void vscode.window.showInformationMessage(what, back).then((x) => (x === back ? undo() : undefined)).then(undefined, fail); },

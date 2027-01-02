@@ -11,11 +11,11 @@ export type FromBoard =
   | { type: 'remove'; ids: string[] }
   | { type: 'look'; id: string; png: string; place?: string }
   | { type: 'copy'; text: string }
-  | { type: 'choice'; choice: Choice };
+  | { type: 'taste'; taste: Partial<Taste> };
 
-/** How boards show which element is chosen: the others step back, or only its point on the way is lit. */
-export type Choice = 'apart' | 'point';
-export const choiceOf = (v: unknown): Choice => (v === 'point' ? v : 'apart');
+/** How he likes his boards. What is chosen: the others step back, or only its point on the way is lit. And where the words stand while he reads beside the picture. */
+export type Taste = { selection: 'apart' | 'point'; words: 'left' | 'right' | 'below' };
+export const tasteOf = (v?: { [k in keyof Taste]?: unknown } | null): Taste => ({ selection: v?.selection === 'point' ? 'point' : 'apart', words: v?.words === 'right' || v?.words === 'below' ? v.words : 'left' });
 
 /** What the page says for the agent's sake alone. */
 const FOR_AGENT: ReadonlySet<FromBoard['type']> = new Set(['seen', 'faults', 'look']);
@@ -37,9 +37,9 @@ export interface Shell {
   /** Tells him what was done, with a way back. */
   done(what: string, undo: () => Promise<void>): void;
   copy(text: string): unknown;
-  /** Which way of showing what is chosen he likes. It holds for all boards, and the program keeps it. */
-  choice(): Choice;
-  choose(choice: Choice): unknown;
+  /** How he likes his boards. It holds for all of them, and the program keeps it. */
+  taste(): Taste;
+  keepTaste(taste: Taste): unknown;
   /** Something he asked for did not work. */
   complain(e: unknown): void;
   note(e: unknown): void;
@@ -52,7 +52,7 @@ const open = new Set<BoardHost>(); let telling: Promise<unknown> = Promise.resol
 export const tidyAll = (): Promise<unknown> => Promise.all([...open].map((b) => b.tidy(true)));
 
 /** He likes the other way of showing what is chosen: every open board follows. */
-export const choiceChanged = (): void => open.forEach((b) => b.showChoice());
+export const tasteChanged = (): void => open.forEach((b) => b.showTaste());
 
 /** One open board: stands between the page and its note. The same in every program; what differs is the shell. */
 export class BoardHost {
@@ -68,7 +68,7 @@ export class BoardHost {
   /** He came back to this board: what the agent reads has to be about this one again. */
   say(): void { if (this.ready && !this.closed) this.shell.post({ type: 'say' }); }
 
-  showChoice(): void { if (this.ready && !this.closed) this.shell.post({ type: 'choice', choice: this.shell.choice() }); }
+  showTaste(): void { if (this.ready && !this.closed) this.shell.post({ type: 'taste', taste: this.shell.taste() }); }
 
   /** Shows him one element: a link led to it. */
   go(id: string): void { this.goal = id; if (this.ready && !this.first) this.goThere(); }
@@ -105,7 +105,7 @@ export class BoardHost {
         }
         case 'look': await note.saveLook(m.id, m.png, m.place); this.later(); break;
         case 'copy': await shell.copy(m.text); break;
-        case 'choice': await shell.choose(choiceOf(m.choice)); break;
+        case 'taste': await shell.keepTaste(tasteOf({ ...shell.taste(), ...m.taste })); break;
       }
     } catch (e) { shell.complain(e); }
   }
@@ -116,7 +116,7 @@ export class BoardHost {
       do {
         this.again = false; first = this.first; this.first = false; const s = await this.note.read(); if (this.closed) return;
         this.busy = this.shell.agent && s.until > Date.now(); if (this.busy) { if (s.until < Infinity) this.later(s.until - Date.now()); } else if (this.shell.agent) await this.note.forgetLooks();
-        await this.shell.post({ type: 'sync', id: this.shell.id, path: this.shell.path, src: s.src, places: s.places, busy: this.busy, choice: this.shell.choice(), live: !first || (this.busy && Date.now() - s.written < 20_000) }); this.goThere();
+        await this.shell.post({ type: 'sync', id: this.shell.id, path: this.shell.path, src: s.src, places: s.places, busy: this.busy, taste: this.shell.taste(), live: !first || (this.busy && Date.now() - s.written < 20_000) }); this.goThere();
       } while (this.again);
     } catch (e) { this.first ||= first; this.shell.complain(e); } finally { this.reading = false; }
   }

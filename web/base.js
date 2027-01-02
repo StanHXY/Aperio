@@ -20,8 +20,8 @@
    init()                              slider fills, segmented-control thumbs, resize handling; call once
 
    Atoms: building blocks with the look built in and no layout. Positions are px in the svg (pass Z.x(...) etc. under zoom).
-   C                                   palette: C.lilac C.orange C.blue C.white C.gray C.ink C.ink2 C.ink3; C.series = the order
-                                       lilac → orange → blue → white (plot lines without a color take it in turn)
+   C                                   palette: C.lilac C.orange C.gray C.white C.blue C.ink C.ink2 C.ink3; C.series = the order
+                                       lilac → orange → gray → white → blue (plot lines without a color take it in turn)
    label(svg, x, y, 'W_{Q}', o)        text with sub/superscripts (_x _{..} ^x ^{..}; q_norm stays literal), \frac{a}{b}, \sqrt{a} and signs such as \sigma; o: { size, anchor, base, color, italic, mono, weight, raw,
                                        plate (a dark backing so it reads on top of cells or lines) }
    labelAt(svg, [[x, y, anchor], …], text, o)   a label that moves with the data: the first candidate spot that stays inside the
@@ -205,7 +205,7 @@ const CW = (() => {
 
   /* ---------------- atoms: building blocks with the look built in; no layout ---------------- */
   const C = { lilac: '#b3a6ff', orange: '#ffa53d', blue: '#8fc7ff', white: '#e6e8f2', gray: '#8a8d99', dim: '#71747f', ink: '#eef0f8', ink2: 'rgba(238,240,248,.6)', ink3: 'rgba(238,240,248,.2)' };
-  C.series = [C.lilac, C.orange, C.blue, C.white];   // the palette order; plot lines take it by default
+  C.series = [C.lilac, C.orange, C.gray, C.white, C.blue];   // the palette order; plot lines take it by default
   const g_ = (parent, cls) => el('g', cls ? { class: cls } : {}, parent);
   const h_ = (tag, cls, parent, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; if (parent) parent.appendChild(e); return e; };
   const hexA = (hex, a) => { if (!/^#[0-9a-f]{6}$/i.test(hex)) return hex; const n = parseInt(hex.slice(1), 16); return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a.toFixed(3)})`; };

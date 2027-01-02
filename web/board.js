@@ -127,14 +127,21 @@
     for (const c of called.length ? called : there) { const off = l.map((_, k) => k).filter((k) => c.all[k] !== now[k]), k = off.includes(c.k) ? c.k : off[0]; if (!off.length || (c.room && !c.room.some((n) => in_.includes(n)))) continue; const cost = l[k].far(c.all[k]) + off.length; if (!best || cost < best.cost) best = { cost, v: c.all[k], knob: l[k], all: c.all }; }
     return best && { ...best, all: () => l.forEach((q, i) => { if (q.now() !== best.all[i]) q.put(best.all[i]); }) };
   }
+  /* how much of the colour in a picture is lilac, orange and blue */
+  async function hueOf(png) {
+    const i = new Image(); i.src = png; await i.decode(); const w = 240, h = Math.max(1, Math.round(w * i.height / i.width)), c = document.createElement('canvas').getContext('2d', { willReadFrequently: true }); c.canvas.width = w; c.canvas.height = h; c.drawImage(i, 0, 0, w, h); const d = c.getImageData(0, 0, w, h).data, n = { lilac: 0, orange: 0, blue: 0 };
+    for (let k = 0; k < d.length; k += 4) { const [r, g, b] = [d[k], d[k + 1], d[k + 2]], top = Math.max(r, g, b), s = top - Math.min(r, g, b); if (s < 15 || top < 30) continue; if (top === r) n.orange += s; else if (top === b) n[r > g ? 'lilac' : 'blue'] += s; }
+    const all = n.lilac + n.orange + n.blue; return all && { lilac: n.lilac / all, orange: n.orange / all, blue: n.blue / all };
+  }
   async function rehearse(e, shoot, now = () => E.get(e.id) === e) {
     if (!e.f.kind) return; const flat = e.f.kind === '2d'; if (!flat && !shoot) return;
     const uid = e.id + '~shot' + ++shots, box = el('div', 'shot', root), fig = el('div', 'stage', box), ctl = el('div', 'sc-ctl', box), late = [], told = (m, room) => (room ? `inside "${room.name}": ${m}` : m), seen = [], lit = new Set(), odd = new Set(), tint = { n: 0 }, light = () => { for (const n of REVELIO.shown(uid, [...e.parts].filter((n) => !lit.has(n)))) lit.add(n); hues(); }, hues = () => { if (e.f.rel.colors === 'own') return; for (const c of REVELIO.strange(uid)) odd.add(c); const [such, of] = REVELIO.tinted(uid); if (such.length > tint.n) Object.assign(tint, { n: such.length, of, such: such[0] }); }, snap = async (name, room) => { if (!shoot || seen.length >= 8) return; const png = await REVELIO.picture(uid); if (png && !seen.some((q) => q[0] === png)) seen.push([png, (room ? room.name + ': ' : '') + name]); }, mark = (l, room) => { for (const m of l) if (!e.marks.some((k) => k.startsWith(told(m, room)))) e.marks.push(told(m, room)); }; let turned = [], at = null; const learn = (n, room) => { const all = turned.map((k) => k.now()), k = n ? turned.findIndex((q) => q.n.contains(n)) : -1; for (const [p, says] of REVELIO.seen(uid, [...e.parts])) { if (!at.of.has(p)) at.of.set(p, []); at.of.get(p).push({ k, all, says, room: room && room.at.map((q) => q.name) }); } };
+    let blue = null;   // how much of it is blue
     try {
       await raise(e, { uid, box, fig, live: false, still: true, errs: e.trial || [], alive: () => true }); e.parts = REVELIO.parts(uid); e.written = REVELIO.written(uid); e.held = new Set(REVELIO.rooms(uid).map((r) => r.name));
       if (flat) { REVELIO.fit(uid); e.marks = REVELIO.faults(uid); light(); turned = knobs(ctl); at = { first: turned.map((k) => k.now()), of: new Map() }; learn(); }
       else { e.marks = []; hues(); }
-      if (shoot) { const png = await REVELIO.picture(uid); if (png) late.push([png], [await REVELIO.picture(uid, true), 'bare'], [await REVELIO_PLATES.around(png), 'beside']); }
+      if (shoot) { const png = await REVELIO.picture(uid), bare = png && await REVELIO.picture(uid, true); if (png) late.push([png], [bare, 'bare'], [await REVELIO_PLATES.around(png), 'beside']); if (bare && e.f.rel.colors !== 'own') blue = await hueOf(bare); }
       if (flat) { REVELIO.fit(uid); for (const p of REVELIO.places(uid).slice(0, 8)) { REVELIO.stand(uid, p.at); light(); if (p.room) mark(REVELIO.faults(uid, p.room), p.room); const png = shoot && await REVELIO.picture(uid); if (png) late.push([png, p.name]); } REVELIO.stand(uid, null); }
       if (flat && REVELIO.fit(uid)) {
         const tried = (f, doing) => { hears = []; f(); mark([...new Set(hears)].map((m) => `${m} (${doing})`)); hears = null; }, rooms = REVELIO.rooms(uid);
@@ -153,7 +160,8 @@
       }
       /* a coloured word here and there is fine; as a habit it takes the colour from the things */
       if (tint.n > 2 && tint.n > tint.of / 4) e.marks.push(`${tint.n} of its ${tint.of} labels are coloured, such as "${tint.such}". Where so many are, colour no longer tells him which thing is meant: white and gray for the writing, and colour at most for the one or two he has to find first`);
-      if (odd.size) e.marks.unshift(`${odd.size > 1 ? `${odd.size} colours are` : 'a colour is'} not the board's, such as ${[...odd][0]}: it has CW.C.lilac, CW.C.orange and CW.C.blue, and what should be weaker is the same one with less opacity. Only where colour itself is the subject do others belong; then "colors: own" goes into the comment under the name`);
+      if (blue && blue.blue > .15 && blue.blue > Math.min(blue.lilac, blue.orange) + .03) e.marks.push(`blue is ${Math.round(blue.blue * 100)}% of its colour, lilac ${Math.round(blue.lilac * 100)}% and orange ${Math.round(blue.orange * 100)}%. Lilac and orange carry a picture, and what is neither is gray: blue is for what nothing else tells apart, and the least of the three`);
+      if (odd.size) e.marks.unshift(`${odd.size > 1 ? `${odd.size} colours are` : 'a colour is'} not the board's, such as ${[...odd][0]}: it has CW.C.lilac and CW.C.orange, CW.C.gray for what is neither, and CW.C.blue where nothing else tells two things apart; what should be weaker is the same one with less opacity. Only where colour itself is the subject do others belong; then "colors: own" goes into the comment under the name`);
       e.dark = flat ? [...e.parts].filter((n) => !lit.has(n)) : []; e.ways = at;
     } catch (x) { console.warn('rehearsal of ' + e.id, x); } finally { REVELIO.close(uid); box.remove(); }
     if (now()) { store.faults(wrong(), true); for (const [png, name] of late) store.look(e.id, png, name); }   // the picture comes last: when it is there, everything about it has been said
@@ -199,7 +207,7 @@
     const l = boxesOf(said(e, partFor(e))); write(e.hd, e.f.title || e.id); if (e.edit) return;
     while (e.says.length > l.length) { const q = e.says.pop(); size.unobserve(q.box); q.box.remove(); }
     while (e.says.length < l.length) { const box = el('div', 'say', e.words), grip = el('div', 'grip', box), body = el('div', 'body', box); for (const g of ['e', 'w', 's', 'se', 'sw']) el('i', '', grip).dataset.g = g; box.dataset.n = e.says.length; const n = e.says.length; e.says.push({ box, body, text: el('div', 'text', body), sign: signed(box, () => passage(e, n)) }); size.observe(box); }
-    l.forEach((t, n) => { set(e.says[n].text, t); e.says[n].sign(); arrange(e, n); });
+    l.forEach((t, n) => { set(e.says[n].text, t); e.says[n].sign(); arrange(e, n); }); e.box.classList.toggle('worded', e.says.some((q) => q.text.querySelector('.tx')));   // said here, for its words may be lent
   }
   /* where he put a box of words and how large he made it, measured from its picture; a box he never touched has no entry */
   const spot = (e, n) => places[e.id + '#' + n] || null, pictured = (e) => !!e.f.kind;
@@ -229,13 +237,14 @@ if (e.edit) e.edit.latest(f.text); tell(e);
     const g = gen.n, fresh = [], ready = files.filter(([id, src]) => { const f = parse(src); if (!f.rel.draft || wanted.has(id)) { drafts.delete(id); return true; } const d = drafts.get(id); if (!d || d.src !== src) { const n = { id, src, f, trial: [], marks: [], errs: [] }; drafts.set(id, n); fresh.push(n); } return false; });
     for (const d of fresh) line = line.then(async () => { if (g === gen.n && drafts.get(d.id) === d) { await rehearse(d, true, () => drafts.get(d.id) === d); say(); } });
     const todo = ready.map(([id, src]) => put(id, src, live)).filter(Boolean), also = [...E.values()].filter((e) => !todo.includes(e) && lineage(e).some((x) => todo.includes(x)));
-    if (live && todo.length && E.size > todo.length) { if (inView(todo[0])) led = todo[0].id; else flyTo(todo[0].id); }
+    const first = beside ? todo.find((e) => !e.uid) : todo[0];   // he is not called away from what he reads, but for something new
+    if (live && first && E.size > todo.length) { if (inView(first) && !beside) led = first.id; else flyTo(first.id); }
     line = line.then(async () => { for (const e of [...todo, ...also]) { if (g !== gen.n) return; e.frame = null; await rehearse(e, live); }
       for (const e of [...todo, ...also]) { if (g !== gen.n) return; await draw(e, live && todo.includes(e)).catch((x) => e.errs.push(String(x.message || x))); } say(); });
     const seen = line; if (look && !live) line = line.then(async () => { for (const e of todo) { if (g !== gen.n) return; if (E.get(e.id) === e) await rehearse(e, true); } });   // he does not wait for them
     return seen;
   }
-  function drop(id) { const e = E.get(id); if (!e) return; if (e.uid) REVELIO.close(e.uid); size.unobserve(e.box); size.unobserve(e.ctl); e.box.remove(); E.delete(id); picked.delete(id); layout(); }
+  function drop(id) { const e = E.get(id); if (!e) return; if (e === beside) leave(); if (e.uid) REVELIO.close(e.uid); size.unobserve(e.box); size.unobserve(e.ctl); e.box.remove(); E.delete(id); picked.delete(id); layout(); }
 
   const kOf = (e) => parseFloat(getComputedStyle(e.box).getPropertyValue('--k')) || 1;   // how much larger than usual its picture is, and with it its words
 
@@ -243,7 +252,7 @@ if (e.edit) e.edit.latest(f.text); tell(e);
   let frame = 0; const soon = () => { if (!frame) frame = requestAnimationFrame(() => { frame = 0; layout(); }); };
   /* a formula is seen whole: where the column is narrower than it, it is set smaller, and only a very long one still has to be scrolled */
   const squeeze = (box) => { for (const d of box.querySelectorAll('.katex-display, .tb')) { const w = d.clientWidth, t = d.classList.contains('tb') ? d.firstElementChild : d; if (!w || d.fits === w) continue; t.style.fontSize = ''; d.fits = w; const k = w / d.scrollWidth; if (k < 1) t.style.fontSize = t === d ? Math.max(.62, k * .99) * 100 + '%' : Math.max(.72, k * .97) * parseFloat(getComputedStyle(t).fontSize) + 'px'; } };
-  document.fonts.addEventListener('loadingdone', () => { for (const d of world.querySelectorAll('.katex-display, .tb')) d.fits = 0; for (const e of E.values()) e.titled = null; soon(); });   // measured before its letters were there, it would seem narrower than it is
+  document.fonts.addEventListener('loadingdone', () => { for (const d of root.querySelectorAll('.katex-display, .tb')) d.fits = 0; for (const e of E.values()) e.titled = null; soon(); });   // measured before its letters were there, it would seem narrower than it is
   /* how far an element reaches: its picture and its words, wherever he put them, and above them all its title */
   function measure(e) {
     extent(e); const k = kOf(e), span = e.w - e.l, t = e.top.style, is = [e.hd.wrote, e.out.hidden ? '' : e.out.wrote, k, span].join('\n'), at = e.l + ' ' + e.t;
@@ -251,7 +260,7 @@ if (e.edit) e.edit.latest(f.text); tell(e);
     if (e.topAt !== at) { e.topAt = at; t.left = e.l + 'px'; t.bottom = `calc(100% + ${-e.t}px)`; } e.t -= e.head;
   }
   function extent(e) {
-    e.pw = e.pic.offsetWidth; const l = [...(e.pw ? [e.pic] : []), ...e.says.map((q) => q.box)].map((n) => [n.offsetLeft, n.offsetTop, n.offsetWidth, n.offsetHeight]); if (!e.pw) { e.pw = e.w = e.box.offsetWidth; e.h = Math.max(e.box.offsetHeight, ...l.map((q) => q[1] + q[3])); e.l = e.t = 0; return; }
+    const at = (n) => [n.offsetLeft, n.offsetTop, n.offsetWidth, n.offsetHeight]; e.pw = e.pic.offsetWidth; const l = [...(e.pw ? [at(e.pic)] : []), ...(e.away || e.says.map((q) => at(q.box)))]; if (!e.pw) { e.pw = e.w = e.box.offsetWidth; e.h = Math.max(e.box.offsetHeight, ...l.map((q) => q[1] + q[3])); e.l = e.t = 0; return; }
     e.l = Math.min(0, ...l.map((q) => q[0])); e.t = Math.min(0, ...l.map((q) => q[1])); e.w = Math.max(...l.map((q) => q[0] + q[2])); e.h = Math.max(...l.map((q) => q[1] + q[3]));
   }
   let order = [], ways = [], tail = null;   // in what order they stand, which two each line joins, and the last on the main line
@@ -275,7 +284,7 @@ if (e.edit) e.edit.latest(f.text); tell(e);
     write(head, board.title); const top = all.length ? Math.min(...all.map((e) => e.y + e.t)) : 0, first = order.find((e) => !e.c); head.style.transform = `translate(${first ? first.x + first.l : 0}px,${top}px) translateY(-100%) scale(var(--s))`;
     const ahead = route().filter((s) => !s.done); while (stubs.length > ahead.length) stubs.pop().remove(); while (stubs.length < ahead.length) stubs.push(el('div', 'stub', world));
     const k = last ? kOf(last) : 1; ahead.forEach(({ id, title }, i) => { const s = stubs[i], d = drafts.has(id); write(s, title); s.classList.toggle('drawing', d); s.onclick = d ? () => { wanted.add(id); sync(latest); } : null; s.style.setProperty('--k', k); s.y = (last ? last.y + last.h + NEXT * .6 : 0) + i * 62 * k; s.mid = s.y + 15 * k; s.x = last ? last.x + last.l : 0; s.style.transform = `translate(${s.x}px,${s.y}px)`; });
-    tail = last; wire(last); frames(); marks(); paint(); const seen = aim && E.get(aim.id); if (seen && aim.was !== extents(seen)) show(aim.id, 420, aim.title);   // it turned out another size: look again
+    tail = last; wire(last); frames(); marks(); paint(); follow(); const seen = aim && E.get(aim.id); if (seen && aim.was !== extents(seen)) show(aim.id, 420, aim.title);   // it turned out another size: look again
   }
   /* the steps he was promised: an element, or a place inside of one, written "element@place" */
   const route = () => board.route.map(([key, title]) => { const [id, room] = key.split('@'), e = E.get(id); return { id, room: room || null, title, done: !!e && (!room || (e.insides || e.held || new Set()).has(room)) }; });
@@ -336,39 +345,107 @@ if (e.edit) e.edit.latest(f.text); tell(e);
   /* where he has not placed the words himself, they stand beside the picture if the window has room for both, else under it */
   function fitWords() {
     const vw = root.clientWidth, slim = vw < 620, side = vw >= 1180, turned = side !== root.classList.contains('beside') && E.size; root.classList.toggle('beside', side); root.classList.toggle('slim', slim); root.style.setProperty('--w', (slim ? vw - 24 : 900) + 'px');
-    if (turned) { const at = looking()[0]; layout(); REVELIO.moved(); if (at && cam.z >= .5) flyTo(at, 0); }
+    const at = vw < 900 ? 'below' : words, other = at !== root.dataset.words || (vw < 900) !== root.classList.contains('low'), e = beside, line = e && (turned || other) && here(); if (e && line !== false) { back(e); layout(); } if (line && (at === 'below') !== (root.dataset.words === 'below')) line.y = null; lodge(); if (e && line !== false) { away(e); layout(); hold(line); }
+    if (turned || (e && other)) { const at = looking()[0]; layout(); REVELIO.moved(); if (at && (e || cam.z >= .5)) flyTo(at, 0); }
   }
+
+  /* ---- reading: the words of one element stand beside the board and stay there, while the board goes on being moved and zoomed. They are the same words, lent from their place: what they point at still lights up, and they can be edited.
+     On the board their place is kept, so nothing else moves ---- */
+  const panel = $('#read'), column = $('.col', panel), name = $('h2', panel), next = $('.next', panel), edge = $('.edge', panel), where = [...panel.querySelectorAll('.where button')], bar = $('#bar'), opener = $('#reading'); let beside = null, words = 'left';   // the one he reads, and where he likes its words to stand
+  const sizes = { wide: null, tall: null };   // how much room he has given them
+  /* at the left, at the right or below; a narrow window has them below in any case */
+  function lodge() {
+    const vw = root.clientWidth, low = vw < 900, at = low ? 'below' : words, size = (n, v, least, most) => { if (v) root.style.setProperty(n, Math.round(Math.max(least, Math.min(v, most))) + 'px'); else root.style.removeProperty(n); };
+    root.dataset.words = at; root.classList.toggle('low', low); for (const b of where) b.setAttribute('aria-pressed', String(b.dataset.at === words)); size('--side', sizes.wide, 320, Math.min(860, vw * .56)); size('--tall', sizes.tall, 200, root.clientHeight * .7);
+  }
+  const readable = (e) => !!e && (!!e.edit || e.says.some((q) => q.text.textContent.trim()));
+  const away = (e) => { e.away = e.says.map(({ box: n }) => [n.offsetLeft, n.offsetTop, n.offsetWidth, n.offsetHeight]); column.insertBefore(e.words, next); e.box.classList.add('lent'); lines.observe(e.words); }, back = (e) => { e.away = null; for (const a of e.words.getAnimations()) a.cancel(); lines.unobserve(e.words); e.pic.after(e.words); e.box.classList.remove('lent'); };
+  /* the line he is at: the first that is in view. It is in view again, and at the same height if it can be, when the words have gone to another place or got another width */
+  const LINES = '.sec > h3, .tx > :not(ul, ol), .tx li';
+  const lineAt = (e, top) => { for (const n of e.words.querySelectorAll(LINES)) { const r = n.getBoundingClientRect(); if (r.bottom > top + 24) return r.top < root.clientHeight ? { n, y: r.top } : null; } return null; };
+  const here = () => (column.scrollTop > 30 ? lineAt(beside, column.getBoundingClientRect().top) : null);   // null at the beginning
+  const hold = (at) => { if (at && at.n.isConnected) column.scrollTop += at.n.getBoundingClientRect().top - (at.y ?? column.getBoundingClientRect().top + 30); };
+  /* how far he is, and how much there is: a small bar at the side that is away from the picture, there only if the words are longer than their room. It can be taken, and the keys that turn pages turn these */
+  function roll() {
+    const room = column.clientHeight, more = column.scrollHeight - room; bar.hidden = !beside || more < 3; if (bar.hidden) return 0; const track = room - 32 - (root.dataset.words === 'below' && !root.classList.contains('low') ? 44 : 0), size = Math.max(40, track * room / (room + more)), way = track - size;   // below it ends above the buttons in the corner
+    bar.style.height = size + 'px'; bar.style.transform = `translateY(${column.getBoundingClientRect().top - root.getBoundingClientRect().top + 16 + way * Math.min(1, column.scrollTop / more)}px)`; return more / way;
+  }
+  let still = 0; column.addEventListener('scroll', () => { roll(); bar.classList.add('on'); clearTimeout(still); still = setTimeout(() => bar.classList.remove('on'), 900); }, { passive: true });
+  /* what is taken is held until it is let go of */
+  const taken = (n, start) => n.addEventListener('pointerdown', (k) => { if (k.button) return; k.preventDefault(); n.setPointerCapture(k.pointerId); n.classList.add('held'); const [move, done] = start(k), end = () => { n.classList.remove('held'); for (const t of ['pointerup', 'pointercancel']) n.removeEventListener(t, end); n.removeEventListener('pointermove', move); if (done) done(); }; n.addEventListener('pointermove', move); for (const t of ['pointerup', 'pointercancel']) n.addEventListener(t, end); });
+  taken(bar, (k) => { const was = column.scrollTop, by = roll(); return [(m) => { column.scrollTop = was + (m.clientY - k.clientY) * by; }]; });
+  function turn(key) { const page = column.clientHeight * .85, by = { ArrowDown: 90, ArrowUp: -90, PageDown: page, PageUp: -page, Home: -1e7, End: 1e7 }[key]; if (!by) return false; column.scrollBy({ top: by, behavior: quiet ? 'auto' : 'smooth' }); return true; }
+  const lines = new ResizeObserver(() => roll()); lines.observe(column);
+  const framed = (e) => { const v = eye(), p = Math.min(36, v.w * .035), b = pictured(e) ? { x: e.x, y: e.y, w: e.pw, h: reach(e) } : { x: e.x, y: e.y, w: e.w, h: 1 }; return frameOf(b, p, 1.6); };
+  function follow() {   // its name, and where the way goes on
+    if (beside && !readable(beside)) leave(); opener.hidden = ![...E.values()].some((e) => pictured(e) && readable(e)); opener.classList.toggle('on', !!beside); root.classList.toggle('reading', !!beside); roll(); if (!beside) return; write(name, beside.f.title || beside.id); const e = order.slice(order.indexOf(beside) + 1).find(readable); next.hidden = !e; if (e) { write(next.firstChild, e.f.title || e.id); next.onclick = () => { next.blur(); flyTo(e.id, 900); }; }
+  }
+  function lay(e) { if (beside === e) return; const was = beside; aim = null; if (was) { if (was.edit) document.activeElement.blur(); back(was); } beside = e; away(e); panel.dataset.el = e.id; if (picked.size !== 1 || !picked.has(e.id)) select([e.id]); column.scrollTop = 0; layout(); if (was && !quiet) { for (const n of [name, e.words, next]) n.animate([{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }], { duration: 420, easing: 'cubic-bezier(.22,.7,.2,1)' }); } stand(); say(); keep(); }
+  let came = null, turned = 0;   // what he saw when he opened it, and when he last went in or out
+  const calm = { duration: 620, easing: 'cubic-bezier(.22,.7,.2,1)' };
+  function open(e) {
+    came = { id: e.id, cam: { ...cam } }; turned = performance.now(); const at = lineAt(e, 0), r = e.words.getBoundingClientRect(), z = cam.z * kOf(e), seen = at && z > .4 && r.right > 0 && r.left < root.clientWidth && r.top < root.clientHeight; panel.hidden = false; lay(e);
+    const below = root.dataset.words === 'below', top = column.getBoundingClientRect().top; if (seen && at.n !== e.words.querySelector(LINES)) hold(below ? { n: at.n, y: null } : { n: at.n, y: at.y + Math.max(0, top - Math.max(0, at.y)) });
+    if (!quiet) { const to = e.words.getBoundingClientRect(), y = seen ? at.n.getBoundingClientRect().top : 0, origin = { transformOrigin: `0 ${y - to.top}px` };
+      e.words.animate(seen && !below ? [{ ...origin, transform: `translate(${r.left + parseFloat(getComputedStyle(e.words).paddingLeft) - to.left}px,${at.y - y}px) scale(${z})` }, { ...origin, transform: 'none' }] : [{ opacity: 0, transform: below ? 'translateY(24px)' : `translateX(${root.dataset.words === 'left' ? -24 : 24}px)` }, { opacity: 1, transform: 'none' }], calm);
+      for (const q of [name, next]) q.animate([{ opacity: 0 }, { opacity: 1 }], calm); panel.animate([{ '--veil': 0 }, { '--veil': 1 }], calm); }
+    flyTo(e.id, 760);
+  }
+  function leave() { const e = beside; if (!e) return null; if (e.edit) document.activeElement.blur(); back(e); beside = came = null; panel.hidden = true; delete panel.dataset.el; return e; }
+  function shut() {   // back to the board as he saw it before. Has he gone on to another one that was not to be seen then, it stands where the first one stood
+    const was = came, e = leave(), first = was && E.get(was.id); aim = null; select([]); layout(); turned = performance.now();
+    if (!was) show(e.id, 700); else { const to = { ...was.cam }; if (first && first !== e && !there(e, to)) { to.x += (first.x - e.x) * to.z; to.y += (first.y - e.y) * to.z; } fly(to, 700); }
+    if (!quiet) e.words.animate([{ opacity: 0 }, { opacity: 1 }], calm); stand(); say(); keep();
+  }
+  opener.onclick = () => { opener.blur(); if (beside) return shut(); const one = picked.size === 1 && E.get([...picked][0]), l = looking().map((id) => E.get(id)).filter(readable), e = readable(one) ? one : l.find(pictured) || l[0] || order.find(readable); if (e) open(e); };
+  /* their edge can be taken, and a double click gives it back its place. If the board itself had brought the picture into view it does so again for the room that is left; else what he had in the middle stays in the middle */
+  const held = () => { const v = eye(); return { look: !!aim && aim.id === beside.id, x: v.x + v.w / 2, y: v.h / 2 }; }, settleIn = (was, ms) => { if (was.look) return flyTo(beside.id, ms); const v = eye(); fly({ x: cam.x + v.x + v.w / 2 - was.x, y: cam.y + v.h / 2 - was.y, z: cam.z }, ms); };
+  taken(edge, (k) => {
+    const at = here(), at0 = root.dataset.words, tall = at0 === 'below', sum = tall ? panel.offsetHeight + k.clientY : at0 === 'left' ? panel.offsetWidth - k.clientX : panel.offsetWidth + k.clientX, was = held(); let moved = false;
+    return [(m) => { const d = tall ? m.clientY - k.clientY : m.clientX - k.clientX; if (!moved && Math.abs(d) < 3) return; moved = true; sizes[tall ? 'tall' : 'wide'] = tall ? sum - m.clientY : at0 === 'left' ? sum + m.clientX : sum - m.clientX; lodge(); squeeze(beside.words); hold(at); }, () => { if (!moved || !beside) return; layout(); hold(at); if (was.look) settleIn(was, 420); else stand(); keep(); }];
+  });
+  edge.addEventListener('dblclick', () => { const at = here(), was = held(); sizes[root.dataset.words === 'below' ? 'tall' : 'wide'] = null; lodge(); layout(); hold(at); if (was.look) settleIn(was, 420); keep(); });
+  function place(at) {
+    if (at === words) return; if (!beside) { words = at; return lodge(); } const line = here(), was = held(), from = root.dataset.words; words = at; lodge(); if (line && (from === 'below') !== (at === 'below')) line.y = null; layout(); hold(line); settleIn(was, 620);
+    if (!quiet && panel.checkVisibility()) { const [x, y] = { left: [-24, 0], right: [24, 0], below: [0, 24] }[root.dataset.words]; for (const n of [name, beside.words, next]) n.animate([{ opacity: 0, transform: `translate(${x}px,${y}px)` }, { opacity: 1, transform: 'none' }], calm); panel.animate([{ '--veil': 0 }, { '--veil': 1 }], calm); } stand(); keep();
+  }
+  for (const b of where) b.onclick = () => { b.blur(); place(b.dataset.at); store.like({ words }); };
 
   /* ---- camera ---- */
   const cam = { x: 0, y: 0, z: 1 }; let flight = 0, settle = 0, before = null; const Z0 = .06, Z1 = 8;
   const quiet = matchMedia('(prefers-reduced-motion: reduce)').matches;
   function paint() {
     world.style.transform = `translate(${cam.x}px,${cam.y}px) scale(${cam.z})`; pct.textContent = Math.round(cam.z * 100) + '%'; root.style.setProperty('--z', cam.z);
-    root.classList.toggle('far', cam.z < .5);
+    root.classList.toggle('far', cam.z < .5); root.classList.toggle('afar', cam.z < .3);
     clearTimeout(settle); settle = setTimeout(() => { REVELIO.moved(); keep(); say(); stand(); }, 160);
   }
   let aim = null;   // what the board itself brought into view, until he takes the camera
   const stop = () => { flight++; aim = null; };
   function fly(to, ms = 650) { const me = ++flight, a = { ...cam }, t0 = performance.now(); if (quiet) ms = 0; const step = (now) => { if (me !== flight) return; const p = ms ? Math.min(1, Math.max(0, now - t0) / ms) : 1, k = 1 - Math.pow(1 - p, 3), z = Math.exp(Math.log(a.z) + (Math.log(to.z) - Math.log(a.z)) * k), u = Math.abs(to.z - a.z) < 1e-4 ? k : (z - a.z) / (to.z - a.z); const wx = (q) => (root.clientWidth / 2 - q.x) / q.z, wy = (q) => (root.clientHeight / 2 - q.y) / q.z; cam.z = z; const cx = wx(a) + (wx(to) - wx(a)) * k, cy = wy(a) + (wy(to) - wy(a)) * k; cam.x = root.clientWidth / 2 - cx * z; cam.y = root.clientHeight / 2 - cy * z; if (p >= 1) Object.assign(cam, to); paint(); if (p < 1) requestAnimationFrame(step); }; step(t0); }
   const bounds = (L) => { const x = Math.min(...L.map((e) => e.x + e.l - LANE - 6)), y = Math.min(...L.map((e) => e.y + e.t)); return { x, y, w: Math.max(...L.map((e) => e.x + e.w)) - x, h: Math.max(...L.map((e) => e.y + e.h)) - y }; };
-  const frameOf = (b, pad, zmax, top) => { const vw = root.clientWidth, vh = root.clientHeight, z = Math.max(Z0, Math.min(zmax, (vw - 2 * pad) / b.w, top ? 9 : (vh - 2 * pad) / b.h)); return { z, x: (vw - b.w * z) / 2 - b.x * z, y: top ? pad - b.y * z : (vh - b.h * z) / 2 - b.y * z }; };
+  /* the part of the window in which the board is seen: all of it, or what the words beside it leave */
+  const eye = () => { const w = root.clientWidth, h = root.clientHeight, at = root.dataset.words, side = beside ? panel.offsetWidth : 0; return !beside ? { x: 0, w, h } : at === 'below' ? { x: 0, w, h: h - panel.offsetHeight } : { x: at === 'left' ? side : 0, w: w - side, h }; };
+  const frameOf = (b, pad, zmax, top) => { const { x, w: vw, h: vh } = eye(), z = Math.max(Z0, Math.min(zmax, (vw - 2 * pad) / b.w, top ? 9 : (vh - 2 * pad) / b.h)); return { z, x: x + (vw - b.w * z) / 2 - b.x * z, y: top ? pad - b.y * z : (vh - b.h * z) / 2 - b.y * z }; };
   const pad = () => (root.clientWidth < 620 ? 12 : 44);
   /* an element is brought into view so that all of its picture and its controls are seen; only the words may run on below */
   const reach = (e) => Math.round(((e.ctl.offsetHeight ? e.ctl : e.fig).getBoundingClientRect().bottom - e.box.getBoundingClientRect().top) / cam.z), extents = (e) => e.w + 'x' + e.h + 'x' + (e.f.kind ? reach(e) : 0);
+  const goal = (e, over = 0) => {
+    if (e === beside) return pictured(e) ? framed(e) : { ...cam };   // beside words without a picture the board stays as it is
+    const b = bounds([e]), p = pad(); b.y -= over; const tall = e.f.kind ? reach(e) - e.t + over : 0; return frameOf(b, p, Math.min(1.15, tall ? Math.max(.52, (eye().h - 2 * p) / tall) : 9), true);
+  };
   function show(id, ms, title = false) {
-    const e = E.get(id); if (!e) return; const b = bounds([e]), over = title ? head.offsetHeight : 0, p = pad(); b.y -= over;
-    const tall = e.f.kind ? reach(e) - e.t + over : 0, z = Math.min(1.15, tall ? Math.max(.52, (root.clientHeight - 2 * p) / tall) : 9);
-    led = id; fly(frameOf(b, p, z, true), ms); aim = { id, title, was: extents(e) };
+    const e = E.get(id); if (!e) return; if (beside && e !== beside && readable(e)) lay(e);
+    led = id; fly(goal(e, title ? head.offsetHeight : 0), ms); aim = { id, title, was: extents(e) };
   }
   const flyTo = (id, ms) => show(id, ms);
   const flyAll = () => { aim = null; const L = [...E.values()]; if (L.length) { const b = bounds(L); b.y -= 130; b.h += 130 + stubs.length * 74; fly(frameOf(b, 48, 1)); } };
   const start = (ms) => { const e = order[0]; if (e) return show(e.id, ms, true); const h = head.offsetHeight; fly(frameOf({ x: 0, y: -h, w: 900, h: 1 }, pad(), 1.15, true), ms); };
-  const inView = (e) => { const a = cam.y + e.y * cam.z, x = cam.x + e.x * cam.z; return cam.z > .5 && a > -40 && a < root.clientHeight * .5 && x > -60 && x < root.clientWidth * .5; };
+  const inView = (e) => { const v = eye(), a = cam.y + e.y * cam.z, x = cam.x + e.x * cam.z - v.x; return cam.z > .5 && a > -40 && a < v.h * .5 && x > -60 && x < v.w * .5; };
   const zoomAt = (px, py, f) => { stop(); const z = Math.min(Z1, Math.max(Z0, cam.z * f)); cam.x = px - (px - cam.x) * z / cam.z; cam.y = py - (py - cam.y) * z / cam.z; cam.z = z; paint(); };
   REVELIO.zoom = () => cam.z;
   REVELIO.near = (n) => { const b = n.getBoundingClientRect(); return b.bottom > -80 && b.top < innerHeight + 80 && b.right > -80 && b.left < innerWidth + 80; };
   pct.onclick = () => { if (before) { fly(before); before = null; } else { const b = { ...cam }; flyAll(); before = b; } };
-  const keep = () => { if (boardId) store.keep(boardId, { ...cam }); };
+  const keep = () => { if (boardId) store.keep(boardId, { ...cam, ...(beside && { read: beside.id }), ...(sizes.wide && { wide: sizes.wide }), ...(sizes.tall && { tall: sizes.tall }) }); };
 
   /* the browser scrolls a clipped box to keep the caret in sight; here that has to be the camera's move */
   root.addEventListener('scroll', () => { const dx = root.scrollLeft, dy = root.scrollTop; if (!dx && !dy) return; root.scrollLeft = root.scrollTop = 0; stop(); cam.x -= dx; cam.y -= dy; paint(); });
@@ -400,29 +477,31 @@ if (e.edit) e.edit.latest(f.text); tell(e);
   /* ---- hands: wheel pans, pinch zooms, space drags the canvas, an element moves by any part that isn't itself a control ---- */
   /* how it is shown what he chose. Its point on the way is lit; and the others step back, as long as it is in view and the board has not led him on to another one since. The rest of his program keeps which of the two he likes */
   let choice = 'apart', led = null; const how = $('#choice');
-  const there = (e) => { const x = cam.x + e.x * cam.z, y = cam.y + e.y * cam.z; return x < root.clientWidth - 40 && y < root.clientHeight - 40 && x + e.w * cam.z > 40 && y + e.h * cam.z > 40; };
+  const there = (e, c = cam) => { const v = eye(), x = c.x + e.x * c.z - v.x, y = c.y + e.y * c.z; return x < v.w - 40 && y < v.h - 40 && x + e.w * c.z > 40 && y + e.h * c.z > 40; };
   function light() {
-    const l = [...picked].map((id) => E.get(id)).filter(Boolean); root.classList.toggle('chosen', l.length > 0); root.classList.toggle('apart', choice === 'apart' && (!led || picked.has(led)) && l.some(there));
+    const l = [...picked].map((id) => E.get(id)).filter(Boolean); root.classList.toggle('chosen', l.length > 0); root.classList.toggle('apart', choice === 'apart' && (!led || picked.has(led)) && l.some((e) => there(e)));
     for (const n of root.querySelectorAll('circle[data-of]')) n.classList.toggle('on', picked.has(n.dataset.of));
   }
   function choose(c) { choice = c === 'point' ? c : 'apart'; how.dataset.is = choice; how.title = choice === 'point' ? 'Selected: its point is lit' : 'Selected: the others step back'; how.setAttribute('aria-label', how.title); light(); }
-  how.onclick = () => { how.blur(); choose(choice === 'point' ? 'apart' : 'point'); store.choose(choice); };
+  how.onclick = () => { how.blur(); choose(choice === 'point' ? 'apart' : 'point'); store.like({ selection: choice }); };
+  const like = (taste) => { choose(taste.selection); place(taste.words); };
   /* what he took hold of: the picture, or one box of its words */
   const frames = () => { const slim = root.classList.contains('slim'); for (const e of E.values()) { const on = picked.has(e.id), n = !on ? null : pictured(e) && (slim || !e.says[e.hold]) ? -1 : e.says[e.hold] ? e.hold : 0; e.pic.classList.toggle('sel', n === -1); e.says.forEach((q, i) => q.box.classList.toggle('sel', n === i)); } light(); };
   const picked = new Set(); let space = false, act = null; const ptr = new Map(); let pinch = null;
-  function select(ids, add, hold = -1) { led = null; if (!add) picked.clear(); for (const i of ids) if (E.has(i)) E.get(i).hold = hold; for (const i of ids) add && picked.has(i) ? picked.delete(i) : picked.add(i); for (const e of E.values()) { e.box.classList.toggle('on', picked.has(e.id)); } frames(); say(); }
-  root.addEventListener('wheel', (e) => { if (e.target.closest('textarea')) return; const cut = e.target.closest('.body.short'); if (cut && !e.ctrlKey && !e.metaKey && Math.abs(e.deltaY) > Math.abs(e.deltaX) && (e.deltaY < 0 ? cut.scrollTop > 0 : cut.scrollTop < cut.scrollHeight - cut.clientHeight - 1)) return;   // a box he made shorter than its words
+  function select(ids, add, hold = -1) { led = null; if (!add) picked.clear(); for (const i of ids) if (E.has(i)) E.get(i).hold = hold; for (const i of ids) add && picked.has(i) ? picked.delete(i) : picked.add(i); for (const e of E.values()) { e.box.classList.toggle('on', picked.has(e.id)); } frames(); say(); const one = ids.length === 1 && !add && E.get(ids[0]); if (beside && one && one !== beside && readable(one)) lay(one); }
+  root.addEventListener('wheel', (e) => { if (e.target.closest('textarea')) return; if (panel.contains(e.target) || e.target === bar) { if (!e.ctrlKey && !e.metaKey) { if (!column.contains(e.target)) column.scrollTop += e.deltaY * (e.deltaMode ? 18 : 1); return; } e.preventDefault(); const v = eye(); zoomAt(v.x + v.w / 2, v.h / 2, Math.exp(-Math.max(-60, Math.min(60, e.deltaY)) * .01)); return; } const cut = e.target.closest('.body.short'); if (cut && !e.ctrlKey && !e.metaKey && Math.abs(e.deltaY) > Math.abs(e.deltaX) && (e.deltaY < 0 ? cut.scrollTop > 0 : cut.scrollTop < cut.scrollHeight - cut.clientHeight - 1)) return;   // a box he made shorter than its words
     e.preventDefault(); before = null; const u = e.deltaMode ? 18 : 1; if (e.ctrlKey || e.metaKey) zoomAt(e.clientX, e.clientY, Math.exp(-Math.max(-60, Math.min(60, e.deltaY * u)) * .01)); else { stop(); cam.x -= e.deltaX * u; cam.y -= e.deltaY * u; paint(); } }, { passive: false });
   const typing = (t) => t && t.matches && t.matches('input:not([type=range]), textarea, [contenteditable=true]');
   addEventListener('keydown', (e) => {
     if (typing(e.target)) return;
     if (e.code === 'Space') { if (e.target.matches && e.target.matches('button:focus-visible')) return; e.preventDefault(); if (!space) { space = true; root.classList.add('pan'); } return; }
-    if (e.key === 'Escape') select([]); if ((e.key === 'Backspace' || e.key === 'Delete') && picked.size) store.remove([...picked]);
-    if (e.shiftKey && e.code === 'Digit1') flyAll(); else if (e.shiftKey && e.code === 'Digit2' && picked.size) fly(frameOf(bounds([...picked].map((i) => E.get(i))), pad(), 1.6)); else if (e.shiftKey && e.code === 'Digit0') zoomAt(root.clientWidth / 2, root.clientHeight / 2, 1 / cam.z);
+    if (beside && !e.metaKey && !e.ctrlKey && !e.altKey && !(e.target.matches && e.target.matches('input')) && turn(e.key)) return e.preventDefault();
+    if (e.key === 'Escape') { if (beside) shut(); else select([]); } if ((e.key === 'Backspace' || e.key === 'Delete') && picked.size) store.remove([...picked]);
+    if (e.shiftKey && e.code === 'Digit1') flyAll(); else if (e.shiftKey && e.code === 'Digit2' && picked.size) fly(frameOf(bounds([...picked].map((i) => E.get(i))), pad(), 1.6)); else if (e.shiftKey && e.code === 'Digit0') { const v = eye(); zoomAt(v.x + v.w / 2, v.h / 2, 1 / cam.z); }
   });
   addEventListener('keyup', (e) => { if (e.code === 'Space') { space = false; root.classList.remove('pan'); } }); addEventListener('blur', () => { space = false; root.classList.remove('pan'); });
   addEventListener('copy', (e) => { if (typing(e.target)) return; const t = picked.size && !String(getSelection()) ? [...picked].map(address).join(' ') : ''; if (t) { e.clipboardData.setData('text/plain', t); e.preventDefault(); } });
-  const elOf = (n) => { const b = n.closest && n.closest('.el'); return b ? E.get(b.dataset.el) : null; };
+  const elOf = (n) => { const b = n.closest && n.closest('.el, #read'); return b ? E.get(b.dataset.el) : null; };
   const two = () => { const [a, b] = [...ptr.values()]; return { d: Math.hypot(a[0] - b[0], a[1] - b[1]) || 1, x: (a[0] + b[0]) / 2, y: (a[1] + b[1]) / 2 }; };
   root.addEventListener('pointerdown', (e) => {
     if (e.target.closest('.chrome')) return; ptr.set(e.pointerId, [e.clientX, e.clientY]);
@@ -457,8 +536,19 @@ if (e.edit) e.edit.latest(f.text); tell(e);
     if (a.on && !(a.k === 'click' && String(getSelection()))) select([a.on.id], e.shiftKey, a.k === 'box' ? a.n : a.held);
   };
   root.addEventListener('pointerup', up); root.addEventListener('pointercancel', up); root.addEventListener('click', (e) => { if (eat) { e.stopPropagation(); e.preventDefault(); } }, true);
-  world.addEventListener('dblclick', (e) => { const q = elOf(e.target); if (q && e.target.closest('.tx') && !e.target.closest('a, textarea')) { getSelection().removeAllRanges(); return edit(q, +e.target.closest('.say').dataset.n); } const g = q && e.target.closest('.grip'); if (g && g.parentNode === q.pic) { q.at = null; delete places[q.id]; store.move(q.id, null); layout(); return; } if (g) { const n = +g.parentNode.dataset.n; keepSpot(q, n, null); arrange(q, n); layout(); return; } if (q && !e.target.closest('.sc-ctl, .tx') && !(e.target.closest('.stage') && q.f.kind === '3d')) flyTo(q.id); });
+  /* a click opens an element, its picture as large as it can be and its words beside it; the next one leads back to the board. What is there to be clicked keeps its click: controls, links, and in an open picture its places and whatever answers; on the board the first click is for the element as a whole */
+  let down = null, soon_ = 0; const own = 'button, a, input, textarea, .handle, .sc-ctl-step > *, .ref, .stub, #head', asks = (n) => n.closest('.stage') && getComputedStyle(n).cursor === 'pointer', inside = (e) => e.uid && REVELIO.path(e.uid).length > 0;
+  root.addEventListener('pointerdown', (e) => { clearTimeout(soon_); down = { x: e.clientX, y: e.clientY, beside, marked: !!String(getSelection()) }; }, true);
+  const plain = (e) => down && !e.button && e.detail < 2 && !e.shiftKey && !e.metaKey && !e.ctrlKey && !e.altKey && !down.marked && !String(getSelection()) && Math.hypot(e.clientX - down.x, e.clientY - down.y) < 5 && !e.target.closest('.chrome') && !e.target.closest(own);
+  root.addEventListener('click', (e) => {
+    const q = plain(e) && elOf(e.target); if (!q || q === down.beside || !readable(q) || asks(e.target) || inside(q)) return; e.stopPropagation(); const go = () => { if (E.get(q.id) === q && !q.edit) { if (beside) flyTo(q.id, 900); else open(q); } };
+    if (e.target.closest('.tx, .grip')) soon_ = setTimeout(go, 280); else go();   // it may be the first half of a double click, which edits the words or gives a box back its place
+  }, true);
+  root.addEventListener('click', (e) => { const q = elOf(e.target); if (beside && beside === (down && down.beside) && plain(e) && !e.taken && !asks(e.target) && (!q || q === beside)) shut(); });
+  world.addEventListener('dblclick', (e) => { clearTimeout(soon_); if (performance.now() - turned < 600) return; const q = elOf(e.target); if (q && e.target.closest('.tx') && !e.target.closest('a, textarea')) { getSelection().removeAllRanges(); return edit(q, +e.target.closest('.say').dataset.n); } const g = q && e.target.closest('.grip'); if (g && g.parentNode === q.pic) { q.at = null; delete places[q.id]; store.move(q.id, null); layout(); return; } if (g) { const n = +g.parentNode.dataset.n; keepSpot(q, n, null); arrange(q, n); layout(); return; } if (q && !e.target.closest('.sc-ctl, .tx') && !(e.target.closest('.stage') && q.f.kind === '3d')) flyTo(q.id); });
   head.addEventListener('click', () => select([...E.keys()]));
+
+  panel.addEventListener('dblclick', (e) => { const say = e.target.closest('.say'); if (say && e.target.closest('.tx') && !e.target.closest('a, textarea')) { getSelection().removeAllRanges(); edit(beside, +say.dataset.n); } });
 
   /* ---- board → agent ---- */
   const view = { touched: [] }; let timer = 0, atWork = false;   // what could be better in the words is said only while they are being written
@@ -487,7 +577,7 @@ if (e.edit) e.edit.latest(f.text); tell(e);
   const wrong = () => { const all = drawn(), add = (id, x) => { all[id] = [...(all[id] || []), x]; }; if (atWork) for (const [id, x] of raw()) add(id, x); return all; };
   const faults = () => Object.entries(wrong()).flatMap(([id, l]) => l.map((x) => address(id) + ': ' + x));
   /* where he is: the element that is most completely in view, or that fills the view; of two equally so, the upper one */
-  const looking = () => { const vw = root.clientWidth, vh = root.clientHeight; return [...E.values()].map((e) => { const t = cam.y + e.y * cam.z, l = cam.x + e.x * cam.z, w = e.w * cam.z, h = e.h * cam.z, a = Math.max(0, Math.min(t + h, vh) - Math.max(t, 0)) * Math.max(0, Math.min(l + w, vw) - Math.max(l, 0)); return { id: e.id, a, y: t, k: Math.round(10 * Math.max(a / (w * h || 1), a / (vw * vh || 1))) }; }).filter((x) => x.a > 6e3).sort((p, q) => q.k - p.k || p.y - q.y).slice(0, 4).map((x) => x.id); };
+  const looking = () => { const { x: vx, w: vw, h: vh } = eye(), read = beside ? [beside.id] : []; return [...read, ...[...E.values()].filter((e) => e !== beside).map((e) => { const t = cam.y + e.y * cam.z, l = cam.x + e.x * cam.z - vx, w = e.w * cam.z, h = e.h * cam.z, a = Math.max(0, Math.min(t + h, vh) - Math.max(t, 0)) * Math.max(0, Math.min(l + w, vw) - Math.max(l, 0)); return { id: e.id, a, y: t, k: Math.round(10 * Math.max(a / (w * h || 1), a / (vw * vh || 1))) }; }).filter((x) => x.a > 6e3).sort((p, q) => q.k - p.k || p.y - q.y).map((x) => x.id)].slice(0, 4); };
   const say = () => { clearTimeout(timer); timer = setTimeout(() => { if (!boardId) return; const q = String(getSelection()), n = q && getSelection().anchorNode, on = n && elOf(n.nodeType === 1 ? n : n.parentElement);
     store.report({ looking: looking().map((id) => { const at = E.get(id).uid ? REVELIO.path(E.get(id).uid) : []; return address(id) + (at.length ? ' @ ' + at.join(' › ') : ''); }), selected: [...picked].map(address), quote: on ? { in: address(passage(on, +((n.nodeType === 1 ? n : n.parentElement).closest('.say')?.dataset.n ?? 0))), text: q.slice(0, 400) } : null, touched: view.touched }); store.faults(wrong()); }, 400); };
   function touch(id, what) { if (!what) return; const k = id + ': ' + what.split('=')[0], last = view.touched[view.touched.length - 1]; if (last === id + ': ' + what || (last && what.includes('=') && last.startsWith(k + '='))) view.touched.pop(); view.touched.push(id + ': ' + what); view.touched = view.touched.slice(-6); say(); }
@@ -501,15 +591,15 @@ if (e.edit) e.edit.latest(f.text); tell(e);
   function reset(id) { gen.n++; line = Promise.resolve(); for (const k of [...E.keys()]) drop(k); board = { title: '', route: [], lead: '', twins: [] }; boardId = id; drafts.clear(); wanted.clear(); picked.clear(); led = null; view.touched = []; before = null; shown = false; }
   let latest = null, shown = false;
   function sync(s) {   // s: { id, path, src, places, cam, live, busy }
-    atWork = !!s.busy; if (s.choice) choose(s.choice);
+    atWork = !!s.busy; if (s.taste) like(s.taste);
     const opening = s.id !== boardId, bare = !opening && !E.size; if (opening) { reset(s.id); places = s.places || {}; } home = s.path; board = read(s.src); const { files } = board; rank = new Map(files.map(([id], i) => [id, i])); const have = new Set(files.map((x) => x[0])); for (const k of [...E.keys()]) if (!have.has(k)) drop(k); for (const k of [...drafts.keys()]) if (!have.has(k)) drafts.delete(k); latest = s;
-    const p = take(files, s.live, s.busy); layout(); if (opening) { if (s.cam) { Object.assign(cam, s.cam); paint(); } else requestAnimationFrame(() => start(0)); } else if (bare && E.size) requestAnimationFrame(() => start(0));
+    const p = take(files, s.live, s.busy); layout(); if (opening) { if (s.cam) { const { x, y, z, read, wide, tall } = s.cam; Object.assign(cam, { x, y, z }); Object.assign(sizes, { wide: wide || null, tall: tall || null }); lodge(); if (read && readable(E.get(read))) { panel.hidden = false; lay(E.get(read)); } paint(); } else requestAnimationFrame(() => start(0)); } else if (bare && E.size) requestAnimationFrame(() => start(0));
     if (!atWork) shown = false; else if (!shown) { shown = true; void p.then(REVELIO_PLATES.sheets).then((all) => { for (const [name, png] of all) if (atWork) store.look(name, png); }); }   // what the agent sees the style of the board by, there as long as it is at work
     return p.then(soon);
   }
   new ResizeObserver(() => { fitWords(); layout(); }).observe(root); fitWords(); paint();
   /* a link led him to one element */
   const goTo = (id) => { if (E.has(id)) void line.then(() => requestAnimationFrame(() => { if (E.has(id)) go(id, null); })); };
-  window.REVELIO_BOARD = { sync, say, goTo, choose, layout, E, cam, view, select, flyAll, flyTo, way, looking, errors: () => faults() };
+  window.REVELIO_BOARD = { sync, say, goTo, like, layout, E, cam, view, select, flyAll, flyTo, way, looking, errors: () => faults() };
   store.connect(window.REVELIO_BOARD);
 })();

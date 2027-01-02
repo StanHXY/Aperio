@@ -2,7 +2,7 @@
   "name": "revelio",
   "displayName": "Revelio",
   "description": "Understand it by seeing it. Ask Claude Code or Codex about anything and watch it drawn, step by step. Fully offline.",
-  "version": "0.9.11",
+  "version": "0.9.12",
   "publisher": "stan",
   "private": true,
   "license": "MIT",
@@ -87,6 +87,16 @@
           ],
           "default": "apart",
           "description": "How a board shows which element is selected."
+        },
+        "revelio.words": {
+          "type": "string",
+          "enum": [
+            "left",
+            "right",
+            "below"
+          ],
+          "default": "left",
+          "description": "Where the words of an element stand while you read beside its picture."
         }
       }
     },

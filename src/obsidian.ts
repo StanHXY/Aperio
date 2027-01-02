@@ -3,17 +3,17 @@ import { FileView, Modal, Notice, Plugin, WorkspaceLeaf, type App, type FileSyst
 import page from '../dist/board.html';
 import { parse, slug, split } from '../web/element.js';
 import { short } from './home.js';
-import { BoardHost, choiceChanged, choiceOf, tidyAll, type Choice, type FromBoard } from './host.js';
+import { BoardHost, tasteChanged, tasteOf, tidyAll, type FromBoard, type Taste } from './host.js';
 import { followNote, forgetNote, isBoard } from './note.js';
 import { convert, OLD_ENDS, OLDER } from './older.js';
 import { watchDisk } from './watch.js';
 
 const VIEW = 'revelio-board', OLD = 'revelio-older', TEXT = 'markdown';
-type Camera = Record<string, number>;
+type Camera = Record<string, number | string>;
 /** What only a page inside a frame has to say: where he is on the board, that he touched it, and the keys meant for the program around it. */
 type FromFrame = FromBoard | { type: 'keep'; id: string; cam: Camera } | { type: 'touch' } | ({ type: 'key' } & Pick<KeyboardEvent, 'key' | 'code' | 'ctrlKey' | 'metaKey' | 'altKey' | 'shiftKey'>);
 /** What holds for all boards, as he likes it. */
-type Taste = { choice(): Choice; choose(choice: Choice): Promise<void> };
+type Tastes = { taste(): Taste; keepTaste(taste: Taste): Promise<void> };
 /** Where in a note a link or a search result leads. */
 type Spot = { subpath?: string; line?: number; match?: { content?: string; matches?: [number, number][] } };
 
@@ -27,12 +27,12 @@ const warn = (e: unknown): void => console.warn('Revelio', e);
 const asText = new WeakSet<WorkspaceLeaf>();
 
 export default class RevelioPlugin extends Plugin {
-  private choice = choiceOf(undefined);
+  private taste = tasteOf();
 
   onload(): void {
-    const { vault, workspace } = this.app, taste: Taste = { choice: () => this.choice, choose: async (choice) => { this.choice = choice; choiceChanged(); await this.saveData({ selection: choice }); } };
-    this.loadData().then((kept) => { this.choice = choiceOf(kept?.selection); choiceChanged(); }).catch(warn);   // boards that are open already follow
-    this.registerView(VIEW, (leaf) => new BoardView(leaf, taste)); this.registerView(OLD, (leaf) => new OldBoardView(leaf)); this.registerExtensions(OLD_ENDS.map((e) => e.slice(1)), OLD);
+    const { vault, workspace } = this.app, tastes: Tastes = { taste: () => this.taste, keepTaste: async (taste) => { this.taste = taste; tasteChanged(); await this.saveData(taste); } };
+    this.loadData().then((kept) => { this.taste = tasteOf(kept); tasteChanged(); }).catch(warn);   // boards that are open already follow
+    this.registerView(VIEW, (leaf) => new BoardView(leaf, tastes)); this.registerView(OLD, (leaf) => new OldBoardView(leaf)); this.registerExtensions(OLD_ENDS.map((e) => e.slice(1)), OLD);
     this.register(boardsAreBoards()); this.registerEvent(workspace.on('quit', (tasks) => tasks.addPromise(tidyAll())));
     this.registerEvent(vault.on('rename', (file, was) => { if (isBoard(file.path) && isBoard(was)) followNote(full(this.app, { path: was }), full(this.app, file)).catch(warn); }));
     this.registerEvent(vault.on('delete', (file) => { if (isBoard(file.path)) forgetNote(full(this.app, file)).catch(warn); }));
@@ -57,7 +57,7 @@ class BoardView extends FileView {
   icon = 'presentation';
   private board: Board | undefined; private cam: Camera | undefined;
 
-  constructor(leaf: WorkspaceLeaf, private readonly taste: Taste) {
+  constructor(leaf: WorkspaceLeaf, private readonly tastes: Tastes) {
     super(leaf); this.navigation = true;
     this.registerEvent(this.app.workspace.on('active-leaf-change', (now) => { if (now === this.leaf) this.board?.host.say(); }));
     this.register(this.contentEl.onWindowMigrated(() => this.board?.listen()));   // in a window of its own the frame starts anew and speaks to that window
@@ -89,7 +89,7 @@ class BoardView extends FileView {
 
   private show(file: TFile | null): void {
     this.board?.dispose(); this.board = undefined; if (!file) return;
-    this.board = new Board(this.app, this.contentEl, file, this.cam, this.taste, {
+    this.board = new Board(this.app, this.contentEl, file, this.cam, this.tastes, {
       kept: (cam) => { this.cam = cam; this.app.workspace.requestSaveLayout(); },
       touched: () => { if (this.app.workspace.getActiveViewOfType(BoardView) !== this) this.app.workspace.setActiveLeaf(this.leaf, { focus: false }); },
     });
@@ -101,12 +101,12 @@ class Board {
   readonly host: BoardHost;
   private readonly frame: HTMLIFrameElement; private deaf: (() => void) | undefined;
 
-  constructor(private readonly app: App, private readonly at: HTMLElement, file: TFile, private cam: Camera | undefined, taste: Taste, private readonly tell: { kept(cam: Camera): void; touched(): void }) {
+  constructor(private readonly app: App, private readonly at: HTMLElement, file: TFile, private cam: Camera | undefined, tastes: Tastes, private readonly tell: { kept(cam: Camera): void; touched(): void }) {
     const frame = this.frame = at.createEl('iframe', { cls: 'revelio-board', attr: { sandbox: 'allow-scripts', title: file.basename } });
     this.host = new BoardHost(full(app, file), {
       id: file.path, path: BROWSER ? file.path : short(full(app, file)), agent: !BROWSER, watch: (changed) => (BROWSER ? this.watchVault(file, changed) : watchDisk(full(app, file), changed, warn)),
       post: (m) => frame.contentWindow?.postMessage({ ...m, cam: this.cam }, '*'), shown: () => frame.checkVisibility({ opacityProperty: true }),
-      copy: (text) => navigator.clipboard.writeText(text), ...taste, complain: say, note: warn,
+      copy: (text) => navigator.clipboard.writeText(text), ...tastes, complain: say, note: warn,
       ask: (question, detail, yes) => new Ask(app, question, detail, yes).answer(),
       done: (what, undo) => { const text = createFragment((f) => { f.createSpan({ text: what }); f.createEl('button', { text: 'Undo', cls: 'revelio-undo' }).onclick = () => { undo().catch(say); }; }); new Notice(text, 12_000); },
     });

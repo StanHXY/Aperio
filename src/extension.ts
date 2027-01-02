@@ -3,7 +3,7 @@ import * as path from 'node:path';
 import * as vscode from 'vscode';
 import { BoardEditor } from './editor.js';
 import { chosen, pointer } from './home.js';
-import { choiceChanged, tidyAll } from './host.js';
+import { tasteChanged, tidyAll } from './host.js';
 import { END, followNote, forgetNote, isBoard } from './note.js';
 import { OldBoard } from './older-editor.js';
 import { showBoards } from './tabs.js';
@@ -58,7 +58,7 @@ export function activate(context: vscode.ExtensionContext): void {
 
   context.subscriptions.push(log, ...listen(`**/*${END}`, '**/revelio'),
     new vscode.Disposable(() => { turn++; unwatchFile(told, changed); drop(); }), vscode.workspace.onDidChangeWorkspaceFolders(() => void known()),
-    vscode.workspace.onDidChangeConfiguration((e) => { if (e.affectsConfiguration('revelio.selection')) choiceChanged(); }),
+    vscode.workspace.onDidChangeConfiguration((e) => { if (e.affectsConfiguration('revelio.selection') || e.affectsConfiguration('revelio.words')) tasteChanged(); }),
     vscode.window.onDidChangeWindowState((s) => { if (s.focused) windows.used().catch(warn); }), showBoards(VIEW, (uri, column) => vscode.commands.executeCommand('vscode.openWith', uri, VIEW, { viewColumn: column, preview: false })),
     vscode.window.registerCustomEditorProvider(VIEW, new BoardEditor(context, log), { webviewOptions: { retainContextWhenHidden: true }, supportsMultipleEditorsPerDocument: false }),
     vscode.window.registerCustomEditorProvider(OLD, new OldBoard((uri) => openBoard(uri, false))),

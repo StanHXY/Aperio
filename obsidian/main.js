@@ -438,7 +438,7 @@ html, body { height: 100%; margin: 0; } body { padding: 0; overflow: hidden; bac
 .say > .addr { z-index: 2; background: var(--ground); padding: 0 6px; right: 4px; top: auto; bottom: calc(100% + 7px); font-size: 10.5px; opacity: 0; pointer-events: none; } .say:hover > .addr, .say.sel > .addr, .say > .addr:focus-visible, .say > .addr.done { opacity: 1; pointer-events: auto; } .slim .say > .addr { right: auto; left: 4px; } #w.far .addr { visibility: hidden; }
 .stage { position: relative; width: 100%; aspect-ratio: 860 / 480; overflow: hidden; } .stage > * { transition: opacity .3s; } .stage.blank > * { opacity: 0; }
 .stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; } .stage:has(.sc-svg) { box-sizing: content-box; width: calc(100% - 48px); padding: 24px; } .sc-svg { display: block; width: 100%; height: 100%; overflow: visible; touch-action: none; }
-.st-labels { position: absolute; inset: 0; pointer-events: none; } .st-label { position: absolute; left: 0; top: 0; white-space: nowrap; line-height: 1.3; text-shadow: 0 0 4px var(--screen), 0 0 8px var(--screen), 0 0 2px var(--screen); }
+.st-labels { position: absolute; inset: 0; pointer-events: none; } .st-lines { position: absolute; inset: 0; width: 100%; height: 100%; } .st-label { position: absolute; left: 0; top: 0; white-space: nowrap; line-height: 1.3; text-shadow: 0 0 4px var(--screen), 0 0 8px var(--screen), 0 0 2px var(--screen); }
 .fresh { animation: come .45s var(--ease) both; } @keyframes come { from { opacity: 0; } }
 
 /* the picture's controls stay with the picture */
@@ -447,7 +447,7 @@ html, body { height: 100%; margin: 0; } body { padding: 0; overflow: hidden; bac
    Inside a box there is only text; what moves it lies around it, and shows when the pointer is there */
 .words { display: flex; flex-direction: column; align-items: flex-start; gap: calc(30px * var(--k)); padding: calc(44px * var(--k)) 24px 8px; } .say { position: relative; width: 100%; box-sizing: border-box; } .say.free { position: absolute; } .body { position: relative; } .body.short { overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: rgba(238,240,248,.2) transparent; }
 .grip { position: absolute; inset: -15px; border-radius: 12px; cursor: move; }
-.grip i { position: absolute; } .grip :is([data-g=w], [data-g=sw]), .beside .el:has(> .pic > .pane > .stage:not([hidden])):has(.tx, .edit) .say:not(.free) .grip :is([data-g=e], [data-g=se]) { display: none; } .say.free .grip :is([data-g=w], [data-g=sw]), .beside .el:has(> .pic > .pane > .stage:not([hidden])):has(.tx, .edit) .say .grip :is([data-g=w], [data-g=sw]) { display: block; } .grip [data-g=w] { left: 0; top: 12px; bottom: 12px; width: 15px; cursor: ew-resize; } .grip [data-g=sw] { left: -3px; bottom: -3px; width: 22px; height: 22px; cursor: nesw-resize; } .grip [data-g=e] { right: 0; top: 12px; bottom: 12px; width: 15px; cursor: ew-resize; } .grip [data-g=s] { bottom: 0; left: 12px; right: 12px; height: 15px; cursor: ns-resize; } .grip [data-g=se] { right: -3px; bottom: -3px; width: 22px; height: 22px; cursor: nwse-resize; }
+.grip i { position: absolute; } .grip :is([data-g=w], [data-g=sw]), .beside .el:has(> .pic > .pane > .stage:not([hidden])).worded .say:not(.free) .grip :is([data-g=e], [data-g=se]) { display: none; } .say.free .grip :is([data-g=w], [data-g=sw]), .beside .el:has(> .pic > .pane > .stage:not([hidden])).worded .say .grip :is([data-g=w], [data-g=sw]) { display: block; } .grip [data-g=w] { left: 0; top: 12px; bottom: 12px; width: 15px; cursor: ew-resize; } .grip [data-g=sw] { left: -3px; bottom: -3px; width: 22px; height: 22px; cursor: nesw-resize; } .grip [data-g=e] { right: 0; top: 12px; bottom: 12px; width: 15px; cursor: ew-resize; } .grip [data-g=s] { bottom: 0; left: 12px; right: 12px; height: 15px; cursor: ns-resize; } .grip [data-g=se] { right: -3px; bottom: -3px; width: 22px; height: 22px; cursor: nwse-resize; }
 .sec { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 0 32px; } .sec.lead { display: block; } .sec + .sec { margin-top: 30px; } .sec + .sec.sub { margin-top: 22px; }
 .at-ctl .at-name { font-size: 12.5px; } .at-ctl :is(sub, sup) { font-size: .74em; line-height: 0; } .at-ctl > .seg { align-self: flex-start; } .seg button { padding-inline: 13px; white-space: nowrap; } .at-slider { width: 262px; min-width: 0; max-width: 100%; }
 .sec > h3 { margin: 0; font-size: 18px; line-height: 1.5; font-weight: 600; letter-spacing: -.012em; text-wrap: balance; } .sec.sub > h3 { font-size: 15.5px; letter-spacing: 0; }
@@ -466,11 +466,11 @@ html, body { height: 100%; margin: 0; } body { padding: 0; overflow: hidden; bac
 .katex { font-size: 1.06em; color: var(--ink); } .katex .end { font: 400 calc(1em / 1.06)/1 var(--font); color: var(--ink-2); } .katex-display { text-align: left; overflow-x: auto; overflow-y: hidden; touch-action: pan-x; padding: 3px; } .katex-display > .katex { text-align: left; } :is(#head, .el h2, .stub, .origin, #rail) .katex { font-size: 1em; color: inherit; line-height: 1; }
 
 /* side by side: the words come first, on the left, and keep to the picture's edge; an element is still measured from its picture */
-.beside .el:has(> .pic > .pane > .stage:not([hidden])):has(.tx, .edit) { width: var(--half); display: grid; grid-template-columns: 100%; align-items: start; } .beside .el:has(> .pic > .pane > .stage:not([hidden])):has(.tx, .edit) > :is(.pic, .words) { grid-area: 1 / 1; }
-.beside .el:has(> .pic > .pane > .stage:not([hidden])):has(.tx, .edit) > .words { box-sizing: border-box; width: calc(440px * var(--k)); margin-left: calc(-440px * var(--k)); align-items: flex-end; padding: calc(17px * var(--k)) calc(40px * var(--k)) 0 8px; }
+.beside .el:has(> .pic > .pane > .stage:not([hidden])).worded { width: var(--half); display: grid; grid-template-columns: 100%; align-items: start; } .beside .el:has(> .pic > .pane > .stage:not([hidden])).worded > :is(.pic, .words) { grid-area: 1 / 1; }
+.beside .el:has(> .pic > .pane > .stage:not([hidden])).worded > .words { box-sizing: border-box; width: calc(440px * var(--k)); margin-left: calc(-440px * var(--k)); align-items: flex-end; padding: calc(17px * var(--k)) calc(40px * var(--k)) 0 8px; }
 .beside .el:has(> .pic > .pane > .stage:not([hidden])) .sec, .say.narrow .sec { display: block; } .beside .el:has(> .pic > .pane > .stage:not([hidden])) .sec > h3, .say.narrow .sec > h3 { margin-bottom: 8px; }
 /* a picture may need no words; words that need no picture are a note */
-.el:has(> .pic > .pane > .stage:not([hidden])):not(:has(.tx, .edit)) { width: var(--half); } .el:not(:has(.tx, .edit)) > .words { display: none; }
+.el:has(> .pic > .pane > .stage:not([hidden])):not(.worded) { width: var(--half); } .el:not(.worded) > .words { display: none; }
 .el:not(:has(> .pic > .pane > .stage:not([hidden]))) { width: 640px; } .el:not(:has(> .pic > .pane > .stage:not([hidden]))) > .words { padding: 0 0 26px; } .el:not(:has(> .pic > .pane > .stage:not([hidden]))) .sec { display: block; }
 
 /* a large picture is seen from further away, so its words and controls grow with it */
@@ -480,7 +480,7 @@ html, body { height: 100%; margin: 0; } body { padding: 0; overflow: hidden; bac
 .slim .el, .slim .pic { width: var(--w) !important; } .slim .sec { display: block; } .slim .sec > h3 { margin-bottom: 8px; } .slim .seg { flex-wrap: wrap; border-radius: 18px; } .slim .words { padding: 24px 22px 26px; } .slim .say { position: relative; left: 0 !important; top: 0 !important; width: 100% !important; } .slim .grip { display: none; }
 
 #brush { position: absolute; border: 1px solid rgba(179,166,255,.6); border-radius: 3px; background: rgba(179,166,255,.07); pointer-events: none; }
-.chrome { position: absolute; z-index: 4; } .br { display: flex; gap: 6px; } .tl { left: 14px; top: 12px; } .br { right: 14px; bottom: 12px; } .framed .br { bottom: 38px; }
+.chrome { position: absolute; z-index: 4; } .br { display: flex; gap: 6px; } .tl { left: 14px; top: 12px; } .br { right: 14px; bottom: var(--foot); }
 .chrome button { display: block; font: 500 12.5px/1 var(--font); font-variant-numeric: tabular-nums; color: var(--ink-2); background: #161617; box-shadow: inset 0 0 0 1px var(--hair); border: 0; border-radius: 999px; padding: 8px 13px; cursor: pointer; text-align: left; } .chrome button:hover, .chrome button.on { color: var(--ink); }
 /* the two ways to show what he chose. It is there while something is chosen */
 #choice { padding: 8px 11px; opacity: 0; visibility: hidden; transition: opacity .4s var(--ease), visibility .4s; } .chosen #choice { opacity: 1; visibility: visible; } #choice svg { display: block; fill: currentColor; } #choice .by { opacity: .32; } #choice .ring { fill: none; stroke: currentColor; stroke-width: 1; opacity: 0; } #choice[data-is=point] .ring { opacity: 1; } #choice[data-is=point] .by { opacity: 0; } #choice circle { transition: opacity .3s; }
@@ -527,10 +527,42 @@ html, body { height: 100%; margin: 0; } body { padding: 0; overflow: hidden; bac
 #rail span { display: block; max-width: 0; opacity: 0; overflow: hidden; text-overflow: ellipsis; line-height: 22px; transition: opacity .16s; } #rail:hover span, #rail:focus-within span { max-width: 300px; opacity: 1; }
 /* what an element grew out of */
 .origin { display: block; max-width: 100%; margin: 0 0 calc(3px * var(--k)); padding: 0 0 0 1.3em; transform-origin: 0 100%; transform: scale(calc(max(1, .79 / (var(--k) * var(--z, 1))) / var(--s))); border: 0; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='11' height='11' fill='none' stroke='%23eef0f8' stroke-opacity='.5' stroke-width='1.2' stroke-linecap='round'%3E%3Cpath d='M1.5 1v4.5a3 3 0 0 0 3 3h5'/%3E%3C/svg%3E") 0 42% / .85em no-repeat; font: 500 calc(14px * var(--k))/1.5 var(--font); letter-spacing: -.005em; color: var(--ink-2); text-align: left; cursor: pointer; transition: color .15s; } .origin:hover { color: var(--ink); }
+
+/* reading: the words stand beside the board. There is no panel to be seen, only words on the ground of the board, and a picture that is moved under them goes into the dark */
+@property --veil { syntax: '<number>'; inherits: true; initial-value: 1; }
+#w { --side: clamp(380px, 32vw, 488px); --tall: clamp(290px, 40vh, 460px); --foot: 12px; } .framed #w { --foot: 38px; }
+#read { --k: 1; --far: 64px; --near: 32px; left: 0; top: 0; bottom: 0; width: var(--side); z-index: 3; display: flex; flex-direction: column; pointer-events: none; }
+#read::before { content: ''; position: absolute; inset: 0 -72px 0 0; opacity: var(--veil); pointer-events: none; background: linear-gradient(var(--to, 90deg), var(--ground) calc(100% - 76px), rgba(12,12,13,.72) calc(100% - 48px), rgba(12,12,13,.28) calc(100% - 22px), transparent); }
+#read > * { position: relative; pointer-events: auto; } #read header { padding: 44px var(--near) 8px var(--far); } #read h2 { margin: 0; font-size: 24px; line-height: 1.28; font-weight: 600; letter-spacing: -.022em; text-wrap: balance; }
+#read .col { flex: 1; min-height: 0; overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: none; touch-action: pan-y; padding: 14px var(--near) 0 var(--far); mask: linear-gradient(transparent, #000 30px, #000 calc(100% - 96px), transparent); } #read .col::-webkit-scrollbar { display: none; }
+#read .words { padding: 12px 0 0; gap: 30px; } #read .say { position: relative !important; left: 0 !important; top: 0 !important; width: 100% !important; } #read .body { height: auto !important; overflow: visible; } #read :is(.grip, .say > .addr) { display: none; } #read .sec { display: block; } #read .sec > h3 { margin-bottom: 8px; } #read .tx { max-width: none; } #read :is(.katex-display, .tb) { touch-action: pan-x pan-y; }
+#w:not(.afar) .el.lent > .title { opacity: 0; pointer-events: none; } .el > .title { transition: opacity .4s var(--ease); }
+/* the words of the others step back meanwhile: the ones he reads have one place, and the board is for the pictures */
+.el > .words { transition: opacity .6s var(--ease); } .reading .el:not(.lent) > .words { opacity: .22; } .reading .el:not(.lent) > .words:hover { opacity: 1; } .reading:not(.far) .el:not(.lent) > .title { opacity: .4; } .reading .el:not(.lent):hover > .title { opacity: 1; }
+/* their edge, toward the picture */
+#read .edge { position: absolute; right: -9px; top: 0; bottom: 0; width: 18px; cursor: ew-resize; touch-action: none; } #read .edge::after { content: ''; position: absolute; left: 8px; top: calc(50% - 17px); width: 3px; height: 34px; border-radius: 2px; background: rgba(236,235,242,.5); opacity: 0; transition: opacity .3s var(--ease); } #read .edge:is(:hover, .held)::after { opacity: 1; } .low #read .edge { display: none; }
+/* how far he is, at the side away from the picture */
+#bar { left: 0; top: 0; width: 15px; z-index: 5; touch-action: none; cursor: default; } #bar::after { content: ''; position: absolute; inset: 0 auto 0 5px; width: 3px; border-radius: 2px; background: rgba(236,235,242,.14); transition: background .35s var(--ease); } #read:hover + #bar::after { background: rgba(236,235,242,.24); } #bar.on::after { background: rgba(236,235,242,.38); } #bar:is(:hover, .held)::after { background: rgba(236,235,242,.6); }
+/* where they stand: seen while the pointer is with the words, and for a moment when they come */
+#read > .where { position: absolute; z-index: 1; top: 10px; right: calc(var(--near) - 7px); display: flex; } #read .where button { padding: 6px 7px; background: none; box-shadow: none; opacity: 0; transition: opacity .35s var(--ease); animation: hint 3.4s var(--ease); } #read:hover .where button { opacity: .34; animation: none; } #read .where button[aria-pressed=true] { cursor: default; } #read:hover .where button[aria-pressed=true] { opacity: .8; } #read .where button:is(:hover, :focus-visible) { opacity: 1; } @keyframes hint { 20%, 62% { opacity: .5; } } @media (hover: none) { #read .where button { opacity: .34; } #read .where button[aria-pressed=true] { opacity: .8; } } .low #read > .where { display: none; }
+.where svg { display: block; fill: none; stroke: currentColor; stroke-width: 1.2; } .where .in { fill: currentColor; stroke: none; }
+/* at the end of the words the way goes on, to the point of the next one */
+#read .next { position: relative; display: block; width: 100%; margin: 34px 0 0; padding: 62px 0 96px 24px; border-radius: 0; background: none; box-shadow: none; font: 500 15.5px/1.5 var(--font); letter-spacing: -.01em; color: rgba(238,240,248,.5); transition: color .3s; } #read .next[hidden] { display: none; } #read .next:hover { color: var(--ink); } #read .words:has(+ .next[hidden]) { padding-bottom: 96px; }
+#read .next::before { content: ''; position: absolute; left: 4px; top: 0; height: 63px; width: 1px; background: linear-gradient(transparent, rgba(238,240,248,.24)); } #read .next::after { content: ''; position: absolute; left: 1px; top: 70px; width: 7px; height: 7px; border-radius: 50%; background: #a9aab1; transition: background .3s, box-shadow .3s; } #read .next:hover::after { background: #fff; box-shadow: 0 0 0 4.5px var(--ground), 0 0 0 5.6px #c9c0ff; }
+#reading { padding: 8px 12px; } #reading svg { display: block; fill: none; stroke: currentColor; stroke-width: 1.25; stroke-linecap: round; } #reading.on { color: var(--ink); } #reading.on rect { fill: rgba(238,240,248,.16); }
+/* at the right: the same, turned round. The buttons in the corner keep their place, and the words end above them */
+[data-words=right] #read { left: auto; right: 0; --far: 44px; --near: 40px; } [data-words=right] #read::before { inset: 0 0 0 -72px; --to: -90deg; } [data-words=right] #read .edge { right: auto; left: -9px; } [data-words=right] #read .col { margin-bottom: calc(var(--foot) + 36px); } [data-words=right] #bar { left: auto; right: 0; } [data-words=right] #bar::after { inset: 0 5px 0 auto; }
+/* below */
+[data-words=below] #read { top: auto; right: 0; width: auto; height: var(--tall); } [data-words=below] #read::before { inset: -52px 0 0; background: linear-gradient(transparent, rgba(12,12,13,.3) 16px, rgba(12,12,13,.86) 42px, var(--ground) 62px); }
+[data-words=below] #read .edge { inset: -9px 0 auto; width: auto; height: 18px; cursor: ns-resize; } [data-words=below] #read .edge::after { left: calc(50% - 17px); top: 8px; width: 34px; height: 3px; } [data-words=below] #bar { left: auto; right: 0; } [data-words=below] #bar::after { inset: 0 5px 0 auto; }
+/* one column of a width that can be read, under the middle of the picture; its name stays beside it, where it takes no height */
+#w { --name: max(290px, 50% - 360px); } [data-words=below]:not(.low) #read header { position: absolute; z-index: 1; left: 0; top: 0; width: var(--name); box-sizing: border-box; padding: 30px 44px 0 max(var(--far), var(--name) - 376px); } [data-words=below]:not(.low) #read h2 { font-size: 21px; } [data-words=below]:not(.low) #read .col { padding: 14px max(150px, 100% - var(--name) - 720px) 0 var(--name); }
+/* and in a window too narrow for both side by side */
+.low #read { --tall: 46%; --far: 22px; --near: 22px; } .low #read header { padding-block: 14px 2px; } .low #read h2 { font-size: 19px; } .low.reading .br { bottom: calc(46% + 10px); } .low.reading #rail { top: 27%; max-height: 48%; }
 </style></head><body>
 <main id="w"><div id="world"><svg id="links" aria-hidden="true"></svg><h1 id="head"></h1></div><div id="brush" hidden></div>
 <nav class="chrome" id="rail" aria-label="steps"></nav>
-<div class="chrome br"><button type="button" id="choice"><svg viewBox="0 0 22 12" width="22" height="12" aria-hidden="true"><circle class="by" cx="3.5" cy="6" r="1.9"/><circle class="by" cx="18.5" cy="6" r="1.9"/><circle cx="11" cy="6" r="2.1"/><circle class="ring" cx="11" cy="6" r="5"/></svg></button><button type="button" id="zoom" aria-label="zoom">100%</button></div>
+<aside id="read" class="chrome" hidden><header><h2></h2></header><div class="where"><button type="button" data-at="left" title="Words on the left" aria-label="Words on the left"><svg viewBox="0 0 18 13" width="18" height="13" aria-hidden="true"><rect x=".6" y=".6" width="16.8" height="11.8" rx="3"/><rect class="in" x="2.7" y="2.7" width="4.6" height="7.6" rx="1.3"/></svg></button><button type="button" data-at="below" title="Words below" aria-label="Words below"><svg viewBox="0 0 18 13" width="18" height="13" aria-hidden="true"><rect x=".6" y=".6" width="16.8" height="11.8" rx="3"/><rect class="in" x="2.7" y="6.7" width="12.6" height="3.6" rx="1.3"/></svg></button><button type="button" data-at="right" title="Words on the right" aria-label="Words on the right"><svg viewBox="0 0 18 13" width="18" height="13" aria-hidden="true"><rect x=".6" y=".6" width="16.8" height="11.8" rx="3"/><rect class="in" x="10.7" y="2.7" width="4.6" height="7.6" rx="1.3"/></svg></button></div><div class="col"><button type="button" class="next"><span></span></button></div><i class="edge"></i></aside><i id="bar" class="chrome" hidden></i><div class="chrome br"><button type="button" id="choice"><svg viewBox="0 0 22 12" width="22" height="12" aria-hidden="true"><circle class="by" cx="3.5" cy="6" r="1.9"/><circle class="by" cx="18.5" cy="6" r="1.9"/><circle cx="11" cy="6" r="2.1"/><circle class="ring" cx="11" cy="6" r="5"/></svg></button><button type="button" id="reading" title="Words beside the board" aria-label="Words beside the board" hidden><svg viewBox="0 0 20 12" width="20" height="12" aria-hidden="true"><path d="M1 1.8H7M1 6H7M1 10.2H5"/><rect x="10.6" y=".6" width="8.8" height="10.8" rx="2.4"/></svg></button><button type="button" id="zoom" aria-label="zoom">100%</button></div>
 <div class="tip" id="tip" role="status"></div></main>
 <script>/* concept-widget base.js \u2014 shared helpers. Copy this file into the widget folder (don't retype it) and load it before the
    widget's own script (a script tag with src="base.js"), then  const { el, showTip, ... } = CW; CW.init();
@@ -554,8 +586,8 @@ html, body { height: 100%; margin: 0; } body { padding: 0; overflow: hidden; bac
    init()                              slider fills, segmented-control thumbs, resize handling; call once
 
    Atoms: building blocks with the look built in and no layout. Positions are px in the svg (pass Z.x(...) etc. under zoom).
-   C                                   palette: C.lilac C.orange C.blue C.white C.gray C.ink C.ink2 C.ink3; C.series = the order
-                                       lilac \u2192 orange \u2192 blue \u2192 white (plot lines without a color take it in turn)
+   C                                   palette: C.lilac C.orange C.gray C.white C.blue C.ink C.ink2 C.ink3; C.series = the order
+                                       lilac \u2192 orange \u2192 gray \u2192 white \u2192 blue (plot lines without a color take it in turn)
    label(svg, x, y, 'W_{Q}', o)        text with sub/superscripts (_x _{..} ^x ^{..}; q_norm stays literal), \\frac{a}{b}, \\sqrt{a} and signs such as \\sigma; o: { size, anchor, base, color, italic, mono, weight, raw,
                                        plate (a dark backing so it reads on top of cells or lines) }
    labelAt(svg, [[x, y, anchor], \u2026], text, o)   a label that moves with the data: the first candidate spot that stays inside the
@@ -739,7 +771,7 @@ const CW = (() => {
 
   /* ---------------- atoms: building blocks with the look built in; no layout ---------------- */
   const C = { lilac: '#b3a6ff', orange: '#ffa53d', blue: '#8fc7ff', white: '#e6e8f2', gray: '#8a8d99', dim: '#71747f', ink: '#eef0f8', ink2: 'rgba(238,240,248,.6)', ink3: 'rgba(238,240,248,.2)' };
-  C.series = [C.lilac, C.orange, C.blue, C.white];   // the palette order; plot lines take it by default
+  C.series = [C.lilac, C.orange, C.gray, C.white, C.blue];   // the palette order; plot lines take it by default
   const g_ = (parent, cls) => el('g', cls ? { class: cls } : {}, parent);
   const h_ = (tag, cls, parent, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; if (parent) parent.appendChild(e); return e; };
   const hexA = (hex, a) => { if (!/^#[0-9a-f]{6}$/i.test(hex)) return hex; const n = parseInt(hex.slice(1), 16); return \`rgba(\${n >> 16},\${(n >> 8) & 255},\${n & 255},\${a.toFixed(3)})\`; };
@@ -1372,7 +1404,7 @@ if (typeof module !== 'undefined') module.exports = REVELIO_LAY;
    A scene grows step by step. kind "3d": one THREE scene, lit, with an orbiting camera; kind "2d": one svg.
    Everything a step draws lives in its own group, so stepping back removes exactly what that step added. */
 const REVELIO = (() => {
-  const scenes = {}, errors = [], T = window.THREE, api = { errors, scenes, onTouch: null, zoom: () => 1, near: () => true }, told = new WeakMap();   // told: what a drawn thing says when it is pointed at
+  const scenes = {}, errors = [], T = window.THREE, api = { errors, scenes, onTouch: null, zoom: () => 1, near: () => true }, told = new WeakMap(), named = new WeakMap();   // named: the names that stand beside a thing.    told: what a drawn thing says when it is pointed at
   const C = { lilac: '#b3a6ff', orange: '#ffa53d', blue: '#8fc7ff', white: '#e6e8f2', gray: '#8a8d99', ink: '#eef0f8', dim: '#4a4c58' };
   const hex = (c) => C[c] || c;
   const BG = getComputedStyle(document.documentElement).getPropertyValue('--screen').trim() || '#0b0b0c'; C.bg = CW.C.bg = BG;
@@ -1431,7 +1463,7 @@ const REVELIO = (() => {
     canvas.addEventListener('pointermove', (e) => { if (drag) { st.view.yaw = drag.yaw - (e.clientX - drag.x) * .008; st.view.pitch = Math.max(-1.45, Math.min(1.45, drag.pitch + (e.clientY - drag.y) * .006)); apply(); } else hover(e); });
     const up = () => { drag = null; }; canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up); canvas.addEventListener('pointerleave', () => CW.hideTip());
     canvas.addEventListener('dblclick', () => { st.held = false; if (st.home) st.goto(st.home, 500); });
-    canvas.addEventListener('click', (e) => { const hit = pick(e); if (hit) { hit.on.click(hit); st.dirty = true; } });
+    canvas.addEventListener('click', (e) => { const hit = pick(e); if (hit) { e.taken = true; hit.on.click(hit); st.dirty = true; } });
     st.hits = [];
     const ray = new T.Raycaster(); ray.params.Points.threshold = .08;
     function pick(e) { const b = canvas.getBoundingClientRect(), v = new T.Vector2((e.clientX - b.left) / b.width * 2 - 1, 1 - (e.clientY - b.top) / b.height * 2); ray.setFromCamera(v, st.cam); let best = null; for (const h of st.hits) { if (!shown(h.obj)) continue; const r = ray.intersectObject(h.obj, true)[0]; if (r && (!best || r.distance < best.d)) best = { d: r.distance, i: r.instanceId ?? r.index, point: r.point, on: h.on }; } return best; }
@@ -1455,7 +1487,7 @@ const REVELIO = (() => {
       // words keep clear of the frame and of each other: earlier ones stay, later ones step aside
       const put = [], k = w < 520 ? .85 : 1;
       for (const l of st.labels) {
-        const on = shown(l.g); l.el.style.display = on ? '' : 'none'; if (!on) continue;
+        const on = shown(l.g) && (!l.thing || shown(l.thing)); l.el.style.display = on ? '' : 'none'; if (l.line) { l.line.setAttribute('d', 'M0 0'); l.dot.style.display = 'none'; if (on) l.of(l.p); } if (!on) continue;
         v.copy(l.p).project(st.cam); l.el.style.visibility = v.z > 1 ? 'hidden' : ''; if (v.z > 1) continue;
         if (l.k !== k || !l.w) { l.el.style.fontSize = l.size * k + 'px'; l.k = k; l.w = l.el.offsetWidth / 2; l.h = l.el.offsetHeight / 2; }
         if (!l.w) continue;
@@ -1464,6 +1496,7 @@ const REVELIO = (() => {
         let y = y0; const near = hit(y0);
         if (near) { const free = []; for (const d of [-1, 1]) { let t = y0, q = near, n = 0; while (q && n++ < 4) { t = q.y + d * (q.h + l.h - 2); q = hit(t); } if (!q && t > l.h && t < h - l.h) free.push(t); } free.sort((a, b) => Math.abs(a - y0) - Math.abs(b - y0)); if (free.length && Math.abs(free[0] - y0) < l.h * 5) y = free[0]; }
         put.push({ x, y, w: l.w, h: l.h }); l.el.style.transform = \`translate(-50%,-50%) translate(\${x.toFixed(1)}px,\${y.toFixed(1)}px)\`;
+        if (l.line) { const px = (v.x + 1) / 2 * w, py = (1 - v.y) / 2 * h, c = 1 / Math.max(Math.abs(px - x) / (l.w + 6), Math.abs(py - y) / (l.h + 1), 1e-6); l.dot.style.display = ''; l.dot.setAttribute('cx', px.toFixed(1)); l.dot.setAttribute('cy', py.toFixed(1)); if (c < 1) l.line.setAttribute('d', \`M\${(x + (px - x) * c).toFixed(1)} \${(y + (py - y) * c).toFixed(1)}L\${px.toFixed(1)} \${py.toFixed(1)}\`); }
       }
     };
     const size = () => { const w = host.clientWidth, h = host.clientHeight; if (!w || !h) return; apply(); };
@@ -1533,6 +1566,11 @@ const REVELIO = (() => {
       return H;
     };
     S.mesh = (geo, o = {}) => { const m = new T.Mesh(geo, new T.MeshStandardMaterial({ color: hex(o.color || 'lilac'), roughness: .5, metalness: .05, transparent: true, opacity: o.opacity ?? 1, side: T.DoubleSide })); if (o.at) m.position.copy(V(o.at)); return add(m); };
+    /* a name that stands beside a thing, with a hairline to a dot on it; the dot goes where the thing goes. [dx, dy]: how far from the dot, in pixels; at: the point of the thing, in its own measure */
+    S.name = (thing, html, [dx, dy] = [60, -60], o = {}) => {
+      const n = thing.obj || thing, box = new T.Box3(), own = o.at && typeof o.at !== 'function' ? V(o.at).clone() : null, L = S.label(html, [0, 0, 0], { dx, dy, size: o.size || 15 }), l = st.labels[st.labels.length - 1]; if (!st.lines) { st.lines = CW.el('svg', {}); st.lines.classList.add('st-lines'); st.layer.prepend(st.lines); }
+      l.line = CW.el('path', { fill: 'none', stroke: C.ink, 'stroke-opacity': .45 }, st.lines); l.dot = CW.el('circle', { r: 2.1, fill: C.ink }, st.lines); l.of = (p) => { if (typeof o.at === 'function') return p.copy(V(o.at())); n.updateWorldMatrix(true, false); if (own) return p.copy(own).applyMatrix4(n.matrixWorld); box.setFromObject(n); return box.getCenter(p); }; l.thing = n; l.of(l.p); return L;
+    };
     S.label = (html, at, o = {}) => { const el = document.createElement('div'); el.className = 'st-label'; if (window.KATEX_RENDER) html = KATEX_RENDER(html); el.innerHTML = html; el.style.color = hex(o.color || 'ink'); st.layer.appendChild(el); const l = { g, el, p: V(at).clone(), dx: o.dx || 0, dy: o.dy || 0, size: o.size || 14 }; st.labels.push(l); touch(); return { el, move(p) { l.p.copy(V(p)); touch(); return this; }, text(t) { el.innerHTML = window.KATEX_RENDER ? KATEX_RENDER(t) : t; l.w = 0; touch(); return this; } }; };
     return { show: (on) => { g.visible = on; touch(); } };
   }
@@ -1599,7 +1637,7 @@ const REVELIO = (() => {
     st.place = (p) => {
       if (!st.places.length) {
         host.appendChild(way);
-        svg.addEventListener('click', (e) => { if (e.taken || e.detail > 1) return; const p = meant(e); if (p === undefined) return; st.go(p); touched(sc, p ? p.name : 'Whole'); });
+        svg.addEventListener('click', (e) => { if (e.taken || e.detail > 1) return; const p = meant(e); if (p === undefined) return; e.taken = true; st.go(p); touched(sc, p ? p.name : 'Whole'); });
         svg.addEventListener('dblclick', (e) => { if (under(e) || st.here) e.stopPropagation(); });
       }
       st.places.push(p); return p;
@@ -1667,6 +1705,19 @@ const REVELIO = (() => {
         n.addEventListener('pointermove', (e) => { const p = typeof say === 'function' ? say(e.target.dataset && e.target.dataset.i ? +e.target.dataset.i : undefined) : say; if (!p) { come(false); return CW.hideTip(); } come(true); CW.showTip(e, p); });
         n.addEventListener('pointerleave', () => { come(false); CW.hideTip(); }); return thing;
       },
+      /* a name that stands beside the thing: a hairline leads from it to a dot on the very thing, and the dot stays there however the thing is moved, turned or made another size. \`at\` says where on it, in parts of its width and height, or is a function that says it in the drawing */
+      name(thing, text, pos, o = {}) {
+        const p = typeof thing === 'string' ? rec.parts.get(thing) : thing, all = () => (p && drawnOf(p)) || []; if (typeof thing === 'string' && !p) throw new Error(\`no part is called "\${thing}"\`);
+        const G = CW.el('g', { 'data-named': '' }, g), line = CW.el('path', { fill: 'none', stroke: C.ink, 'stroke-opacity': .45, 'stroke-width': 1 }, G), dot = CW.el('circle', { r: 2.1, fill: C.ink }, G), word = CW.label(G, 0, 0, text, { size: o.size || 15, anchor: 'middle', color: C.ink }), num = (v) => v.toFixed(1); let was = '';
+        const put = () => {
+          const n = all().find((q) => q.isConnected), home = G.getCTM(); if (!n || !home) return; let q = null, seen = 1; const b = n.getBBox(); if (typeof o.at === 'function') q = o.at(); else if (b.width || b.height) { const [fx, fy] = o.at || [.5, .5], z = new DOMPoint(b.x + b.width * fx, b.y + b.height * fy).matrixTransform(home.inverse().multiply(n.getCTM())); q = [z.x, z.y]; }
+          for (let k = n; k && k !== sc.svg; k = k.parentNode) seen *= k.style.display === 'none' || k.getAttribute('display') === 'none' || k.getAttribute('visibility') === 'hidden' ? 0 : +(k.classList.contains('unit') ? k.style.getPropertyValue('--own') || 1 : k.style.opacity || k.getAttribute('opacity') || 1); if (!q) seen = 0;
+          const [x, y] = typeof pos === 'function' ? pos(q) : pos, w = word.getBBox(), dx = x - (w.x + w.width / 2), dy = y - (w.y + w.height / 2), W = w.width / 2 + 6, H = w.height / 2 + 1, is = [seen, q, x, y, w.width].join(); if (is === was) return; was = is; G.setAttribute('opacity', num(seen)); if (!seen) return;
+          word.setAttribute('transform', \`translate(\${num(dx)} \${num(dy)})\`); dot.setAttribute('cx', num(q[0])); dot.setAttribute('cy', num(q[1])); const ux = q[0] - x, uy = q[1] - y, k = Math.min(1, 1 / Math.max(Math.abs(ux) / W, Math.abs(uy) / H, 1e-6)); line.setAttribute('d', k < 1 ? \`M\${num(x + ux * k)} \${num(y + uy * k)}L\${num(q[0])} \${num(q[1])}\` : 'M0 0');
+        };
+        if (!sc.names) { sc.names = new Set(); let due = 0; const eye = new MutationObserver(() => { if (!due) due = requestAnimationFrame(() => { due = 0; if (scenes[sc.id] !== sc) return eye.disconnect(); api.names(sc); eye.takeRecords(); }); }); eye.observe(sc.svg, { subtree: true, childList: true, attributes: true }); }
+        sc.names.add(put); for (const n of all()) named.set(n, [...(named.get(n) || []), G]); put(); const say = () => { const n = all().find((q) => told.has(q)); return n ? told.get(n)() : null; }; word.addEventListener('pointerenter', () => { word.style.cursor = ''; }); S.tip(word, say); return { obj: G, put };
+      },
       glow(thing, v = true) { { const n = thing.obj || thing, own = n.getAttribute('fill'); alive(n, v, own && own !== 'none' ? own : C.lilac); }; return thing; },
       detail(el, k = 2) { st.detail.push({ el, k }); el.style.transition = 'none'; st.refresh(); return el; },
       on(n, on) { const t = n.obj || n; t.style.cursor = 'pointer'; if (t.tagName === 'text') t.classList.add('asks'); t.addEventListener('click', (e) => { if (e.target.dataset && e.target.dataset.i) e.i = +e.target.dataset.i; e.taken = true; touched(sc, on.name); on.click && CW.soft(() => on.click(e)); }); return n; },
@@ -1700,6 +1751,7 @@ const REVELIO = (() => {
     return { sc, rec, S, i, frame };
   }
   api.open = open;
+  api.names = (sc) => { if (sc && sc.names) for (const f of sc.names) f(); };   // where they belong now, not a frame later
   api.close = (uid) => { const sc = scenes[uid]; if (!sc) return; for (const st of [sc.st, sc.s2]) if (st) st.gone = true; if (sc.st) sc.st.world.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); }); delete scenes[uid]; };
   /* a png of a scene as it stands, a little wider than its frame so that what is cut off shows too */
   const LOOK = ['fill', 'fill-opacity', 'stroke', 'stroke-width', 'stroke-dasharray', 'opacity', 'visibility', 'font-family', 'font-size', 'font-weight', 'font-style', 'letter-spacing', 'text-anchor', 'dominant-baseline', 'image-rendering'];
@@ -1707,8 +1759,8 @@ const REVELIO = (() => {
   api.picture = async (uid, bare) => {   // bare: without anything written in it
     const sc = scenes[uid]; if (!sc) return null;
     if (sc.svg) {
-      const svg = sc.svg, copy = svg.cloneNode(true), styled = 'text, tspan, [data-flow], [class], [style], [fill*="var("], [stroke*="var("]', b = svg.viewBox.baseVal, m = 14, w = b.width + 2 * m, h = b.height + 2 * m;
-      const from = svg.querySelectorAll(styled), to = copy.querySelectorAll(styled); from.forEach((n, i) => { const s = getComputedStyle(n); for (const k of LOOK) { const v = s.getPropertyValue(k); if (v && k !== 'visibility') to[i].style.setProperty(k, v); } }); if (bare) for (const n of copy.querySelectorAll('text, foreignObject')) n.remove();
+      api.names(sc); const svg = sc.svg, copy = svg.cloneNode(true), styled = 'text, tspan, [data-flow], [class], [style], [fill*="var("], [stroke*="var("]', b = svg.viewBox.baseVal, m = 14, w = b.width + 2 * m, h = b.height + 2 * m;
+      const from = svg.querySelectorAll(styled), to = copy.querySelectorAll(styled); from.forEach((n, i) => { const s = getComputedStyle(n); for (const k of LOOK) { const v = s.getPropertyValue(k); if (v && k !== 'visibility') to[i].style.setProperty(k, v); } }); if (bare) for (const n of copy.querySelectorAll('text, foreignObject, [data-named]')) n.remove();
       const [c, g] = sheet(w, h, Math.round(Math.min(2000, Math.max(1200, w * 1.55)))); copy.removeAttribute('class'); copy.removeAttribute('style'); for (const [k, v] of Object.entries({ xmlns: CW.NS, viewBox: \`\${b.x - m} \${b.y - m} \${w} \${h}\`, width: c.width, height: c.height })) copy.setAttribute(k, v);
       const img = new Image(); await new Promise((ok, no) => { img.onload = ok; img.onerror = () => no(new Error('svg')); img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(new XMLSerializer().serializeToString(copy)); });
       g.drawImage(img, 0, 0); return c.toDataURL('image/png');
@@ -1716,7 +1768,7 @@ const REVELIO = (() => {
     const st = sc.st, w = st.host.clientWidth, h = st.host.clientHeight; if (!w || !h) return null; st.apply(); st.draw(performance.now(), true);
     const W = 1400, [c, g] = sheet(w, h, W), k = W / w; g.drawImage(st.canvas, 0, 0, c.width, c.height); g.textAlign = 'center'; g.textBaseline = 'middle'; g.shadowColor = BG; g.shadowBlur = 6 * k;
     if (!bare) for (const l of st.labels) { const at = /translate\\(([-\\d.]+)px, ?([-\\d.]+)px\\)$/.exec(l.el.style.transform); if (!at || l.el.style.display === 'none' || l.el.style.visibility === 'hidden') continue;
-      const s = getComputedStyle(l.el), math = l.el.querySelectorAll('.katex-mathml'); math.forEach((n) => n.remove()); g.font = \`\${parseFloat(s.fontSize) * k}px \${s.fontFamily}\`; g.fillStyle = s.color; g.fillText(l.el.textContent, at[1] * k, at[2] * k); }
+      const s = getComputedStyle(l.el), math = l.el.querySelectorAll('.katex-mathml'); math.forEach((n) => n.remove()); g.font = \`\${parseFloat(s.fontSize) * k}px \${s.fontFamily}\`; g.fillStyle = s.color; g.fillText(l.el.textContent, at[1] * k, at[2] * k); if (l.line && l.dot.style.display !== 'none') { const d = (l.line.getAttribute('d').match(/-?[\\d.]+/g) || []).map((q) => q * k); g.save(); g.shadowBlur = 0; g.strokeStyle = C.ink; g.globalAlpha = .45; g.lineWidth = k; g.beginPath(); if (d.length > 3) { g.moveTo(d[0], d[1]); g.lineTo(d[2], d[3]); } g.stroke(); g.globalAlpha = 1; g.fillStyle = C.ink; g.beginPath(); g.arc(l.dot.getAttribute('cx') * k, l.dot.getAttribute('cy') * k, 2.1 * k, 0, 7); g.fill(); g.restore(); } }
     return c.toDataURL('image/png');
   };
   /* several pictures on one sheet, each with its name, so that a control can be seen in all its positions at one look */
@@ -1728,7 +1780,7 @@ const REVELIO = (() => {
   };
   /* a part of a picture is a place with all that is drawn in it, or the drawn things themselves */
   const partsOf = (sc) => new Map(sc.recs.flatMap((r) => [...r.parts])), REACH = 6;
-  const drawnOf = (p) => { const v = typeof p === 'function' ? p() : p; return v && typeof v.w === 'number' && !v.obj && !v.nodeType ? null : [v].flat().filter(Boolean).map((n) => n.obj || n).filter((n) => n.nodeType); };
+  const drawnOf = (p) => { const v = typeof p === 'function' ? p() : p; return v && typeof v.w === 'number' && !v.obj && !v.nodeType ? null : [v].flat().filter(Boolean).map((n) => n.obj || n).filter((n) => n.nodeType).flatMap((n) => [n, ...(named.get(n) || [])]); };
   const holds = (b, x, y) => x >= b.x - REACH && x <= b.x + b.w + REACH && y >= b.y - (b.type || 0) * 1.6 - REACH && y <= b.y + b.h + REACH;   // its name stands above it
   /* what stands written in a picture */
   /* the names a text holds, one by one: "$k_j = W^{UK} c_j$" is k_j, W^{UK} and c_j */
@@ -1780,7 +1832,7 @@ const REVELIO = (() => {
     const at = parts.find(([, p]) => { if (drawnOf(p) || (p.room && !p.room.here)) return false; const q = new DOMPoint(e.clientX, e.clientY).matrixTransform((p.room ? p.room.frame.getScreenCTM() : m).inverse()); return holds(p, q.x, q.y); }); return at ? [at[0]] : [];
   };
   /* the frame of a scene: measured here, or known from before */
-  api.fit = (uid, known) => { const sc = scenes[uid]; if (!sc || !sc.s2) return null; sc.s2.fit(known); return sc.s2.asked ? null : sc.s2.drawn; };
+  api.fit = (uid, known) => { const sc = scenes[uid]; if (!sc || !sc.s2) return null; api.names(sc); sc.s2.fit(known); return sc.s2.asked ? null : sc.s2.drawn; };
   /* colours that are not the board's: neither one of its own nor one between two of them, or between one and the ground */
   const pen = document.createElement('canvas').getContext('2d', { willReadFrequently: true }), judged = new Map(), rgb = (c) => { pen.clearRect(0, 0, 1, 1); pen.fillStyle = '#000'; pen.fillStyle = c; pen.fillRect(0, 0, 1, 1); return [...pen.getImageData(0, 0, 1, 1).data].slice(0, 3); };
   const foreign = (c) => {
@@ -1826,7 +1878,7 @@ const REVELIO = (() => {
   };
   /* what a picture shows, written down: the same picture gives the same text, however it was reached */
   api.reading = (uid) => {   // every thing that shows, with all that makes its look
-    const sc = scenes[uid]; if (!sc || !sc.s2) return []; const num = (v) => v.replace(/-?\\d+\\.\\d+(e-?\\d+)?/g, (x) => (+x).toFixed(1)), toSheet = sc.sheet.getCTM().inverse();
+    const sc = scenes[uid]; if (!sc || !sc.s2) return []; api.names(sc); const num = (v) => v.replace(/-?\\d+\\.\\d+(e-?\\d+)?/g, (x) => (+x).toFixed(1)), toSheet = sc.sheet.getCTM().inverse();
     return [...sc.svg.querySelectorAll('rect, circle, ellipse, line, path, polyline, polygon, text, use')].filter((n) => !n.closest('[data-light], defs')).map((n) => {
       const m = toSheet.multiply(n.getCTM()), is = {};   // where it is in the figure, whatever the frame shows of it
       let o = 1; for (let p = n; p && p !== sc.svg; p = p.parentNode) o *= +(p.style.opacity || p.getAttribute('opacity') || 1); if (o < .02 || +(n.getAttribute('fill-opacity') ?? 1) < .02 || (n.tagName === 'text' && !n.textContent.trim())) return null;
@@ -1849,7 +1901,7 @@ const REVELIO = (() => {
   api.back = (uid, names, ms = 0) => { const st = scenes[uid] && scenes[uid].s2; if (!st) return; if (!names) { if (st.here) st.go(null, ms); return; } for (const n of names) { const p = st.places.find((p) => p.name === n && (!st.here || st.within(p, st.here))); if (!p) return; st.go(p, ms); } };
   api.into = (uid, name) => { const st = scenes[uid] && scenes[uid].s2, r = st && st.rooms.find((r) => r.name === name); if (!r) return; const l = []; for (let q = r; q; q = q.host) l.unshift(q.at.includes(st.here) ? st.here : q.at[0]); for (const [i, p] of l.entries()) st.go(p, i < l.length - 1 ? 0 : 900); };
   api.rooms = (uid) => { const sc = scenes[uid]; return sc && sc.s2 ? sc.s2.rooms : []; };
-  api.settle = (uid) => { const sc = scenes[uid]; if (sc && sc.s2) sc.s2.settle(); };
+  api.settle = (uid) => { const sc = scenes[uid]; if (sc && sc.s2) sc.s2.settle(); else if (sc && sc.st) sc.st.dirty = true; };   // in space a handler may have moved a thing itself
   api.moved = () => { for (const k in scenes) { const sc = scenes[k]; if (sc.st) sc.st.dirty = true; if (sc.s2) { sc.s2.refresh(); sc.s2.wake(); } } };
   return api;
 })();
@@ -1894,14 +1946,26 @@ const REVELIO_PLATES = (() => {
       for (const [r,o] of [[44,.16],[30,.3],[17,.5]]) put('ellipse', { cx:ex, cy:ey, rx:r, ry:r*.5, fill:'none', stroke:O, 'stroke-opacity':o, 'stroke-width':1.2 });
       put('circle', { cx:ex, cy:ey-8, r:9, fill:O });
     }],
-    ['gear', [41, 41, 831, 579], [.6, .5, 3.4], () => {
-      const gear = (cx, cy, z, m, turn) => { const r = z * m / 2, ro = r + m * .95, ri = r - m * 1.15; let d = ''; for (let i = 0; i < z; i++) { const t = turn + i / z * 6.28318, s = 6.28318 / z, p = (R, f) => (cx + R * Math.cos(t + f * s)) + ',' + (cy + R * Math.sin(t + f * s)); d += (i ? 'L' : 'M') + p(ri, -.28) + 'L' + p(r, -.225) + 'Q' + p(r + (ro - r) * .75, -.15) + ' ' + p(ro, -.08) + 'L' + p(ro, .08) + 'Q' + p(r + (ro - r) * .75, .15) + ' ' + p(r, .225) + 'L' + p(ri, .28) + 'A' + ri + ',' + ri + ' 0 0 1 ' + p(ri, .72); } return [d + 'Z', r, ro, ri]; };
-      const ring = (cx, cy, a, b, c, o, gap = 7) => { for (let s = -b; s < b; s += gap) { const y = Math.sqrt(b * b - s * s), i = Math.abs(s) < a ? Math.sqrt(a * a - s * s) : 0, p = (u) => (cx + (s * .7071 - u * .7071)) + ',' + (cy + (s * .7071 + u * .7071)); for (const [m, n] of i ? [[-y, -i], [i, y]] : [[-y, y]]) put('path', { d: 'M' + p(m) + 'L' + p(n), stroke: c, 'stroke-width': .8, 'stroke-opacity': o }); } };
-      const A = gear(330, 330, 36, 14, .02), B = gear(330 + 252 + 126, 330 - 0, 18, 14, 3.14159 / 18 - .04);
-      for (const [q, cx, c, hub] of [[A, 330, L, 46], [B, 708, G, 30]]) { const main = c === L; put('path', { d: q[0], fill: c, 'fill-opacity': main ? .1 : .07, stroke: c, 'stroke-opacity': main ? .85 : .6, 'stroke-width': 1.2 }); const rim = q[3] - 26; put('circle', { cx, cy: 330, r: rim, fill: BG, stroke: c, 'stroke-opacity': .5, 'stroke-width': 1 }); ring(cx, 330, rim, q[3] - 3, c, main ? .3 : .22);
-        for (let k = 0; k < 5; k++) { const t = .3 + k / 5 * 6.28318, p = (r, w) => (cx + r * Math.cos(t) - w * Math.sin(t)) + ',' + (330 + r * Math.sin(t) + w * Math.cos(t)); put('path', { d: 'M' + p(hub - 4, -13) + 'L' + p(rim + 2, -8) + 'L' + p(rim + 2, 8) + 'L' + p(hub - 4, 13) + 'Z', fill: c, 'fill-opacity': main ? .13 : .1, stroke: c, 'stroke-opacity': .42, 'stroke-width': .9 }); }
-        put('circle', { cx, cy: 330, r: hub, fill: BG, stroke: c, 'stroke-opacity': .6 }); ring(cx, 330, hub * .46, hub - 2, c, .34, 5); put('circle', { cx, cy: 330, r: hub * .46, fill: BG, stroke: W, 'stroke-opacity': .6 }); put('path', { d: 'M' + (cx - q[2] - 14) + ',330H' + (cx + q[2] + 14) + 'M' + cx + ',' + (330 - q[2] - 14) + 'V' + (330 + q[2] + 14), stroke: G, 'stroke-opacity': .3, 'stroke-dasharray': '14 5 2 5', 'stroke-width': .8 }); }
-      put('circle', { cx: 582, cy: 330, r: 30, fill: O, 'fill-opacity': .1 }); put('circle', { cx: 582, cy: 330, r: 17, fill: O, 'fill-opacity': .16 }); put('path', { d: 'M596,276Q577,330 596,384', fill: 'none', stroke: O, 'stroke-width': 2 }); put('circle', { cx: 584, cy: 330, r: 4.5, fill: O });
+    ['apart', [-20, -4, 1040, 628], [.47, .5, 3.1], () => {
+      const at = (x, a, b) => [(96 + x * .84 + a * .5).toFixed(1), (520 - x * .385 + a * .27 - b).toFixed(1)], line = (p, c, o, w = 1, more = {}) => put('path', { d: 'M' + p.map((v) => v.join(',')).join('L'), fill: 'none', stroke: c, 'stroke-opacity': o, 'stroke-width': w, 'stroke-linejoin': 'round', ...more });
+      const ring = (x, r, a = 0, b = 360, n = 72) => Array.from({ length: n + 1 }, (_, i) => { const t = (a + (b - a) * i / n) * Math.PI / 180; return at(x, r * Math.cos(t), r * Math.sin(t)); }), flat = (p, c, f, o, w) => line([...p, p[0]], c, o, w, { fill: c, 'fill-opacity': f });
+      const hole = (x, R, r, c, f, o, w = 1) => put('path', { d: [ring(x, R), ring(x, r)].map((p) => 'M' + p.map((v) => v.join(',')).join('L') + 'Z').join(''), fill: c, 'fill-opacity': f, 'fill-rule': 'evenodd', stroke: c, 'stroke-opacity': o, 'stroke-width': w });
+      /* where a round body ends for the eye */
+      const A = -63.5, B = 116.5, tube = (x, y, r, c, f, o) => { flat([...ring(x, r, A, B, 36), ...ring(y, r, A, B, 36).reverse()], c, f, 0); flat(ring(y, r), c, f * .8, o * .5); for (const t of [A, B]) line([ring(x, r, t, t, 1)[0], ring(y, r, t, t, 1)[0]], c, o); for (let t = A + 9; t < B; t += 9) line([ring(x, r, t, t, 1)[0], ring(y, r, t, t, 1)[0]], c, o * .16, .8); };
+      const teeth = (x, n, r, h) => { const p = []; for (let i = 0; i < n; i++) for (const [u, v] of [[-.3, 0], [-.17, h], [.17, h], [.3, 0]]) { const t = (i + u) / n * 6.28318; p.push(at(x, (r + v) * Math.cos(t), (r + v) * Math.sin(t))); } return p; };
+      line([at(-70, 0, 0), at(1035, 0, 0)], W, .2, .9, { 'stroke-dasharray': '9 5 1.5 5' });
+      /* the last first: what is nearer lies over it */
+      tube(918, 950, 92, G, .05, .5); hole(918, 92, 30, G, .1, .7); for (let k = 0; k < 6; k++) { const t = k / 6 * 6.28318 + .3, c = (r) => Array.from({ length: 25 }, (_, i) => at(918, 64 * Math.cos(t) + r * Math.cos(i * .2618), 64 * Math.sin(t) + r * Math.sin(i * .2618))); flat(c(8), G, .12, .6, .9); line(c(4.6), G, .4, .8); } for (const r of [88, 36]) line(ring(918, r), G, .35, .8);
+      const coil = []; for (let i = 0; i <= 420; i++) { const t = i / 420 * 7 * 6.28318; coil.push(at(764 + i / 420 * 92, 33 * Math.cos(t), 33 * Math.sin(t))); } line(coil, O, .16, 6); line(coil, O, .9, 1.5);
+      tube(690, 722, 40, L, .1, .6); hole(690, 40, 18, L, .2, .9, 1.2);
+      tube(408, 640, 96, G, .035, .5); tube(408, 640, 74, G, .02, .22); for (const x of [452, 500, 548, 596]) line(ring(x, 96, A, B, 36), G, .3, .8);
+      for (let k = 0; k < 9; k++) { const t = k / 9 * 6.28318 + .2, c = (x, r) => Array.from({ length: 25 }, (_, i) => at(x, 58 * Math.cos(t) + r * Math.cos(i * .2618), 58 * Math.sin(t) + r * Math.sin(i * .2618))); flat(c(470, 14), k === 1 ? O : L, k === 1 ? .55 : .13, k === 1 ? 1 : .5, 1); }
+      line(ring(470, 43), L, .5); tube(390, 408, 112, G, .07, .6); hole(390, 112, 74, G, .1, .75, 1.1); for (const r of [108, 79]) line(ring(390, r), G, .4, .8); for (let t = 0; t < 360; t += 6) line([ring(390, 83, t, t, 1)[0], ring(390, 104, t, t, 1)[0]], G, .22, .7);
+      { const f = teeth(252, 34, 74, 11), b = teeth(282, 34, 74, 11); flat(b, L, .06, .35, .8); for (let i = 0; i < f.length; i++) { const t = (i >> 2) / 34 * 360; if (t < B + 8 || t > A + 352) flat([f[i], b[i], b[(i + 1) % b.length], f[(i + 1) % f.length]], L, .09, .28, .7); } flat(f, L, .16, .95, 1.2); for (const r of [66, 60]) line(ring(252, r), L, .45, .8);
+        for (let k = 0; k < 5; k++) { const t = k / 5 * 360 + 20; flat([...ring(252, 53, t, t + 50, 12), ...ring(252, 31, t, t + 50, 12).reverse()], BG, 1, 0); line([...ring(252, 53, t, t + 50, 12), ...ring(252, 31, t, t + 50, 12).reverse(), ring(252, 53, t, t, 1)[0]], L, .7); } hole(252, 24, 13, L, .2, .9, 1.1); }
+      tube(40, 206, 13, L, .16, .8); tube(28, 44, 22, L, .14, .7); hole(28, 22, .1, L, .2, .95, 1.2); flat(ring(28, 7), L, .3, .9); for (let x = 70; x < 196; x += 6) line(ring(x, 13, A, B, 18), L, .3, .7);
+      /* a dot on each, and a hairline out into the free room */
+      for (const [x, a, b, dx, dy] of [[126, 4, 2, 44, 92], [252, 62, -28, 30, 108], [390, 88, -44, 26, 96], [560, 50, -70, 40, 104], [470, 44, 44, -74, -150], [706, -6, 20, -46, -128], [812, 4, 33, -34, -112], [934, 58, -62, 20, 96]]) { const [u, v] = at(x, a, b).map(Number); line([[u, v], [u + dx, v + dy]], W, .42, .9); line([[u + dx - 15, v + dy + Math.sign(dy) * 7], [u + dx + 15, v + dy + Math.sign(dy) * 7]], W, .3, 2.6, { 'stroke-linecap': 'round' }); put('circle', { cx: u, cy: v, r: 2.6, fill: W }); }
     }],
     ['plan', [-10, -10, 1000, 640], [.2, .3, 3], () => {
       const G = C.gray, L = C.lilac, B = C.blue, O = C.orange;
@@ -2212,7 +2276,7 @@ window.REVELIO_WIRE = (() => {
     if (m.type === 'sync') void board.sync({ ...m, cam: m.cam || (kept.id === m.id ? kept.cam : null) });
     else if (m.type === 'say') { sent = ''; board.say(); }
     else if (m.type === 'go') board.goTo(m.id);
-    else if (m.type === 'choice') board.choose(m.choice);
+    else if (m.type === 'taste') board.like(m.taste);
     else if (m.type === 'edited' && asks.has(m.ask)) { asks.get(m.ask)(m.result); asks.delete(m.ask); } });
   /* keys the board has no use for belong to the program around it, which hears nothing of what is pressed in a frame */
   if (framed) { document.documentElement.classList.add('framed'); addEventListener('pointerdown', () => host.postMessage({ type: 'touch' }), true); addEventListener('keydown', (e) => { if (e.metaKey || e.ctrlKey || /^F\\d+$/.test(e.key)) setTimeout(() => { if (!e.defaultPrevented) host.postMessage({ type: 'key', key: e.key, code: e.code, ctrlKey: e.ctrlKey, metaKey: e.metaKey, altKey: e.altKey, shiftKey: e.shiftKey }); }); }); }
@@ -2221,7 +2285,7 @@ window.REVELIO_WIRE = (() => {
     report(seen) { const s = JSON.stringify(seen); if (s !== sent) { sent = s; send({ type: 'seen', seen }); } },
     /* what is wrong with this board's drawings belongs to the board, whether he is looking at it or not; after every check it is written again, so its time tells that it holds */
     faults(all, checked) { const s = JSON.stringify(all); if (checked || s !== told) { told = s; send({ type: 'faults', all }); } },
-    keep(id, cam) { host.setState({ id, cam }); }, move: (id, at) => send({ type: 'move', id, at }), remove: (ids) => send({ type: 'remove', ids }), copy: (text) => send({ type: 'copy', text }), choose: (choice) => send({ type: 'choice', choice }), look: (id, png, place) => send({ type: 'look', id, png, place }),
+    keep(id, cam) { host.setState({ id, cam }); }, move: (id, at) => send({ type: 'move', id, at }), remove: (ids) => send({ type: 'remove', ids }), copy: (text) => send({ type: 'copy', text }), like: (taste) => send({ type: 'taste', taste }), look: (id, png, place) => send({ type: 'look', id, png, place }),
     edit: (id, base, text) => new Promise((done) => { asks.set(++n, done); send({ type: 'edit', ask: n, id, base, text }); }),
   };
 })();
@@ -2355,14 +2419,21 @@ window.REVELIO_WIRE = (() => {
     for (const c of called.length ? called : there) { const off = l.map((_, k) => k).filter((k) => c.all[k] !== now[k]), k = off.includes(c.k) ? c.k : off[0]; if (!off.length || (c.room && !c.room.some((n) => in_.includes(n)))) continue; const cost = l[k].far(c.all[k]) + off.length; if (!best || cost < best.cost) best = { cost, v: c.all[k], knob: l[k], all: c.all }; }
     return best && { ...best, all: () => l.forEach((q, i) => { if (q.now() !== best.all[i]) q.put(best.all[i]); }) };
   }
+  /* how much of the colour in a picture is lilac, orange and blue */
+  async function hueOf(png) {
+    const i = new Image(); i.src = png; await i.decode(); const w = 240, h = Math.max(1, Math.round(w * i.height / i.width)), c = document.createElement('canvas').getContext('2d', { willReadFrequently: true }); c.canvas.width = w; c.canvas.height = h; c.drawImage(i, 0, 0, w, h); const d = c.getImageData(0, 0, w, h).data, n = { lilac: 0, orange: 0, blue: 0 };
+    for (let k = 0; k < d.length; k += 4) { const [r, g, b] = [d[k], d[k + 1], d[k + 2]], top = Math.max(r, g, b), s = top - Math.min(r, g, b); if (s < 15 || top < 30) continue; if (top === r) n.orange += s; else if (top === b) n[r > g ? 'lilac' : 'blue'] += s; }
+    const all = n.lilac + n.orange + n.blue; return all && { lilac: n.lilac / all, orange: n.orange / all, blue: n.blue / all };
+  }
   async function rehearse(e, shoot, now = () => E.get(e.id) === e) {
     if (!e.f.kind) return; const flat = e.f.kind === '2d'; if (!flat && !shoot) return;
     const uid = e.id + '~shot' + ++shots, box = el('div', 'shot', root), fig = el('div', 'stage', box), ctl = el('div', 'sc-ctl', box), late = [], told = (m, room) => (room ? \`inside "\${room.name}": \${m}\` : m), seen = [], lit = new Set(), odd = new Set(), tint = { n: 0 }, light = () => { for (const n of REVELIO.shown(uid, [...e.parts].filter((n) => !lit.has(n)))) lit.add(n); hues(); }, hues = () => { if (e.f.rel.colors === 'own') return; for (const c of REVELIO.strange(uid)) odd.add(c); const [such, of] = REVELIO.tinted(uid); if (such.length > tint.n) Object.assign(tint, { n: such.length, of, such: such[0] }); }, snap = async (name, room) => { if (!shoot || seen.length >= 8) return; const png = await REVELIO.picture(uid); if (png && !seen.some((q) => q[0] === png)) seen.push([png, (room ? room.name + ': ' : '') + name]); }, mark = (l, room) => { for (const m of l) if (!e.marks.some((k) => k.startsWith(told(m, room)))) e.marks.push(told(m, room)); }; let turned = [], at = null; const learn = (n, room) => { const all = turned.map((k) => k.now()), k = n ? turned.findIndex((q) => q.n.contains(n)) : -1; for (const [p, says] of REVELIO.seen(uid, [...e.parts])) { if (!at.of.has(p)) at.of.set(p, []); at.of.get(p).push({ k, all, says, room: room && room.at.map((q) => q.name) }); } };
+    let blue = null;   // how much of it is blue
     try {
       await raise(e, { uid, box, fig, live: false, still: true, errs: e.trial || [], alive: () => true }); e.parts = REVELIO.parts(uid); e.written = REVELIO.written(uid); e.held = new Set(REVELIO.rooms(uid).map((r) => r.name));
       if (flat) { REVELIO.fit(uid); e.marks = REVELIO.faults(uid); light(); turned = knobs(ctl); at = { first: turned.map((k) => k.now()), of: new Map() }; learn(); }
       else { e.marks = []; hues(); }
-      if (shoot) { const png = await REVELIO.picture(uid); if (png) late.push([png], [await REVELIO.picture(uid, true), 'bare'], [await REVELIO_PLATES.around(png), 'beside']); }
+      if (shoot) { const png = await REVELIO.picture(uid), bare = png && await REVELIO.picture(uid, true); if (png) late.push([png], [bare, 'bare'], [await REVELIO_PLATES.around(png), 'beside']); if (bare && e.f.rel.colors !== 'own') blue = await hueOf(bare); }
       if (flat) { REVELIO.fit(uid); for (const p of REVELIO.places(uid).slice(0, 8)) { REVELIO.stand(uid, p.at); light(); if (p.room) mark(REVELIO.faults(uid, p.room), p.room); const png = shoot && await REVELIO.picture(uid); if (png) late.push([png, p.name]); } REVELIO.stand(uid, null); }
       if (flat && REVELIO.fit(uid)) {
         const tried = (f, doing) => { hears = []; f(); mark([...new Set(hears)].map((m) => \`\${m} (\${doing})\`)); hears = null; }, rooms = REVELIO.rooms(uid);
@@ -2381,7 +2452,8 @@ window.REVELIO_WIRE = (() => {
       }
       /* a coloured word here and there is fine; as a habit it takes the colour from the things */
       if (tint.n > 2 && tint.n > tint.of / 4) e.marks.push(\`\${tint.n} of its \${tint.of} labels are coloured, such as "\${tint.such}". Where so many are, colour no longer tells him which thing is meant: white and gray for the writing, and colour at most for the one or two he has to find first\`);
-      if (odd.size) e.marks.unshift(\`\${odd.size > 1 ? \`\${odd.size} colours are\` : 'a colour is'} not the board's, such as \${[...odd][0]}: it has CW.C.lilac, CW.C.orange and CW.C.blue, and what should be weaker is the same one with less opacity. Only where colour itself is the subject do others belong; then "colors: own" goes into the comment under the name\`);
+      if (blue && blue.blue > .15 && blue.blue > Math.min(blue.lilac, blue.orange) + .03) e.marks.push(\`blue is \${Math.round(blue.blue * 100)}% of its colour, lilac \${Math.round(blue.lilac * 100)}% and orange \${Math.round(blue.orange * 100)}%. Lilac and orange carry a picture, and what is neither is gray: blue is for what nothing else tells apart, and the least of the three\`);
+      if (odd.size) e.marks.unshift(\`\${odd.size > 1 ? \`\${odd.size} colours are\` : 'a colour is'} not the board's, such as \${[...odd][0]}: it has CW.C.lilac and CW.C.orange, CW.C.gray for what is neither, and CW.C.blue where nothing else tells two things apart; what should be weaker is the same one with less opacity. Only where colour itself is the subject do others belong; then "colors: own" goes into the comment under the name\`);
       e.dark = flat ? [...e.parts].filter((n) => !lit.has(n)) : []; e.ways = at;
     } catch (x) { console.warn('rehearsal of ' + e.id, x); } finally { REVELIO.close(uid); box.remove(); }
     if (now()) { store.faults(wrong(), true); for (const [png, name] of late) store.look(e.id, png, name); }   // the picture comes last: when it is there, everything about it has been said
@@ -2427,7 +2499,7 @@ window.REVELIO_WIRE = (() => {
     const l = boxesOf(said(e, partFor(e))); write(e.hd, e.f.title || e.id); if (e.edit) return;
     while (e.says.length > l.length) { const q = e.says.pop(); size.unobserve(q.box); q.box.remove(); }
     while (e.says.length < l.length) { const box = el('div', 'say', e.words), grip = el('div', 'grip', box), body = el('div', 'body', box); for (const g of ['e', 'w', 's', 'se', 'sw']) el('i', '', grip).dataset.g = g; box.dataset.n = e.says.length; const n = e.says.length; e.says.push({ box, body, text: el('div', 'text', body), sign: signed(box, () => passage(e, n)) }); size.observe(box); }
-    l.forEach((t, n) => { set(e.says[n].text, t); e.says[n].sign(); arrange(e, n); });
+    l.forEach((t, n) => { set(e.says[n].text, t); e.says[n].sign(); arrange(e, n); }); e.box.classList.toggle('worded', e.says.some((q) => q.text.querySelector('.tx')));   // said here, for its words may be lent
   }
   /* where he put a box of words and how large he made it, measured from its picture; a box he never touched has no entry */
   const spot = (e, n) => places[e.id + '#' + n] || null, pictured = (e) => !!e.f.kind;
@@ -2457,13 +2529,14 @@ if (e.edit) e.edit.latest(f.text); tell(e);
     const g = gen.n, fresh = [], ready = files.filter(([id, src]) => { const f = parse(src); if (!f.rel.draft || wanted.has(id)) { drafts.delete(id); return true; } const d = drafts.get(id); if (!d || d.src !== src) { const n = { id, src, f, trial: [], marks: [], errs: [] }; drafts.set(id, n); fresh.push(n); } return false; });
     for (const d of fresh) line = line.then(async () => { if (g === gen.n && drafts.get(d.id) === d) { await rehearse(d, true, () => drafts.get(d.id) === d); say(); } });
     const todo = ready.map(([id, src]) => put(id, src, live)).filter(Boolean), also = [...E.values()].filter((e) => !todo.includes(e) && lineage(e).some((x) => todo.includes(x)));
-    if (live && todo.length && E.size > todo.length) { if (inView(todo[0])) led = todo[0].id; else flyTo(todo[0].id); }
+    const first = beside ? todo.find((e) => !e.uid) : todo[0];   // he is not called away from what he reads, but for something new
+    if (live && first && E.size > todo.length) { if (inView(first) && !beside) led = first.id; else flyTo(first.id); }
     line = line.then(async () => { for (const e of [...todo, ...also]) { if (g !== gen.n) return; e.frame = null; await rehearse(e, live); }
       for (const e of [...todo, ...also]) { if (g !== gen.n) return; await draw(e, live && todo.includes(e)).catch((x) => e.errs.push(String(x.message || x))); } say(); });
     const seen = line; if (look && !live) line = line.then(async () => { for (const e of todo) { if (g !== gen.n) return; if (E.get(e.id) === e) await rehearse(e, true); } });   // he does not wait for them
     return seen;
   }
-  function drop(id) { const e = E.get(id); if (!e) return; if (e.uid) REVELIO.close(e.uid); size.unobserve(e.box); size.unobserve(e.ctl); e.box.remove(); E.delete(id); picked.delete(id); layout(); }
+  function drop(id) { const e = E.get(id); if (!e) return; if (e === beside) leave(); if (e.uid) REVELIO.close(e.uid); size.unobserve(e.box); size.unobserve(e.ctl); e.box.remove(); E.delete(id); picked.delete(id); layout(); }
 
   const kOf = (e) => parseFloat(getComputedStyle(e.box).getPropertyValue('--k')) || 1;   // how much larger than usual its picture is, and with it its words
 
@@ -2471,7 +2544,7 @@ if (e.edit) e.edit.latest(f.text); tell(e);
   let frame = 0; const soon = () => { if (!frame) frame = requestAnimationFrame(() => { frame = 0; layout(); }); };
   /* a formula is seen whole: where the column is narrower than it, it is set smaller, and only a very long one still has to be scrolled */
   const squeeze = (box) => { for (const d of box.querySelectorAll('.katex-display, .tb')) { const w = d.clientWidth, t = d.classList.contains('tb') ? d.firstElementChild : d; if (!w || d.fits === w) continue; t.style.fontSize = ''; d.fits = w; const k = w / d.scrollWidth; if (k < 1) t.style.fontSize = t === d ? Math.max(.62, k * .99) * 100 + '%' : Math.max(.72, k * .97) * parseFloat(getComputedStyle(t).fontSize) + 'px'; } };
-  document.fonts.addEventListener('loadingdone', () => { for (const d of world.querySelectorAll('.katex-display, .tb')) d.fits = 0; for (const e of E.values()) e.titled = null; soon(); });   // measured before its letters were there, it would seem narrower than it is
+  document.fonts.addEventListener('loadingdone', () => { for (const d of root.querySelectorAll('.katex-display, .tb')) d.fits = 0; for (const e of E.values()) e.titled = null; soon(); });   // measured before its letters were there, it would seem narrower than it is
   /* how far an element reaches: its picture and its words, wherever he put them, and above them all its title */
   function measure(e) {
     extent(e); const k = kOf(e), span = e.w - e.l, t = e.top.style, is = [e.hd.wrote, e.out.hidden ? '' : e.out.wrote, k, span].join('\\n'), at = e.l + ' ' + e.t;
@@ -2479,7 +2552,7 @@ if (e.edit) e.edit.latest(f.text); tell(e);
     if (e.topAt !== at) { e.topAt = at; t.left = e.l + 'px'; t.bottom = \`calc(100% + \${-e.t}px)\`; } e.t -= e.head;
   }
   function extent(e) {
-    e.pw = e.pic.offsetWidth; const l = [...(e.pw ? [e.pic] : []), ...e.says.map((q) => q.box)].map((n) => [n.offsetLeft, n.offsetTop, n.offsetWidth, n.offsetHeight]); if (!e.pw) { e.pw = e.w = e.box.offsetWidth; e.h = Math.max(e.box.offsetHeight, ...l.map((q) => q[1] + q[3])); e.l = e.t = 0; return; }
+    const at = (n) => [n.offsetLeft, n.offsetTop, n.offsetWidth, n.offsetHeight]; e.pw = e.pic.offsetWidth; const l = [...(e.pw ? [at(e.pic)] : []), ...(e.away || e.says.map((q) => at(q.box)))]; if (!e.pw) { e.pw = e.w = e.box.offsetWidth; e.h = Math.max(e.box.offsetHeight, ...l.map((q) => q[1] + q[3])); e.l = e.t = 0; return; }
     e.l = Math.min(0, ...l.map((q) => q[0])); e.t = Math.min(0, ...l.map((q) => q[1])); e.w = Math.max(...l.map((q) => q[0] + q[2])); e.h = Math.max(...l.map((q) => q[1] + q[3]));
   }
   let order = [], ways = [], tail = null;   // in what order they stand, which two each line joins, and the last on the main line
@@ -2503,7 +2576,7 @@ if (e.edit) e.edit.latest(f.text); tell(e);
     write(head, board.title); const top = all.length ? Math.min(...all.map((e) => e.y + e.t)) : 0, first = order.find((e) => !e.c); head.style.transform = \`translate(\${first ? first.x + first.l : 0}px,\${top}px) translateY(-100%) scale(var(--s))\`;
     const ahead = route().filter((s) => !s.done); while (stubs.length > ahead.length) stubs.pop().remove(); while (stubs.length < ahead.length) stubs.push(el('div', 'stub', world));
     const k = last ? kOf(last) : 1; ahead.forEach(({ id, title }, i) => { const s = stubs[i], d = drafts.has(id); write(s, title); s.classList.toggle('drawing', d); s.onclick = d ? () => { wanted.add(id); sync(latest); } : null; s.style.setProperty('--k', k); s.y = (last ? last.y + last.h + NEXT * .6 : 0) + i * 62 * k; s.mid = s.y + 15 * k; s.x = last ? last.x + last.l : 0; s.style.transform = \`translate(\${s.x}px,\${s.y}px)\`; });
-    tail = last; wire(last); frames(); marks(); paint(); const seen = aim && E.get(aim.id); if (seen && aim.was !== extents(seen)) show(aim.id, 420, aim.title);   // it turned out another size: look again
+    tail = last; wire(last); frames(); marks(); paint(); follow(); const seen = aim && E.get(aim.id); if (seen && aim.was !== extents(seen)) show(aim.id, 420, aim.title);   // it turned out another size: look again
   }
   /* the steps he was promised: an element, or a place inside of one, written "element@place" */
   const route = () => board.route.map(([key, title]) => { const [id, room] = key.split('@'), e = E.get(id); return { id, room: room || null, title, done: !!e && (!room || (e.insides || e.held || new Set()).has(room)) }; });
@@ -2564,39 +2637,107 @@ if (e.edit) e.edit.latest(f.text); tell(e);
   /* where he has not placed the words himself, they stand beside the picture if the window has room for both, else under it */
   function fitWords() {
     const vw = root.clientWidth, slim = vw < 620, side = vw >= 1180, turned = side !== root.classList.contains('beside') && E.size; root.classList.toggle('beside', side); root.classList.toggle('slim', slim); root.style.setProperty('--w', (slim ? vw - 24 : 900) + 'px');
-    if (turned) { const at = looking()[0]; layout(); REVELIO.moved(); if (at && cam.z >= .5) flyTo(at, 0); }
+    const at = vw < 900 ? 'below' : words, other = at !== root.dataset.words || (vw < 900) !== root.classList.contains('low'), e = beside, line = e && (turned || other) && here(); if (e && line !== false) { back(e); layout(); } if (line && (at === 'below') !== (root.dataset.words === 'below')) line.y = null; lodge(); if (e && line !== false) { away(e); layout(); hold(line); }
+    if (turned || (e && other)) { const at = looking()[0]; layout(); REVELIO.moved(); if (at && (e || cam.z >= .5)) flyTo(at, 0); }
   }
+
+  /* ---- reading: the words of one element stand beside the board and stay there, while the board goes on being moved and zoomed. They are the same words, lent from their place: what they point at still lights up, and they can be edited.
+     On the board their place is kept, so nothing else moves ---- */
+  const panel = $('#read'), column = $('.col', panel), name = $('h2', panel), next = $('.next', panel), edge = $('.edge', panel), where = [...panel.querySelectorAll('.where button')], bar = $('#bar'), opener = $('#reading'); let beside = null, words = 'left';   // the one he reads, and where he likes its words to stand
+  const sizes = { wide: null, tall: null };   // how much room he has given them
+  /* at the left, at the right or below; a narrow window has them below in any case */
+  function lodge() {
+    const vw = root.clientWidth, low = vw < 900, at = low ? 'below' : words, size = (n, v, least, most) => { if (v) root.style.setProperty(n, Math.round(Math.max(least, Math.min(v, most))) + 'px'); else root.style.removeProperty(n); };
+    root.dataset.words = at; root.classList.toggle('low', low); for (const b of where) b.setAttribute('aria-pressed', String(b.dataset.at === words)); size('--side', sizes.wide, 320, Math.min(860, vw * .56)); size('--tall', sizes.tall, 200, root.clientHeight * .7);
+  }
+  const readable = (e) => !!e && (!!e.edit || e.says.some((q) => q.text.textContent.trim()));
+  const away = (e) => { e.away = e.says.map(({ box: n }) => [n.offsetLeft, n.offsetTop, n.offsetWidth, n.offsetHeight]); column.insertBefore(e.words, next); e.box.classList.add('lent'); lines.observe(e.words); }, back = (e) => { e.away = null; for (const a of e.words.getAnimations()) a.cancel(); lines.unobserve(e.words); e.pic.after(e.words); e.box.classList.remove('lent'); };
+  /* the line he is at: the first that is in view. It is in view again, and at the same height if it can be, when the words have gone to another place or got another width */
+  const LINES = '.sec > h3, .tx > :not(ul, ol), .tx li';
+  const lineAt = (e, top) => { for (const n of e.words.querySelectorAll(LINES)) { const r = n.getBoundingClientRect(); if (r.bottom > top + 24) return r.top < root.clientHeight ? { n, y: r.top } : null; } return null; };
+  const here = () => (column.scrollTop > 30 ? lineAt(beside, column.getBoundingClientRect().top) : null);   // null at the beginning
+  const hold = (at) => { if (at && at.n.isConnected) column.scrollTop += at.n.getBoundingClientRect().top - (at.y ?? column.getBoundingClientRect().top + 30); };
+  /* how far he is, and how much there is: a small bar at the side that is away from the picture, there only if the words are longer than their room. It can be taken, and the keys that turn pages turn these */
+  function roll() {
+    const room = column.clientHeight, more = column.scrollHeight - room; bar.hidden = !beside || more < 3; if (bar.hidden) return 0; const track = room - 32 - (root.dataset.words === 'below' && !root.classList.contains('low') ? 44 : 0), size = Math.max(40, track * room / (room + more)), way = track - size;   // below it ends above the buttons in the corner
+    bar.style.height = size + 'px'; bar.style.transform = \`translateY(\${column.getBoundingClientRect().top - root.getBoundingClientRect().top + 16 + way * Math.min(1, column.scrollTop / more)}px)\`; return more / way;
+  }
+  let still = 0; column.addEventListener('scroll', () => { roll(); bar.classList.add('on'); clearTimeout(still); still = setTimeout(() => bar.classList.remove('on'), 900); }, { passive: true });
+  /* what is taken is held until it is let go of */
+  const taken = (n, start) => n.addEventListener('pointerdown', (k) => { if (k.button) return; k.preventDefault(); n.setPointerCapture(k.pointerId); n.classList.add('held'); const [move, done] = start(k), end = () => { n.classList.remove('held'); for (const t of ['pointerup', 'pointercancel']) n.removeEventListener(t, end); n.removeEventListener('pointermove', move); if (done) done(); }; n.addEventListener('pointermove', move); for (const t of ['pointerup', 'pointercancel']) n.addEventListener(t, end); });
+  taken(bar, (k) => { const was = column.scrollTop, by = roll(); return [(m) => { column.scrollTop = was + (m.clientY - k.clientY) * by; }]; });
+  function turn(key) { const page = column.clientHeight * .85, by = { ArrowDown: 90, ArrowUp: -90, PageDown: page, PageUp: -page, Home: -1e7, End: 1e7 }[key]; if (!by) return false; column.scrollBy({ top: by, behavior: quiet ? 'auto' : 'smooth' }); return true; }
+  const lines = new ResizeObserver(() => roll()); lines.observe(column);
+  const framed = (e) => { const v = eye(), p = Math.min(36, v.w * .035), b = pictured(e) ? { x: e.x, y: e.y, w: e.pw, h: reach(e) } : { x: e.x, y: e.y, w: e.w, h: 1 }; return frameOf(b, p, 1.6); };
+  function follow() {   // its name, and where the way goes on
+    if (beside && !readable(beside)) leave(); opener.hidden = ![...E.values()].some((e) => pictured(e) && readable(e)); opener.classList.toggle('on', !!beside); root.classList.toggle('reading', !!beside); roll(); if (!beside) return; write(name, beside.f.title || beside.id); const e = order.slice(order.indexOf(beside) + 1).find(readable); next.hidden = !e; if (e) { write(next.firstChild, e.f.title || e.id); next.onclick = () => { next.blur(); flyTo(e.id, 900); }; }
+  }
+  function lay(e) { if (beside === e) return; const was = beside; aim = null; if (was) { if (was.edit) document.activeElement.blur(); back(was); } beside = e; away(e); panel.dataset.el = e.id; if (picked.size !== 1 || !picked.has(e.id)) select([e.id]); column.scrollTop = 0; layout(); if (was && !quiet) { for (const n of [name, e.words, next]) n.animate([{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }], { duration: 420, easing: 'cubic-bezier(.22,.7,.2,1)' }); } stand(); say(); keep(); }
+  let came = null, turned = 0;   // what he saw when he opened it, and when he last went in or out
+  const calm = { duration: 620, easing: 'cubic-bezier(.22,.7,.2,1)' };
+  function open(e) {
+    came = { id: e.id, cam: { ...cam } }; turned = performance.now(); const at = lineAt(e, 0), r = e.words.getBoundingClientRect(), z = cam.z * kOf(e), seen = at && z > .4 && r.right > 0 && r.left < root.clientWidth && r.top < root.clientHeight; panel.hidden = false; lay(e);
+    const below = root.dataset.words === 'below', top = column.getBoundingClientRect().top; if (seen && at.n !== e.words.querySelector(LINES)) hold(below ? { n: at.n, y: null } : { n: at.n, y: at.y + Math.max(0, top - Math.max(0, at.y)) });
+    if (!quiet) { const to = e.words.getBoundingClientRect(), y = seen ? at.n.getBoundingClientRect().top : 0, origin = { transformOrigin: \`0 \${y - to.top}px\` };
+      e.words.animate(seen && !below ? [{ ...origin, transform: \`translate(\${r.left + parseFloat(getComputedStyle(e.words).paddingLeft) - to.left}px,\${at.y - y}px) scale(\${z})\` }, { ...origin, transform: 'none' }] : [{ opacity: 0, transform: below ? 'translateY(24px)' : \`translateX(\${root.dataset.words === 'left' ? -24 : 24}px)\` }, { opacity: 1, transform: 'none' }], calm);
+      for (const q of [name, next]) q.animate([{ opacity: 0 }, { opacity: 1 }], calm); panel.animate([{ '--veil': 0 }, { '--veil': 1 }], calm); }
+    flyTo(e.id, 760);
+  }
+  function leave() { const e = beside; if (!e) return null; if (e.edit) document.activeElement.blur(); back(e); beside = came = null; panel.hidden = true; delete panel.dataset.el; return e; }
+  function shut() {   // back to the board as he saw it before. Has he gone on to another one that was not to be seen then, it stands where the first one stood
+    const was = came, e = leave(), first = was && E.get(was.id); aim = null; select([]); layout(); turned = performance.now();
+    if (!was) show(e.id, 700); else { const to = { ...was.cam }; if (first && first !== e && !there(e, to)) { to.x += (first.x - e.x) * to.z; to.y += (first.y - e.y) * to.z; } fly(to, 700); }
+    if (!quiet) e.words.animate([{ opacity: 0 }, { opacity: 1 }], calm); stand(); say(); keep();
+  }
+  opener.onclick = () => { opener.blur(); if (beside) return shut(); const one = picked.size === 1 && E.get([...picked][0]), l = looking().map((id) => E.get(id)).filter(readable), e = readable(one) ? one : l.find(pictured) || l[0] || order.find(readable); if (e) open(e); };
+  /* their edge can be taken, and a double click gives it back its place. If the board itself had brought the picture into view it does so again for the room that is left; else what he had in the middle stays in the middle */
+  const held = () => { const v = eye(); return { look: !!aim && aim.id === beside.id, x: v.x + v.w / 2, y: v.h / 2 }; }, settleIn = (was, ms) => { if (was.look) return flyTo(beside.id, ms); const v = eye(); fly({ x: cam.x + v.x + v.w / 2 - was.x, y: cam.y + v.h / 2 - was.y, z: cam.z }, ms); };
+  taken(edge, (k) => {
+    const at = here(), at0 = root.dataset.words, tall = at0 === 'below', sum = tall ? panel.offsetHeight + k.clientY : at0 === 'left' ? panel.offsetWidth - k.clientX : panel.offsetWidth + k.clientX, was = held(); let moved = false;
+    return [(m) => { const d = tall ? m.clientY - k.clientY : m.clientX - k.clientX; if (!moved && Math.abs(d) < 3) return; moved = true; sizes[tall ? 'tall' : 'wide'] = tall ? sum - m.clientY : at0 === 'left' ? sum + m.clientX : sum - m.clientX; lodge(); squeeze(beside.words); hold(at); }, () => { if (!moved || !beside) return; layout(); hold(at); if (was.look) settleIn(was, 420); else stand(); keep(); }];
+  });
+  edge.addEventListener('dblclick', () => { const at = here(), was = held(); sizes[root.dataset.words === 'below' ? 'tall' : 'wide'] = null; lodge(); layout(); hold(at); if (was.look) settleIn(was, 420); keep(); });
+  function place(at) {
+    if (at === words) return; if (!beside) { words = at; return lodge(); } const line = here(), was = held(), from = root.dataset.words; words = at; lodge(); if (line && (from === 'below') !== (at === 'below')) line.y = null; layout(); hold(line); settleIn(was, 620);
+    if (!quiet && panel.checkVisibility()) { const [x, y] = { left: [-24, 0], right: [24, 0], below: [0, 24] }[root.dataset.words]; for (const n of [name, beside.words, next]) n.animate([{ opacity: 0, transform: \`translate(\${x}px,\${y}px)\` }, { opacity: 1, transform: 'none' }], calm); panel.animate([{ '--veil': 0 }, { '--veil': 1 }], calm); } stand(); keep();
+  }
+  for (const b of where) b.onclick = () => { b.blur(); place(b.dataset.at); store.like({ words }); };
 
   /* ---- camera ---- */
   const cam = { x: 0, y: 0, z: 1 }; let flight = 0, settle = 0, before = null; const Z0 = .06, Z1 = 8;
   const quiet = matchMedia('(prefers-reduced-motion: reduce)').matches;
   function paint() {
     world.style.transform = \`translate(\${cam.x}px,\${cam.y}px) scale(\${cam.z})\`; pct.textContent = Math.round(cam.z * 100) + '%'; root.style.setProperty('--z', cam.z);
-    root.classList.toggle('far', cam.z < .5);
+    root.classList.toggle('far', cam.z < .5); root.classList.toggle('afar', cam.z < .3);
     clearTimeout(settle); settle = setTimeout(() => { REVELIO.moved(); keep(); say(); stand(); }, 160);
   }
   let aim = null;   // what the board itself brought into view, until he takes the camera
   const stop = () => { flight++; aim = null; };
   function fly(to, ms = 650) { const me = ++flight, a = { ...cam }, t0 = performance.now(); if (quiet) ms = 0; const step = (now) => { if (me !== flight) return; const p = ms ? Math.min(1, Math.max(0, now - t0) / ms) : 1, k = 1 - Math.pow(1 - p, 3), z = Math.exp(Math.log(a.z) + (Math.log(to.z) - Math.log(a.z)) * k), u = Math.abs(to.z - a.z) < 1e-4 ? k : (z - a.z) / (to.z - a.z); const wx = (q) => (root.clientWidth / 2 - q.x) / q.z, wy = (q) => (root.clientHeight / 2 - q.y) / q.z; cam.z = z; const cx = wx(a) + (wx(to) - wx(a)) * k, cy = wy(a) + (wy(to) - wy(a)) * k; cam.x = root.clientWidth / 2 - cx * z; cam.y = root.clientHeight / 2 - cy * z; if (p >= 1) Object.assign(cam, to); paint(); if (p < 1) requestAnimationFrame(step); }; step(t0); }
   const bounds = (L) => { const x = Math.min(...L.map((e) => e.x + e.l - LANE - 6)), y = Math.min(...L.map((e) => e.y + e.t)); return { x, y, w: Math.max(...L.map((e) => e.x + e.w)) - x, h: Math.max(...L.map((e) => e.y + e.h)) - y }; };
-  const frameOf = (b, pad, zmax, top) => { const vw = root.clientWidth, vh = root.clientHeight, z = Math.max(Z0, Math.min(zmax, (vw - 2 * pad) / b.w, top ? 9 : (vh - 2 * pad) / b.h)); return { z, x: (vw - b.w * z) / 2 - b.x * z, y: top ? pad - b.y * z : (vh - b.h * z) / 2 - b.y * z }; };
+  /* the part of the window in which the board is seen: all of it, or what the words beside it leave */
+  const eye = () => { const w = root.clientWidth, h = root.clientHeight, at = root.dataset.words, side = beside ? panel.offsetWidth : 0; return !beside ? { x: 0, w, h } : at === 'below' ? { x: 0, w, h: h - panel.offsetHeight } : { x: at === 'left' ? side : 0, w: w - side, h }; };
+  const frameOf = (b, pad, zmax, top) => { const { x, w: vw, h: vh } = eye(), z = Math.max(Z0, Math.min(zmax, (vw - 2 * pad) / b.w, top ? 9 : (vh - 2 * pad) / b.h)); return { z, x: x + (vw - b.w * z) / 2 - b.x * z, y: top ? pad - b.y * z : (vh - b.h * z) / 2 - b.y * z }; };
   const pad = () => (root.clientWidth < 620 ? 12 : 44);
   /* an element is brought into view so that all of its picture and its controls are seen; only the words may run on below */
   const reach = (e) => Math.round(((e.ctl.offsetHeight ? e.ctl : e.fig).getBoundingClientRect().bottom - e.box.getBoundingClientRect().top) / cam.z), extents = (e) => e.w + 'x' + e.h + 'x' + (e.f.kind ? reach(e) : 0);
+  const goal = (e, over = 0) => {
+    if (e === beside) return pictured(e) ? framed(e) : { ...cam };   // beside words without a picture the board stays as it is
+    const b = bounds([e]), p = pad(); b.y -= over; const tall = e.f.kind ? reach(e) - e.t + over : 0; return frameOf(b, p, Math.min(1.15, tall ? Math.max(.52, (eye().h - 2 * p) / tall) : 9), true);
+  };
   function show(id, ms, title = false) {
-    const e = E.get(id); if (!e) return; const b = bounds([e]), over = title ? head.offsetHeight : 0, p = pad(); b.y -= over;
-    const tall = e.f.kind ? reach(e) - e.t + over : 0, z = Math.min(1.15, tall ? Math.max(.52, (root.clientHeight - 2 * p) / tall) : 9);
-    led = id; fly(frameOf(b, p, z, true), ms); aim = { id, title, was: extents(e) };
+    const e = E.get(id); if (!e) return; if (beside && e !== beside && readable(e)) lay(e);
+    led = id; fly(goal(e, title ? head.offsetHeight : 0), ms); aim = { id, title, was: extents(e) };
   }
   const flyTo = (id, ms) => show(id, ms);
   const flyAll = () => { aim = null; const L = [...E.values()]; if (L.length) { const b = bounds(L); b.y -= 130; b.h += 130 + stubs.length * 74; fly(frameOf(b, 48, 1)); } };
   const start = (ms) => { const e = order[0]; if (e) return show(e.id, ms, true); const h = head.offsetHeight; fly(frameOf({ x: 0, y: -h, w: 900, h: 1 }, pad(), 1.15, true), ms); };
-  const inView = (e) => { const a = cam.y + e.y * cam.z, x = cam.x + e.x * cam.z; return cam.z > .5 && a > -40 && a < root.clientHeight * .5 && x > -60 && x < root.clientWidth * .5; };
+  const inView = (e) => { const v = eye(), a = cam.y + e.y * cam.z, x = cam.x + e.x * cam.z - v.x; return cam.z > .5 && a > -40 && a < v.h * .5 && x > -60 && x < v.w * .5; };
   const zoomAt = (px, py, f) => { stop(); const z = Math.min(Z1, Math.max(Z0, cam.z * f)); cam.x = px - (px - cam.x) * z / cam.z; cam.y = py - (py - cam.y) * z / cam.z; cam.z = z; paint(); };
   REVELIO.zoom = () => cam.z;
   REVELIO.near = (n) => { const b = n.getBoundingClientRect(); return b.bottom > -80 && b.top < innerHeight + 80 && b.right > -80 && b.left < innerWidth + 80; };
   pct.onclick = () => { if (before) { fly(before); before = null; } else { const b = { ...cam }; flyAll(); before = b; } };
-  const keep = () => { if (boardId) store.keep(boardId, { ...cam }); };
+  const keep = () => { if (boardId) store.keep(boardId, { ...cam, ...(beside && { read: beside.id }), ...(sizes.wide && { wide: sizes.wide }), ...(sizes.tall && { tall: sizes.tall }) }); };
 
   /* the browser scrolls a clipped box to keep the caret in sight; here that has to be the camera's move */
   root.addEventListener('scroll', () => { const dx = root.scrollLeft, dy = root.scrollTop; if (!dx && !dy) return; root.scrollLeft = root.scrollTop = 0; stop(); cam.x -= dx; cam.y -= dy; paint(); });
@@ -2628,29 +2769,31 @@ if (e.edit) e.edit.latest(f.text); tell(e);
   /* ---- hands: wheel pans, pinch zooms, space drags the canvas, an element moves by any part that isn't itself a control ---- */
   /* how it is shown what he chose. Its point on the way is lit; and the others step back, as long as it is in view and the board has not led him on to another one since. The rest of his program keeps which of the two he likes */
   let choice = 'apart', led = null; const how = $('#choice');
-  const there = (e) => { const x = cam.x + e.x * cam.z, y = cam.y + e.y * cam.z; return x < root.clientWidth - 40 && y < root.clientHeight - 40 && x + e.w * cam.z > 40 && y + e.h * cam.z > 40; };
+  const there = (e, c = cam) => { const v = eye(), x = c.x + e.x * c.z - v.x, y = c.y + e.y * c.z; return x < v.w - 40 && y < v.h - 40 && x + e.w * c.z > 40 && y + e.h * c.z > 40; };
   function light() {
-    const l = [...picked].map((id) => E.get(id)).filter(Boolean); root.classList.toggle('chosen', l.length > 0); root.classList.toggle('apart', choice === 'apart' && (!led || picked.has(led)) && l.some(there));
+    const l = [...picked].map((id) => E.get(id)).filter(Boolean); root.classList.toggle('chosen', l.length > 0); root.classList.toggle('apart', choice === 'apart' && (!led || picked.has(led)) && l.some((e) => there(e)));
     for (const n of root.querySelectorAll('circle[data-of]')) n.classList.toggle('on', picked.has(n.dataset.of));
   }
   function choose(c) { choice = c === 'point' ? c : 'apart'; how.dataset.is = choice; how.title = choice === 'point' ? 'Selected: its point is lit' : 'Selected: the others step back'; how.setAttribute('aria-label', how.title); light(); }
-  how.onclick = () => { how.blur(); choose(choice === 'point' ? 'apart' : 'point'); store.choose(choice); };
+  how.onclick = () => { how.blur(); choose(choice === 'point' ? 'apart' : 'point'); store.like({ selection: choice }); };
+  const like = (taste) => { choose(taste.selection); place(taste.words); };
   /* what he took hold of: the picture, or one box of its words */
   const frames = () => { const slim = root.classList.contains('slim'); for (const e of E.values()) { const on = picked.has(e.id), n = !on ? null : pictured(e) && (slim || !e.says[e.hold]) ? -1 : e.says[e.hold] ? e.hold : 0; e.pic.classList.toggle('sel', n === -1); e.says.forEach((q, i) => q.box.classList.toggle('sel', n === i)); } light(); };
   const picked = new Set(); let space = false, act = null; const ptr = new Map(); let pinch = null;
-  function select(ids, add, hold = -1) { led = null; if (!add) picked.clear(); for (const i of ids) if (E.has(i)) E.get(i).hold = hold; for (const i of ids) add && picked.has(i) ? picked.delete(i) : picked.add(i); for (const e of E.values()) { e.box.classList.toggle('on', picked.has(e.id)); } frames(); say(); }
-  root.addEventListener('wheel', (e) => { if (e.target.closest('textarea')) return; const cut = e.target.closest('.body.short'); if (cut && !e.ctrlKey && !e.metaKey && Math.abs(e.deltaY) > Math.abs(e.deltaX) && (e.deltaY < 0 ? cut.scrollTop > 0 : cut.scrollTop < cut.scrollHeight - cut.clientHeight - 1)) return;   // a box he made shorter than its words
+  function select(ids, add, hold = -1) { led = null; if (!add) picked.clear(); for (const i of ids) if (E.has(i)) E.get(i).hold = hold; for (const i of ids) add && picked.has(i) ? picked.delete(i) : picked.add(i); for (const e of E.values()) { e.box.classList.toggle('on', picked.has(e.id)); } frames(); say(); const one = ids.length === 1 && !add && E.get(ids[0]); if (beside && one && one !== beside && readable(one)) lay(one); }
+  root.addEventListener('wheel', (e) => { if (e.target.closest('textarea')) return; if (panel.contains(e.target) || e.target === bar) { if (!e.ctrlKey && !e.metaKey) { if (!column.contains(e.target)) column.scrollTop += e.deltaY * (e.deltaMode ? 18 : 1); return; } e.preventDefault(); const v = eye(); zoomAt(v.x + v.w / 2, v.h / 2, Math.exp(-Math.max(-60, Math.min(60, e.deltaY)) * .01)); return; } const cut = e.target.closest('.body.short'); if (cut && !e.ctrlKey && !e.metaKey && Math.abs(e.deltaY) > Math.abs(e.deltaX) && (e.deltaY < 0 ? cut.scrollTop > 0 : cut.scrollTop < cut.scrollHeight - cut.clientHeight - 1)) return;   // a box he made shorter than its words
     e.preventDefault(); before = null; const u = e.deltaMode ? 18 : 1; if (e.ctrlKey || e.metaKey) zoomAt(e.clientX, e.clientY, Math.exp(-Math.max(-60, Math.min(60, e.deltaY * u)) * .01)); else { stop(); cam.x -= e.deltaX * u; cam.y -= e.deltaY * u; paint(); } }, { passive: false });
   const typing = (t) => t && t.matches && t.matches('input:not([type=range]), textarea, [contenteditable=true]');
   addEventListener('keydown', (e) => {
     if (typing(e.target)) return;
     if (e.code === 'Space') { if (e.target.matches && e.target.matches('button:focus-visible')) return; e.preventDefault(); if (!space) { space = true; root.classList.add('pan'); } return; }
-    if (e.key === 'Escape') select([]); if ((e.key === 'Backspace' || e.key === 'Delete') && picked.size) store.remove([...picked]);
-    if (e.shiftKey && e.code === 'Digit1') flyAll(); else if (e.shiftKey && e.code === 'Digit2' && picked.size) fly(frameOf(bounds([...picked].map((i) => E.get(i))), pad(), 1.6)); else if (e.shiftKey && e.code === 'Digit0') zoomAt(root.clientWidth / 2, root.clientHeight / 2, 1 / cam.z);
+    if (beside && !e.metaKey && !e.ctrlKey && !e.altKey && !(e.target.matches && e.target.matches('input')) && turn(e.key)) return e.preventDefault();
+    if (e.key === 'Escape') { if (beside) shut(); else select([]); } if ((e.key === 'Backspace' || e.key === 'Delete') && picked.size) store.remove([...picked]);
+    if (e.shiftKey && e.code === 'Digit1') flyAll(); else if (e.shiftKey && e.code === 'Digit2' && picked.size) fly(frameOf(bounds([...picked].map((i) => E.get(i))), pad(), 1.6)); else if (e.shiftKey && e.code === 'Digit0') { const v = eye(); zoomAt(v.x + v.w / 2, v.h / 2, 1 / cam.z); }
   });
   addEventListener('keyup', (e) => { if (e.code === 'Space') { space = false; root.classList.remove('pan'); } }); addEventListener('blur', () => { space = false; root.classList.remove('pan'); });
   addEventListener('copy', (e) => { if (typing(e.target)) return; const t = picked.size && !String(getSelection()) ? [...picked].map(address).join(' ') : ''; if (t) { e.clipboardData.setData('text/plain', t); e.preventDefault(); } });
-  const elOf = (n) => { const b = n.closest && n.closest('.el'); return b ? E.get(b.dataset.el) : null; };
+  const elOf = (n) => { const b = n.closest && n.closest('.el, #read'); return b ? E.get(b.dataset.el) : null; };
   const two = () => { const [a, b] = [...ptr.values()]; return { d: Math.hypot(a[0] - b[0], a[1] - b[1]) || 1, x: (a[0] + b[0]) / 2, y: (a[1] + b[1]) / 2 }; };
   root.addEventListener('pointerdown', (e) => {
     if (e.target.closest('.chrome')) return; ptr.set(e.pointerId, [e.clientX, e.clientY]);
@@ -2685,8 +2828,19 @@ if (e.edit) e.edit.latest(f.text); tell(e);
     if (a.on && !(a.k === 'click' && String(getSelection()))) select([a.on.id], e.shiftKey, a.k === 'box' ? a.n : a.held);
   };
   root.addEventListener('pointerup', up); root.addEventListener('pointercancel', up); root.addEventListener('click', (e) => { if (eat) { e.stopPropagation(); e.preventDefault(); } }, true);
-  world.addEventListener('dblclick', (e) => { const q = elOf(e.target); if (q && e.target.closest('.tx') && !e.target.closest('a, textarea')) { getSelection().removeAllRanges(); return edit(q, +e.target.closest('.say').dataset.n); } const g = q && e.target.closest('.grip'); if (g && g.parentNode === q.pic) { q.at = null; delete places[q.id]; store.move(q.id, null); layout(); return; } if (g) { const n = +g.parentNode.dataset.n; keepSpot(q, n, null); arrange(q, n); layout(); return; } if (q && !e.target.closest('.sc-ctl, .tx') && !(e.target.closest('.stage') && q.f.kind === '3d')) flyTo(q.id); });
+  /* a click opens an element, its picture as large as it can be and its words beside it; the next one leads back to the board. What is there to be clicked keeps its click: controls, links, and in an open picture its places and whatever answers; on the board the first click is for the element as a whole */
+  let down = null, soon_ = 0; const own = 'button, a, input, textarea, .handle, .sc-ctl-step > *, .ref, .stub, #head', asks = (n) => n.closest('.stage') && getComputedStyle(n).cursor === 'pointer', inside = (e) => e.uid && REVELIO.path(e.uid).length > 0;
+  root.addEventListener('pointerdown', (e) => { clearTimeout(soon_); down = { x: e.clientX, y: e.clientY, beside, marked: !!String(getSelection()) }; }, true);
+  const plain = (e) => down && !e.button && e.detail < 2 && !e.shiftKey && !e.metaKey && !e.ctrlKey && !e.altKey && !down.marked && !String(getSelection()) && Math.hypot(e.clientX - down.x, e.clientY - down.y) < 5 && !e.target.closest('.chrome') && !e.target.closest(own);
+  root.addEventListener('click', (e) => {
+    const q = plain(e) && elOf(e.target); if (!q || q === down.beside || !readable(q) || asks(e.target) || inside(q)) return; e.stopPropagation(); const go = () => { if (E.get(q.id) === q && !q.edit) { if (beside) flyTo(q.id, 900); else open(q); } };
+    if (e.target.closest('.tx, .grip')) soon_ = setTimeout(go, 280); else go();   // it may be the first half of a double click, which edits the words or gives a box back its place
+  }, true);
+  root.addEventListener('click', (e) => { const q = elOf(e.target); if (beside && beside === (down && down.beside) && plain(e) && !e.taken && !asks(e.target) && (!q || q === beside)) shut(); });
+  world.addEventListener('dblclick', (e) => { clearTimeout(soon_); if (performance.now() - turned < 600) return; const q = elOf(e.target); if (q && e.target.closest('.tx') && !e.target.closest('a, textarea')) { getSelection().removeAllRanges(); return edit(q, +e.target.closest('.say').dataset.n); } const g = q && e.target.closest('.grip'); if (g && g.parentNode === q.pic) { q.at = null; delete places[q.id]; store.move(q.id, null); layout(); return; } if (g) { const n = +g.parentNode.dataset.n; keepSpot(q, n, null); arrange(q, n); layout(); return; } if (q && !e.target.closest('.sc-ctl, .tx') && !(e.target.closest('.stage') && q.f.kind === '3d')) flyTo(q.id); });
   head.addEventListener('click', () => select([...E.keys()]));
+
+  panel.addEventListener('dblclick', (e) => { const say = e.target.closest('.say'); if (say && e.target.closest('.tx') && !e.target.closest('a, textarea')) { getSelection().removeAllRanges(); edit(beside, +say.dataset.n); } });
 
   /* ---- board \u2192 agent ---- */
   const view = { touched: [] }; let timer = 0, atWork = false;   // what could be better in the words is said only while they are being written
@@ -2715,7 +2869,7 @@ if (e.edit) e.edit.latest(f.text); tell(e);
   const wrong = () => { const all = drawn(), add = (id, x) => { all[id] = [...(all[id] || []), x]; }; if (atWork) for (const [id, x] of raw()) add(id, x); return all; };
   const faults = () => Object.entries(wrong()).flatMap(([id, l]) => l.map((x) => address(id) + ': ' + x));
   /* where he is: the element that is most completely in view, or that fills the view; of two equally so, the upper one */
-  const looking = () => { const vw = root.clientWidth, vh = root.clientHeight; return [...E.values()].map((e) => { const t = cam.y + e.y * cam.z, l = cam.x + e.x * cam.z, w = e.w * cam.z, h = e.h * cam.z, a = Math.max(0, Math.min(t + h, vh) - Math.max(t, 0)) * Math.max(0, Math.min(l + w, vw) - Math.max(l, 0)); return { id: e.id, a, y: t, k: Math.round(10 * Math.max(a / (w * h || 1), a / (vw * vh || 1))) }; }).filter((x) => x.a > 6e3).sort((p, q) => q.k - p.k || p.y - q.y).slice(0, 4).map((x) => x.id); };
+  const looking = () => { const { x: vx, w: vw, h: vh } = eye(), read = beside ? [beside.id] : []; return [...read, ...[...E.values()].filter((e) => e !== beside).map((e) => { const t = cam.y + e.y * cam.z, l = cam.x + e.x * cam.z - vx, w = e.w * cam.z, h = e.h * cam.z, a = Math.max(0, Math.min(t + h, vh) - Math.max(t, 0)) * Math.max(0, Math.min(l + w, vw) - Math.max(l, 0)); return { id: e.id, a, y: t, k: Math.round(10 * Math.max(a / (w * h || 1), a / (vw * vh || 1))) }; }).filter((x) => x.a > 6e3).sort((p, q) => q.k - p.k || p.y - q.y).map((x) => x.id)].slice(0, 4); };
   const say = () => { clearTimeout(timer); timer = setTimeout(() => { if (!boardId) return; const q = String(getSelection()), n = q && getSelection().anchorNode, on = n && elOf(n.nodeType === 1 ? n : n.parentElement);
     store.report({ looking: looking().map((id) => { const at = E.get(id).uid ? REVELIO.path(E.get(id).uid) : []; return address(id) + (at.length ? ' @ ' + at.join(' \u203A ') : ''); }), selected: [...picked].map(address), quote: on ? { in: address(passage(on, +((n.nodeType === 1 ? n : n.parentElement).closest('.say')?.dataset.n ?? 0))), text: q.slice(0, 400) } : null, touched: view.touched }); store.faults(wrong()); }, 400); };
   function touch(id, what) { if (!what) return; const k = id + ': ' + what.split('=')[0], last = view.touched[view.touched.length - 1]; if (last === id + ': ' + what || (last && what.includes('=') && last.startsWith(k + '='))) view.touched.pop(); view.touched.push(id + ': ' + what); view.touched = view.touched.slice(-6); say(); }
@@ -2729,16 +2883,16 @@ if (e.edit) e.edit.latest(f.text); tell(e);
   function reset(id) { gen.n++; line = Promise.resolve(); for (const k of [...E.keys()]) drop(k); board = { title: '', route: [], lead: '', twins: [] }; boardId = id; drafts.clear(); wanted.clear(); picked.clear(); led = null; view.touched = []; before = null; shown = false; }
   let latest = null, shown = false;
   function sync(s) {   // s: { id, path, src, places, cam, live, busy }
-    atWork = !!s.busy; if (s.choice) choose(s.choice);
+    atWork = !!s.busy; if (s.taste) like(s.taste);
     const opening = s.id !== boardId, bare = !opening && !E.size; if (opening) { reset(s.id); places = s.places || {}; } home = s.path; board = read(s.src); const { files } = board; rank = new Map(files.map(([id], i) => [id, i])); const have = new Set(files.map((x) => x[0])); for (const k of [...E.keys()]) if (!have.has(k)) drop(k); for (const k of [...drafts.keys()]) if (!have.has(k)) drafts.delete(k); latest = s;
-    const p = take(files, s.live, s.busy); layout(); if (opening) { if (s.cam) { Object.assign(cam, s.cam); paint(); } else requestAnimationFrame(() => start(0)); } else if (bare && E.size) requestAnimationFrame(() => start(0));
+    const p = take(files, s.live, s.busy); layout(); if (opening) { if (s.cam) { const { x, y, z, read, wide, tall } = s.cam; Object.assign(cam, { x, y, z }); Object.assign(sizes, { wide: wide || null, tall: tall || null }); lodge(); if (read && readable(E.get(read))) { panel.hidden = false; lay(E.get(read)); } paint(); } else requestAnimationFrame(() => start(0)); } else if (bare && E.size) requestAnimationFrame(() => start(0));
     if (!atWork) shown = false; else if (!shown) { shown = true; void p.then(REVELIO_PLATES.sheets).then((all) => { for (const [name, png] of all) if (atWork) store.look(name, png); }); }   // what the agent sees the style of the board by, there as long as it is at work
     return p.then(soon);
   }
   new ResizeObserver(() => { fitWords(); layout(); }).observe(root); fitWords(); paint();
   /* a link led him to one element */
   const goTo = (id) => { if (E.has(id)) void line.then(() => requestAnimationFrame(() => { if (E.has(id)) go(id, null); })); };
-  window.REVELIO_BOARD = { sync, say, goTo, choose, layout, E, cam, view, select, flyAll, flyTo, way, looking, errors: () => faults() };
+  window.REVELIO_BOARD = { sync, say, goTo, like, layout, E, cam, view, select, flyAll, flyTo, way, looking, errors: () => faults() };
   store.connect(window.REVELIO_BOARD);
 })();
 </script></body></html>`;
@@ -2935,12 +3089,12 @@ async function replaceFile(target, content) {
 }
 
 // src/host.ts
-var choiceOf = (v) => v === "point" ? v : "apart";
+var tasteOf = (v) => ({ selection: v?.selection === "point" ? "point" : "apart", words: v?.words === "right" || v?.words === "below" ? v.words : "left" });
 var FOR_AGENT = /* @__PURE__ */ new Set(["seen", "faults", "look"]);
 var open = /* @__PURE__ */ new Set();
 var telling = Promise.resolve();
 var tidyAll = () => Promise.all([...open].map((b) => b.tidy(true)));
-var choiceChanged = () => open.forEach((b) => b.showChoice());
+var tasteChanged = () => open.forEach((b) => b.showTaste());
 var BoardHost = class {
   constructor(file, shell) {
     this.shell = shell;
@@ -2967,8 +3121,8 @@ var BoardHost = class {
   say() {
     if (this.ready && !this.closed) this.shell.post({ type: "say" });
   }
-  showChoice() {
-    if (this.ready && !this.closed) this.shell.post({ type: "choice", choice: this.shell.choice() });
+  showTaste() {
+    if (this.ready && !this.closed) this.shell.post({ type: "taste", taste: this.shell.taste() });
   }
   /** Shows him one element: a link led to it. */
   go(id) {
@@ -3048,8 +3202,8 @@ var BoardHost = class {
         case "copy":
           await shell.copy(m.text);
           break;
-        case "choice":
-          await shell.choose(choiceOf(m.choice));
+        case "taste":
+          await shell.keepTaste(tasteOf({ ...shell.taste(), ...m.taste }));
           break;
       }
     } catch (e) {
@@ -3075,7 +3229,7 @@ var BoardHost = class {
         if (this.busy) {
           if (s.until < Infinity) this.later(s.until - Date.now());
         } else if (this.shell.agent) await this.note.forgetLooks();
-        await this.shell.post({ type: "sync", id: this.shell.id, path: this.shell.path, src: s.src, places: s.places, busy: this.busy, choice: this.shell.choice(), live: !first || this.busy && Date.now() - s.written < 2e4 });
+        await this.shell.post({ type: "sync", id: this.shell.id, path: this.shell.path, src: s.src, places: s.places, busy: this.busy, taste: this.shell.taste(), live: !first || this.busy && Date.now() - s.written < 2e4 });
         this.goThere();
       } while (this.again);
     } catch (e) {
@@ -3228,18 +3382,18 @@ var say = (e) => {
 var warn = (e) => console.warn("Revelio", e);
 var asText = /* @__PURE__ */ new WeakSet();
 var RevelioPlugin = class extends import_obsidian.Plugin {
-  choice = choiceOf(void 0);
+  taste = tasteOf();
   onload() {
-    const { vault, workspace } = this.app, taste = { choice: () => this.choice, choose: async (choice) => {
-      this.choice = choice;
-      choiceChanged();
-      await this.saveData({ selection: choice });
+    const { vault, workspace } = this.app, tastes = { taste: () => this.taste, keepTaste: async (taste) => {
+      this.taste = taste;
+      tasteChanged();
+      await this.saveData(taste);
     } };
     this.loadData().then((kept) => {
-      this.choice = choiceOf(kept?.selection);
-      choiceChanged();
+      this.taste = tasteOf(kept);
+      tasteChanged();
     }).catch(warn);
-    this.registerView(VIEW, (leaf) => new BoardView(leaf, taste));
+    this.registerView(VIEW, (leaf) => new BoardView(leaf, tastes));
     this.registerView(OLD, (leaf) => new OldBoardView(leaf));
     this.registerExtensions(OLD_ENDS.map((e) => e.slice(1)), OLD);
     this.register(boardsAreBoards());
@@ -3283,9 +3437,9 @@ function boardsAreBoards() {
   };
 }
 var BoardView = class _BoardView extends import_obsidian.FileView {
-  constructor(leaf, taste) {
+  constructor(leaf, tastes) {
     super(leaf);
-    this.taste = taste;
+    this.tastes = tastes;
     this.navigation = true;
     this.registerEvent(this.app.workspace.on("active-leaf-change", (now) => {
       if (now === this.leaf) this.board?.host.say();
@@ -3353,7 +3507,7 @@ var BoardView = class _BoardView extends import_obsidian.FileView {
     this.board?.dispose();
     this.board = void 0;
     if (!file) return;
-    this.board = new Board(this.app, this.contentEl, file, this.cam, this.taste, {
+    this.board = new Board(this.app, this.contentEl, file, this.cam, this.tastes, {
       kept: (cam) => {
         this.cam = cam;
         this.app.workspace.requestSaveLayout();
@@ -3365,7 +3519,7 @@ var BoardView = class _BoardView extends import_obsidian.FileView {
   }
 };
 var Board = class {
-  constructor(app, at, file, cam, taste, tell) {
+  constructor(app, at, file, cam, tastes, tell) {
     this.app = app;
     this.at = at;
     this.cam = cam;
@@ -3379,7 +3533,7 @@ var Board = class {
       post: (m) => frame.contentWindow?.postMessage({ ...m, cam: this.cam }, "*"),
       shown: () => frame.checkVisibility({ opacityProperty: true }),
       copy: (text) => navigator.clipboard.writeText(text),
-      ...taste,
+      ...tastes,
       complain: say,
       note: warn,
       ask: (question, detail, yes) => new Ask(app, question, detail, yes).answer(),

@@ -2,7 +2,7 @@
    A scene grows step by step. kind "3d": one THREE scene, lit, with an orbiting camera; kind "2d": one svg.
    Everything a step draws lives in its own group, so stepping back removes exactly what that step added. */
 const REVELIO = (() => {
-  const scenes = {}, errors = [], T = window.THREE, api = { errors, scenes, onTouch: null, zoom: () => 1, near: () => true }, told = new WeakMap();   // told: what a drawn thing says when it is pointed at
+  const scenes = {}, errors = [], T = window.THREE, api = { errors, scenes, onTouch: null, zoom: () => 1, near: () => true }, told = new WeakMap(), named = new WeakMap();   // named: the names that stand beside a thing.    told: what a drawn thing says when it is pointed at
   const C = { lilac: '#b3a6ff', orange: '#ffa53d', blue: '#8fc7ff', white: '#e6e8f2', gray: '#8a8d99', ink: '#eef0f8', dim: '#4a4c58' };
   const hex = (c) => C[c] || c;
   const BG = getComputedStyle(document.documentElement).getPropertyValue('--screen').trim() || '#0b0b0c'; C.bg = CW.C.bg = BG;
@@ -61,7 +61,7 @@ const REVELIO = (() => {
     canvas.addEventListener('pointermove', (e) => { if (drag) { st.view.yaw = drag.yaw - (e.clientX - drag.x) * .008; st.view.pitch = Math.max(-1.45, Math.min(1.45, drag.pitch + (e.clientY - drag.y) * .006)); apply(); } else hover(e); });
     const up = () => { drag = null; }; canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up); canvas.addEventListener('pointerleave', () => CW.hideTip());
     canvas.addEventListener('dblclick', () => { st.held = false; if (st.home) st.goto(st.home, 500); });
-    canvas.addEventListener('click', (e) => { const hit = pick(e); if (hit) { hit.on.click(hit); st.dirty = true; } });
+    canvas.addEventListener('click', (e) => { const hit = pick(e); if (hit) { e.taken = true; hit.on.click(hit); st.dirty = true; } });
     st.hits = [];
     const ray = new T.Raycaster(); ray.params.Points.threshold = .08;
     function pick(e) { const b = canvas.getBoundingClientRect(), v = new T.Vector2((e.clientX - b.left) / b.width * 2 - 1, 1 - (e.clientY - b.top) / b.height * 2); ray.setFromCamera(v, st.cam); let best = null; for (const h of st.hits) { if (!shown(h.obj)) continue; const r = ray.intersectObject(h.obj, true)[0]; if (r && (!best || r.distance < best.d)) best = { d: r.distance, i: r.instanceId ?? r.index, point: r.point, on: h.on }; } return best; }
@@ -85,7 +85,7 @@ const REVELIO = (() => {
       // words keep clear of the frame and of each other: earlier ones stay, later ones step aside
       const put = [], k = w < 520 ? .85 : 1;
       for (const l of st.labels) {
-        const on = shown(l.g); l.el.style.display = on ? '' : 'none'; if (!on) continue;
+        const on = shown(l.g) && (!l.thing || shown(l.thing)); l.el.style.display = on ? '' : 'none'; if (l.line) { l.line.setAttribute('d', 'M0 0'); l.dot.style.display = 'none'; if (on) l.of(l.p); } if (!on) continue;
         v.copy(l.p).project(st.cam); l.el.style.visibility = v.z > 1 ? 'hidden' : ''; if (v.z > 1) continue;
         if (l.k !== k || !l.w) { l.el.style.fontSize = l.size * k + 'px'; l.k = k; l.w = l.el.offsetWidth / 2; l.h = l.el.offsetHeight / 2; }
         if (!l.w) continue;
@@ -94,6 +94,7 @@ const REVELIO = (() => {
         let y = y0; const near = hit(y0);
         if (near) { const free = []; for (const d of [-1, 1]) { let t = y0, q = near, n = 0; while (q && n++ < 4) { t = q.y + d * (q.h + l.h - 2); q = hit(t); } if (!q && t > l.h && t < h - l.h) free.push(t); } free.sort((a, b) => Math.abs(a - y0) - Math.abs(b - y0)); if (free.length && Math.abs(free[0] - y0) < l.h * 5) y = free[0]; }
         put.push({ x, y, w: l.w, h: l.h }); l.el.style.transform = `translate(-50%,-50%) translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`;
+        if (l.line) { const px = (v.x + 1) / 2 * w, py = (1 - v.y) / 2 * h, c = 1 / Math.max(Math.abs(px - x) / (l.w + 6), Math.abs(py - y) / (l.h + 1), 1e-6); l.dot.style.display = ''; l.dot.setAttribute('cx', px.toFixed(1)); l.dot.setAttribute('cy', py.toFixed(1)); if (c < 1) l.line.setAttribute('d', `M${(x + (px - x) * c).toFixed(1)} ${(y + (py - y) * c).toFixed(1)}L${px.toFixed(1)} ${py.toFixed(1)}`); }
       }
     };
     const size = () => { const w = host.clientWidth, h = host.clientHeight; if (!w || !h) return; apply(); };
@@ -163,6 +164,11 @@ const REVELIO = (() => {
       return H;
     };
     S.mesh = (geo, o = {}) => { const m = new T.Mesh(geo, new T.MeshStandardMaterial({ color: hex(o.color || 'lilac'), roughness: .5, metalness: .05, transparent: true, opacity: o.opacity ?? 1, side: T.DoubleSide })); if (o.at) m.position.copy(V(o.at)); return add(m); };
+    /* a name that stands beside a thing, with a hairline to a dot on it; the dot goes where the thing goes. [dx, dy]: how far from the dot, in pixels; at: the point of the thing, in its own measure */
+    S.name = (thing, html, [dx, dy] = [60, -60], o = {}) => {
+      const n = thing.obj || thing, box = new T.Box3(), own = o.at && typeof o.at !== 'function' ? V(o.at).clone() : null, L = S.label(html, [0, 0, 0], { dx, dy, size: o.size || 15 }), l = st.labels[st.labels.length - 1]; if (!st.lines) { st.lines = CW.el('svg', {}); st.lines.classList.add('st-lines'); st.layer.prepend(st.lines); }
+      l.line = CW.el('path', { fill: 'none', stroke: C.ink, 'stroke-opacity': .45 }, st.lines); l.dot = CW.el('circle', { r: 2.1, fill: C.ink }, st.lines); l.of = (p) => { if (typeof o.at === 'function') return p.copy(V(o.at())); n.updateWorldMatrix(true, false); if (own) return p.copy(own).applyMatrix4(n.matrixWorld); box.setFromObject(n); return box.getCenter(p); }; l.thing = n; l.of(l.p); return L;
+    };
     S.label = (html, at, o = {}) => { const el = document.createElement('div'); el.className = 'st-label'; if (window.KATEX_RENDER) html = KATEX_RENDER(html); el.innerHTML = html; el.style.color = hex(o.color || 'ink'); st.layer.appendChild(el); const l = { g, el, p: V(at).clone(), dx: o.dx || 0, dy: o.dy || 0, size: o.size || 14 }; st.labels.push(l); touch(); return { el, move(p) { l.p.copy(V(p)); touch(); return this; }, text(t) { el.innerHTML = window.KATEX_RENDER ? KATEX_RENDER(t) : t; l.w = 0; touch(); return this; } }; };
     return { show: (on) => { g.visible = on; touch(); } };
   }
@@ -229,7 +235,7 @@ const REVELIO = (() => {
     st.place = (p) => {
       if (!st.places.length) {
         host.appendChild(way);
-        svg.addEventListener('click', (e) => { if (e.taken || e.detail > 1) return; const p = meant(e); if (p === undefined) return; st.go(p); touched(sc, p ? p.name : 'Whole'); });
+        svg.addEventListener('click', (e) => { if (e.taken || e.detail > 1) return; const p = meant(e); if (p === undefined) return; e.taken = true; st.go(p); touched(sc, p ? p.name : 'Whole'); });
         svg.addEventListener('dblclick', (e) => { if (under(e) || st.here) e.stopPropagation(); });
       }
       st.places.push(p); return p;
@@ -297,6 +303,19 @@ const REVELIO = (() => {
         n.addEventListener('pointermove', (e) => { const p = typeof say === 'function' ? say(e.target.dataset && e.target.dataset.i ? +e.target.dataset.i : undefined) : say; if (!p) { come(false); return CW.hideTip(); } come(true); CW.showTip(e, p); });
         n.addEventListener('pointerleave', () => { come(false); CW.hideTip(); }); return thing;
       },
+      /* a name that stands beside the thing: a hairline leads from it to a dot on the very thing, and the dot stays there however the thing is moved, turned or made another size. `at` says where on it, in parts of its width and height, or is a function that says it in the drawing */
+      name(thing, text, pos, o = {}) {
+        const p = typeof thing === 'string' ? rec.parts.get(thing) : thing, all = () => (p && drawnOf(p)) || []; if (typeof thing === 'string' && !p) throw new Error(`no part is called "${thing}"`);
+        const G = CW.el('g', { 'data-named': '' }, g), line = CW.el('path', { fill: 'none', stroke: C.ink, 'stroke-opacity': .45, 'stroke-width': 1 }, G), dot = CW.el('circle', { r: 2.1, fill: C.ink }, G), word = CW.label(G, 0, 0, text, { size: o.size || 15, anchor: 'middle', color: C.ink }), num = (v) => v.toFixed(1); let was = '';
+        const put = () => {
+          const n = all().find((q) => q.isConnected), home = G.getCTM(); if (!n || !home) return; let q = null, seen = 1; const b = n.getBBox(); if (typeof o.at === 'function') q = o.at(); else if (b.width || b.height) { const [fx, fy] = o.at || [.5, .5], z = new DOMPoint(b.x + b.width * fx, b.y + b.height * fy).matrixTransform(home.inverse().multiply(n.getCTM())); q = [z.x, z.y]; }
+          for (let k = n; k && k !== sc.svg; k = k.parentNode) seen *= k.style.display === 'none' || k.getAttribute('display') === 'none' || k.getAttribute('visibility') === 'hidden' ? 0 : +(k.classList.contains('unit') ? k.style.getPropertyValue('--own') || 1 : k.style.opacity || k.getAttribute('opacity') || 1); if (!q) seen = 0;
+          const [x, y] = typeof pos === 'function' ? pos(q) : pos, w = word.getBBox(), dx = x - (w.x + w.width / 2), dy = y - (w.y + w.height / 2), W = w.width / 2 + 6, H = w.height / 2 + 1, is = [seen, q, x, y, w.width].join(); if (is === was) return; was = is; G.setAttribute('opacity', num(seen)); if (!seen) return;
+          word.setAttribute('transform', `translate(${num(dx)} ${num(dy)})`); dot.setAttribute('cx', num(q[0])); dot.setAttribute('cy', num(q[1])); const ux = q[0] - x, uy = q[1] - y, k = Math.min(1, 1 / Math.max(Math.abs(ux) / W, Math.abs(uy) / H, 1e-6)); line.setAttribute('d', k < 1 ? `M${num(x + ux * k)} ${num(y + uy * k)}L${num(q[0])} ${num(q[1])}` : 'M0 0');
+        };
+        if (!sc.names) { sc.names = new Set(); let due = 0; const eye = new MutationObserver(() => { if (!due) due = requestAnimationFrame(() => { due = 0; if (scenes[sc.id] !== sc) return eye.disconnect(); api.names(sc); eye.takeRecords(); }); }); eye.observe(sc.svg, { subtree: true, childList: true, attributes: true }); }
+        sc.names.add(put); for (const n of all()) named.set(n, [...(named.get(n) || []), G]); put(); const say = () => { const n = all().find((q) => told.has(q)); return n ? told.get(n)() : null; }; word.addEventListener('pointerenter', () => { word.style.cursor = ''; }); S.tip(word, say); return { obj: G, put };
+      },
       glow(thing, v = true) { { const n = thing.obj || thing, own = n.getAttribute('fill'); alive(n, v, own && own !== 'none' ? own : C.lilac); }; return thing; },
       detail(el, k = 2) { st.detail.push({ el, k }); el.style.transition = 'none'; st.refresh(); return el; },
       on(n, on) { const t = n.obj || n; t.style.cursor = 'pointer'; if (t.tagName === 'text') t.classList.add('asks'); t.addEventListener('click', (e) => { if (e.target.dataset && e.target.dataset.i) e.i = +e.target.dataset.i; e.taken = true; touched(sc, on.name); on.click && CW.soft(() => on.click(e)); }); return n; },
@@ -330,6 +349,7 @@ const REVELIO = (() => {
     return { sc, rec, S, i, frame };
   }
   api.open = open;
+  api.names = (sc) => { if (sc && sc.names) for (const f of sc.names) f(); };   // where they belong now, not a frame later
   api.close = (uid) => { const sc = scenes[uid]; if (!sc) return; for (const st of [sc.st, sc.s2]) if (st) st.gone = true; if (sc.st) sc.st.world.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); }); delete scenes[uid]; };
   /* a png of a scene as it stands, a little wider than its frame so that what is cut off shows too */
   const LOOK = ['fill', 'fill-opacity', 'stroke', 'stroke-width', 'stroke-dasharray', 'opacity', 'visibility', 'font-family', 'font-size', 'font-weight', 'font-style', 'letter-spacing', 'text-anchor', 'dominant-baseline', 'image-rendering'];
@@ -337,8 +357,8 @@ const REVELIO = (() => {
   api.picture = async (uid, bare) => {   // bare: without anything written in it
     const sc = scenes[uid]; if (!sc) return null;
     if (sc.svg) {
-      const svg = sc.svg, copy = svg.cloneNode(true), styled = 'text, tspan, [data-flow], [class], [style], [fill*="var("], [stroke*="var("]', b = svg.viewBox.baseVal, m = 14, w = b.width + 2 * m, h = b.height + 2 * m;
-      const from = svg.querySelectorAll(styled), to = copy.querySelectorAll(styled); from.forEach((n, i) => { const s = getComputedStyle(n); for (const k of LOOK) { const v = s.getPropertyValue(k); if (v && k !== 'visibility') to[i].style.setProperty(k, v); } }); if (bare) for (const n of copy.querySelectorAll('text, foreignObject')) n.remove();
+      api.names(sc); const svg = sc.svg, copy = svg.cloneNode(true), styled = 'text, tspan, [data-flow], [class], [style], [fill*="var("], [stroke*="var("]', b = svg.viewBox.baseVal, m = 14, w = b.width + 2 * m, h = b.height + 2 * m;
+      const from = svg.querySelectorAll(styled), to = copy.querySelectorAll(styled); from.forEach((n, i) => { const s = getComputedStyle(n); for (const k of LOOK) { const v = s.getPropertyValue(k); if (v && k !== 'visibility') to[i].style.setProperty(k, v); } }); if (bare) for (const n of copy.querySelectorAll('text, foreignObject, [data-named]')) n.remove();
       const [c, g] = sheet(w, h, Math.round(Math.min(2000, Math.max(1200, w * 1.55)))); copy.removeAttribute('class'); copy.removeAttribute('style'); for (const [k, v] of Object.entries({ xmlns: CW.NS, viewBox: `${b.x - m} ${b.y - m} ${w} ${h}`, width: c.width, height: c.height })) copy.setAttribute(k, v);
       const img = new Image(); await new Promise((ok, no) => { img.onload = ok; img.onerror = () => no(new Error('svg')); img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(new XMLSerializer().serializeToString(copy)); });
       g.drawImage(img, 0, 0); return c.toDataURL('image/png');
@@ -346,7 +366,7 @@ const REVELIO = (() => {
     const st = sc.st, w = st.host.clientWidth, h = st.host.clientHeight; if (!w || !h) return null; st.apply(); st.draw(performance.now(), true);
     const W = 1400, [c, g] = sheet(w, h, W), k = W / w; g.drawImage(st.canvas, 0, 0, c.width, c.height); g.textAlign = 'center'; g.textBaseline = 'middle'; g.shadowColor = BG; g.shadowBlur = 6 * k;
     if (!bare) for (const l of st.labels) { const at = /translate\(([-\d.]+)px, ?([-\d.]+)px\)$/.exec(l.el.style.transform); if (!at || l.el.style.display === 'none' || l.el.style.visibility === 'hidden') continue;
-      const s = getComputedStyle(l.el), math = l.el.querySelectorAll('.katex-mathml'); math.forEach((n) => n.remove()); g.font = `${parseFloat(s.fontSize) * k}px ${s.fontFamily}`; g.fillStyle = s.color; g.fillText(l.el.textContent, at[1] * k, at[2] * k); }
+      const s = getComputedStyle(l.el), math = l.el.querySelectorAll('.katex-mathml'); math.forEach((n) => n.remove()); g.font = `${parseFloat(s.fontSize) * k}px ${s.fontFamily}`; g.fillStyle = s.color; g.fillText(l.el.textContent, at[1] * k, at[2] * k); if (l.line && l.dot.style.display !== 'none') { const d = (l.line.getAttribute('d').match(/-?[\d.]+/g) || []).map((q) => q * k); g.save(); g.shadowBlur = 0; g.strokeStyle = C.ink; g.globalAlpha = .45; g.lineWidth = k; g.beginPath(); if (d.length > 3) { g.moveTo(d[0], d[1]); g.lineTo(d[2], d[3]); } g.stroke(); g.globalAlpha = 1; g.fillStyle = C.ink; g.beginPath(); g.arc(l.dot.getAttribute('cx') * k, l.dot.getAttribute('cy') * k, 2.1 * k, 0, 7); g.fill(); g.restore(); } }
     return c.toDataURL('image/png');
   };
   /* several pictures on one sheet, each with its name, so that a control can be seen in all its positions at one look */
@@ -358,7 +378,7 @@ const REVELIO = (() => {
   };
   /* a part of a picture is a place with all that is drawn in it, or the drawn things themselves */
   const partsOf = (sc) => new Map(sc.recs.flatMap((r) => [...r.parts])), REACH = 6;
-  const drawnOf = (p) => { const v = typeof p === 'function' ? p() : p; return v && typeof v.w === 'number' && !v.obj && !v.nodeType ? null : [v].flat().filter(Boolean).map((n) => n.obj || n).filter((n) => n.nodeType); };
+  const drawnOf = (p) => { const v = typeof p === 'function' ? p() : p; return v && typeof v.w === 'number' && !v.obj && !v.nodeType ? null : [v].flat().filter(Boolean).map((n) => n.obj || n).filter((n) => n.nodeType).flatMap((n) => [n, ...(named.get(n) || [])]); };
   const holds = (b, x, y) => x >= b.x - REACH && x <= b.x + b.w + REACH && y >= b.y - (b.type || 0) * 1.6 - REACH && y <= b.y + b.h + REACH;   // its name stands above it
   /* what stands written in a picture */
   /* the names a text holds, one by one: "$k_j = W^{UK} c_j$" is k_j, W^{UK} and c_j */
@@ -410,7 +430,7 @@ const REVELIO = (() => {
     const at = parts.find(([, p]) => { if (drawnOf(p) || (p.room && !p.room.here)) return false; const q = new DOMPoint(e.clientX, e.clientY).matrixTransform((p.room ? p.room.frame.getScreenCTM() : m).inverse()); return holds(p, q.x, q.y); }); return at ? [at[0]] : [];
   };
   /* the frame of a scene: measured here, or known from before */
-  api.fit = (uid, known) => { const sc = scenes[uid]; if (!sc || !sc.s2) return null; sc.s2.fit(known); return sc.s2.asked ? null : sc.s2.drawn; };
+  api.fit = (uid, known) => { const sc = scenes[uid]; if (!sc || !sc.s2) return null; api.names(sc); sc.s2.fit(known); return sc.s2.asked ? null : sc.s2.drawn; };
   /* colours that are not the board's: neither one of its own nor one between two of them, or between one and the ground */
   const pen = document.createElement('canvas').getContext('2d', { willReadFrequently: true }), judged = new Map(), rgb = (c) => { pen.clearRect(0, 0, 1, 1); pen.fillStyle = '#000'; pen.fillStyle = c; pen.fillRect(0, 0, 1, 1); return [...pen.getImageData(0, 0, 1, 1).data].slice(0, 3); };
   const foreign = (c) => {
@@ -456,7 +476,7 @@ const REVELIO = (() => {
   };
   /* what a picture shows, written down: the same picture gives the same text, however it was reached */
   api.reading = (uid) => {   // every thing that shows, with all that makes its look
-    const sc = scenes[uid]; if (!sc || !sc.s2) return []; const num = (v) => v.replace(/-?\d+\.\d+(e-?\d+)?/g, (x) => (+x).toFixed(1)), toSheet = sc.sheet.getCTM().inverse();
+    const sc = scenes[uid]; if (!sc || !sc.s2) return []; api.names(sc); const num = (v) => v.replace(/-?\d+\.\d+(e-?\d+)?/g, (x) => (+x).toFixed(1)), toSheet = sc.sheet.getCTM().inverse();
     return [...sc.svg.querySelectorAll('rect, circle, ellipse, line, path, polyline, polygon, text, use')].filter((n) => !n.closest('[data-light], defs')).map((n) => {
       const m = toSheet.multiply(n.getCTM()), is = {};   // where it is in the figure, whatever the frame shows of it
       let o = 1; for (let p = n; p && p !== sc.svg; p = p.parentNode) o *= +(p.style.opacity || p.getAttribute('opacity') || 1); if (o < .02 || +(n.getAttribute('fill-opacity') ?? 1) < .02 || (n.tagName === 'text' && !n.textContent.trim())) return null;
@@ -479,7 +499,7 @@ const REVELIO = (() => {
   api.back = (uid, names, ms = 0) => { const st = scenes[uid] && scenes[uid].s2; if (!st) return; if (!names) { if (st.here) st.go(null, ms); return; } for (const n of names) { const p = st.places.find((p) => p.name === n && (!st.here || st.within(p, st.here))); if (!p) return; st.go(p, ms); } };
   api.into = (uid, name) => { const st = scenes[uid] && scenes[uid].s2, r = st && st.rooms.find((r) => r.name === name); if (!r) return; const l = []; for (let q = r; q; q = q.host) l.unshift(q.at.includes(st.here) ? st.here : q.at[0]); for (const [i, p] of l.entries()) st.go(p, i < l.length - 1 ? 0 : 900); };
   api.rooms = (uid) => { const sc = scenes[uid]; return sc && sc.s2 ? sc.s2.rooms : []; };
-  api.settle = (uid) => { const sc = scenes[uid]; if (sc && sc.s2) sc.s2.settle(); };
+  api.settle = (uid) => { const sc = scenes[uid]; if (sc && sc.s2) sc.s2.settle(); else if (sc && sc.st) sc.st.dirty = true; };   // in space a handler may have moved a thing itself
   api.moved = () => { for (const k in scenes) { const sc = scenes[k]; if (sc.st) sc.st.dirty = true; if (sc.s2) { sc.s2.refresh(); sc.s2.wake(); } } };
   return api;
 })();

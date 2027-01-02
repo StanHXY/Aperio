@@ -13,14 +13,22 @@
 Ask in Claude Code or Codex. The answer is drawn beside your code, in figures you can drag and step into.
 
 <!-- web only -->
-<p align="center"><img src="assets/readme/board.png" alt="A lesson on mixture of experts, open in VS Code" width="100%"></p>
+<p align="center"><img src="assets/readme/board.png" alt="A lesson on the four-stroke engine, open in VS Code" width="100%"></p>
 <!-- /web only -->
 
 ## What it does
 
+### Read it with the thing in your hands
+
+Click a figure and it fills the window, with its words beside it. Point at a word and the part it means lights up; move, zoom and turn the figure, and the words stay where they are.
+
+<!-- web only -->
+<p align="center"><img src="assets/readme/lock.webp" alt="How a key opens a lock: the words stand still while the key goes in, turns, and draws the bolt" width="100%"></p>
+<!-- /web only -->
+
 ### Go inside
 
-A figure has depth. Click one of the 132 SMs of an H200 and you stand in it; click again and you are back at the whole chip, just as you left it.
+A figure has depth. Open it, click one of the 132 SMs of an H200, and you stand in it; click again and you are back at the whole chip, just as you left it.
 
 <!-- web only -->
 <p align="center"><img src="assets/readme/zoom.webp" alt="From the H200 die into one SM and back" width="100%"></p>
@@ -45,6 +53,10 @@ Every control moves the mechanism itself. Here, the further the draft model `q` 
 ### A few lessons
 
 <table>
+  <tr>
+    <td width="50%"><img src="assets/readme/engine.webp" alt="A four-stroke engine, running"><br><b>Four-stroke engine</b><br>Four strokes, and only one of them gives</td>
+    <td width="50%"><img src="assets/readme/pins.png" alt="The pins of a pin tumbler lock"><br><b>Pin tumbler lock</b><br>Five joints on one line, and the plug is free</td>
+  </tr>
   <tr>
     <td width="50%"><img src="assets/readme/vae.png" alt="VAE latent space"><br><b>VAE</b><br>Why a code has to be a region, not a point</td>
     <td width="50%"><img src="assets/readme/moe.png" alt="Mixture of experts, all-to-all dispatch"><br><b>Mixture of experts</b><br>The all-to-all that brings tokens to their expert</td>
@@ -95,8 +107,9 @@ In Codex, write `$revelio` instead of `/revelio`. The board opens by itself. Onc
 | **Move around** | Two-finger scroll, or hold Space and drag |
 | **Zoom** | Pinch, or <kbd>⌘</kbd> + scroll |
 | **See everything** | <kbd>⇧</kbd> <kbd>1</kbd>, or click the percentage |
-| **Go into a part** | Click it. Click again, or use the path at the top, to come back |
-| **Choose a figure** | Click it. The others step back; with the button beside the percentage only its point is lit |
+| **Read one figure** | Click it. It fills the window, with its words at the left, at the right or below, as you choose. Click again, or press <kbd>Esc</kbd>, to come back |
+| **Go into a part** | Click it in the open figure. Click again, or use the path at the top, to come back |
+| **Choose without opening** | <kbd>⇧</kbd> and click, or drag a frame around several |
 | **Ask about one figure** | Click the `@…` under it to copy its address, then paste it to your agent |
 | **Ask about one sentence** | Select it and say "this". Your agent reads what you selected |
 | **Edit the words** | Double-click them. Click elsewhere to save, <kbd>Esc</kbd> to cancel |
@@ -134,9 +147,9 @@ So Revelio shows it the hand, and never a model.
 
 **The subject comes first.** What the picture has to show, and the form that shows it, come out of the subject alone. The agent looks at the drawings below only once that is settled.
 
-**Thirty-six drawings that explain nothing.** A weave, a gear, a shell, a city. They teach no subject, so what is left to take from them is the manner: how dark it stays, how little is lit, how fine a line is, how a mass is made of many small parts. The agent always gets all of them. A few would become models again.
+**Thirty-six drawings that explain nothing.** A weave, a machine taken apart, a shell, a city. They teach no subject, so what is left to take from them is the manner: how dark it stays, how little is lit, how fine a line is, how a mass is made of many small parts. The agent always gets all of them. A few would become models again.
 
-<p align="center"><img src="style/style-all.webp" alt="Thirty-six drawings in one style: fields, lenses, gears, flows, terrain, lattices" width="100%"></p>
+<p align="center"><img src="style/style-all.webp" alt="Thirty-six drawings in one style: fields, lenses, machines, flows, terrain, lattices" width="100%"></p>
 
 **Words for what they have in common.** Thirty-six drawings are still only thirty-six subjects. Words carry the manner to all the others, if they say where a feeling comes from and what it gets mistaken for. *Deep* comes from things being there in many degrees, and not from glow. *Room* lies inside the picture, between the things, and not around a small drawing. *Fine* is a line that is sure of its place, and not a faint one. Every thing has a *body*: you can tell what it is made of before you read its name. A box is what one draws for a thing one hasn't looked at.
 
